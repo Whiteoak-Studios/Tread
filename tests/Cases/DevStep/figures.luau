@@ -16,9 +16,8 @@ local NAMES: { string } = { "before", "after" }
 -- heaviest, with the bots' stage 1 ms in each, the one after 2 and 3 ms, and the one after that 1 and 0.5 ms. No
 -- Heartbeat ran a deferred tick's rest. The ticks dropped, the relay runs skipped, the OwnerState checks compared and
 -- missed, the NPC steps made to wait, the slices cut, the viewer turns left, the relay runs over the budget and with
--- the far band halved, and anti-ESP's hidden results, fail-opens, tests on workers and late batches are each summed
--- over both reads, the crowd cap's rest a relay run is its rate's p50, the send time is 0.02 s, the lower of 0.02 and
--- 0.0365, in milliseconds, and the longest batch's p95 of 0.002 and 0.004 s is 4 ms
+-- the far band halved, and anti-ESP's hidden results and fail-opens are each summed over both reads, the crowd cap's
+-- rest a relay run is its rate's p50, and the send time is 0.02 s, the lower of 0.02 and 0.0365, in milliseconds
 local EXPECTED: { [string]: number } = {
 	heartbeats = 64,
 	fps = 50,
@@ -55,10 +54,6 @@ local EXPECTED: { [string]: number } = {
 	antiEspRays = 900,
 	antiEspHidden = 40,
 	antiEspFailOpens = 1,
-	antiEspWorkerTests = 900,
-	antiEspWorkerBusy = 12.5,
-	antiEspWorkerLongest = 4,
-	antiEspLateBatches = 2,
 	dropped = 1,
 	relaySkipped = 2,
 	records = 100,

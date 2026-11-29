@@ -12,7 +12,7 @@ local Environment = require("../../Environment")
 local HARNESS: string = "tests/Fixtures/AntiEsp/Harness.luau"
 local EXAMPLE: string = "tests/Fixtures/Config/Example.luau"
 local CONSTANTS: string = "src/Constants.luau"
-local CASTS: string = "src/Server/AntiEspWorkers/Casts.luau"
+local BOXES: string = "src/Server/Boxes.luau"
 local SLICE: number = 60 -- Seconds a slice may take, so no test of a scene's runs out on a loaded machine
 local NAN: number = 0 / 0 -- A coordinate no comparison holds for
 local RATE: number = Environment.load(EXAMPLE).shared().rates.simulation -- The example's server ticks a second
@@ -143,16 +143,16 @@ return function (): (boolean, string | nil)
 
 	-- 5) A segment through a wall's kept box crosses it while every part of it is finite, and never with a NaN or
 	-- infinite end or origin, which memory off would hand the engine
-	local Casts: any = Environment.load(CASTS)
-	local box: buffer = buffer.create(Casts.BOX_BYTES)
+	local Boxes: any = Environment.load(BOXES)
+	local box: buffer = buffer.create(Boxes.BOX_BYTES)
 	local kept: any = roblox.Instance.new("Part")
 	kept.Size = roblox.Vector3.new(12, 12, 1)
 	kept.CFrame = roblox.CFrame.new(0, 3, WALL_Z)
-	Casts.writeBox(box, 0, kept)
+	Boxes.writeBox(box, 0, kept)
 
 	local from: vector = vector.create(0, 3, 0)
 	local to: vector = vector.create(0, 3, TARGET_Z)
-	if not Casts.crosses(box, 0, from, to) then
+	if not Boxes.crosses(box, 0, from, to) then
 		return false, "The finite segment through the kept box did not cross it"
 	end
 
@@ -166,7 +166,7 @@ return function (): (boolean, string | nil)
 	}
 
 	for name: string, segment: { vector } in segments do
-		if Casts.crosses(box, 0, segment[1], segment[2]) then
+		if Boxes.crosses(box, 0, segment[1], segment[2]) then
 			return false, `The segment with {name} crossed the kept box`
 		end
 	end

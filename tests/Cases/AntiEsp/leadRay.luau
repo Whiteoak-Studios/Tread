@@ -37,12 +37,10 @@ return function (): (boolean, string | nil)
 		harness:slice(0)
 
 		local eye: vector = Harness.Eye.clear(harness.states[slot], harness.world)
-		local reach: number = vector.magnitude(VELOCITY) * LOOK_AHEAD
 		local points: { any } = harness.server.antiEsp.aim.Stand
 
 		for index: number, point: any in points do
-			local side: number = point.side + math.sign(point.side) * reach
-			local finish: vector = feet + vector.create(side, point.up, 0)
+			local finish: vector = feet + vector.create(point.side, point.up, 0)
 			local origin: vector = eye
 
 			if index == leading then

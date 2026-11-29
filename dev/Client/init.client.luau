@@ -29,6 +29,7 @@ local Live = require(script.Live)
 local Probe = require(script.Parallel.Probe)
 local Receive = require(script.Receive)
 local Replay = require(script.Replay)
+local RevealTiming = require(script.RevealTiming)
 local Rig = require(script.Rig)
 local Shots = require(script.Shots)
 local View = require(script.View)
@@ -227,6 +228,7 @@ Exploits.start({ client = client, shared = Shared }) -- In this frame, so the ES
 Shots.start(client, Shared) -- In this frame too, so it hears every slot drawn
 Cost.start(client) -- In this frame too, so it counts every rig drawn
 Gap.start(client) -- In this frame too, so it hears every rig drawn
+RevealTiming.start(client) -- In this frame too, so it hears every rig drawn
 Receive.start() -- Its listener lives for the client session, as Cost's does
 Probe.start() -- Its listeners live for the client session too
 local view: View.View = View.new(client, Config.view, cast)
@@ -310,6 +312,11 @@ client:onSpawned(function (slot: Tread.Slot, _: Model)
 	if slot.player == Player and state then
 		input:face(state.facing)
 	end
+end)
+
+-- A teleport's landing turns the look to the facing the teleport set, as a new body's does
+client:onTeleported(function (facing: number)
+	input:face(facing)
 end)
 
 -- The dev server counts G2's small and large corrections from each replay's size

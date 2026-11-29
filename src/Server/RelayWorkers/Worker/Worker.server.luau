@@ -1,7 +1,7 @@
 --[[
-    One Actor worker of a pool, the relay's or anti-ESP's, run in a clone of
-    its Actor: loads its pool's Remote in the serial phase, runs each round
-    desynchronized and fires its result or failure back by its BindableEvent
+    One Actor worker of the relay's pool, run in a clone of its Actor: loads
+    its pool's Remote in the serial phase, runs each round desynchronized
+    and fires its result or failure back by its BindableEvent
 --]]
 
 --!strict
@@ -60,7 +60,7 @@ actor:BindToMessageParallel(Layout.RUN, function (round: number, shared: buffer,
 	local clocks: buffer? = nil
 
 	-- A throw out of Remote.run means a bad hand-in or a broken worker, since the relay's Remote catches each
-	-- viewer's own and anti-ESP's runs no game code
+	-- viewer's own
 	if run then
 		local ran: boolean, value: any, timed: any = pcall(run, shared, own)
 		if ran then
@@ -82,7 +82,7 @@ actor:BindToMessageParallel(Layout.RUN, function (round: number, shared: buffer,
 	end
 
 	-- Whiteoak TODO: the event is the only return path; if G0's numbers pick the SharedTable, this fire becomes each
-	-- worker writing its result into its own keys of one shared table, as anti-ESP's Actor arm does
+	-- worker writing its result into its own keys of one shared table
 	local fired: boolean, thrown: any =
 		pcall(event.Fire, event, round, result, failure, start, finish, clocks, lastFire)
 	if fired then

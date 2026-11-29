@@ -1,22 +1,18 @@
 --[[
     Builds occluders, a solid part and terrain far from the dev game's
-    content, checks which rays block and keep a box, again on a one-worker
-    pool, casts segments a kept box settles at Block parts, and removes them all
+    content, checks which rays block and keep a box, casts segments a kept
+    box settles at Block parts, and removes them all
 --]]
 
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
-local Casts = require(ReplicatedStorage.Packages.Tread.Server.AntiEspWorkers.Casts)
+local Boxes = require(ReplicatedStorage.Packages.Tread.Server.Boxes)
 local Constants = require(ReplicatedStorage.Packages.Tread.Constants)
 local Engine = require(ReplicatedStorage.Packages.Tread.Step.Engine)
-local Pool = require(ReplicatedStorage.Packages.Tread.Server.RelayWorkers.Pool)
 local State = require(ReplicatedStorage.Packages.Tread.Step.State)
-
-local CastsModule = ReplicatedStorage.Packages.Tread.Server.AntiEspWorkers.Casts -- What each pool's worker loads
 
 local ORIGIN: Vector3 = Vector3.new(4000, 600, 4000) -- Far from the dev game's content and its plaza
 local SPACING: number = 40 -- Studs between the lanes, one ray down each
@@ -27,23 +23,13 @@ local TURN: CFrame = CFrame.Angles(math.rad(20), math.rad(30), 0) -- The turned 
 local TERRAIN: Vector3 = Vector3.new(12, 12, 12) -- Each terrain block's, whole voxels at its center
 local VOXEL: number = 4 -- The voxel size ReadVoxels and WriteVoxels take
 local HEARTBEAT_WAIT: number = 5 -- Seconds each wait for a Heartbeat may take before the scenario fails
-local WORKER_WAIT: number = 10 -- Seconds the workers may take to be ready, and then to land their rays
 local SEPARATOR: string = "; " -- Between the problems in one report
-local POOL_PREFIX: string = "OcclusionWorkers" -- Each check's pool's folder under ServerScriptService starts so
-local ROUND: number = 1 -- The one batch each pool is sent
-local WORKER: number = 1 -- Each pool's one worker, its first
-local PAIRS: number = 2 -- Each batch's pairs: the check's ray as a plain pair, as memory off packs it, then a learner
-local RAYS: number = 1 -- And each pair's rays, the check's one
-local PLAIN: number = 1 -- The plain pair's place in its batch, its count byte bare and its ray cast through occlusion
-local LEARNER: number = 2 -- The learner's, which asks its worker for the box of the Block part that blocked it
-local ALL_BLOCKED: number = 0 -- A pair's result when every ray of its was blocked
-local LEARN: boolean = true -- The learner's flag
 
--- The box check: seeded segments Casts.crosses accepts against Block parts of mixed sizes and turns
+-- The box check: seeded segments Boxes.crosses accepts against Block parts of mixed sizes and turns
 local PLAY_BOUND: number = Constants.PLAY_BOUND
 local HEIGHT_MIN: number = Constants.HEIGHT_MIN
 local HEIGHT_MAX: number = Constants.HEIGHT_MAX
-local INSET: number = Casts.INSET -- How far crosses shrinks a kept box and grows its skin
+local INSET: number = Boxes.INSET -- How far crosses shrinks a kept box and grows its skin
 local BOX_SEED: number = 20261119 -- Any whole number, so every run casts the same set
 local BOX_PARTS: number = 8 -- Parts at each of the check's places
 local BOX_SEGMENTS: number = 80 -- Segments cast at each part, 1,920 in all
@@ -328,7 +314,7 @@ end
 
 --[[
     Casts BOX_SEGMENTS segments at each box check part through
-    Engine.occluder, each one inside the wire bounds that Casts.crosses
+    Engine.occluder, each one inside the wire bounds that Boxes.crosses
     accepts against the part's box, and prints how many were cast, how many
     of them long, how many missed the part and met another. A long one's
     include list is its part alone, since from far back it may meet a
@@ -339,7 +325,7 @@ end
 
 local function boxCheck(random: Random, parts: { Part }, include: { Instance }, problems: { string })
 	local occluder: (origin: vector, direction: vector) -> Instance? = Engine.occluder(include)
-	local box: buffer = buffer.create(Casts.BOX_BYTES)
+	local box: buffer = buffer.create(Boxes.BOX_BYTES)
 	local cast: number = 0
 	local long: number = 0
 	local misses: number = 0
@@ -347,7 +333,7 @@ local function boxCheck(random: Random, parts: { Part }, include: { Instance }, 
 	local first: string? = nil -- The first miss or other hit, for the report
 
 	for _, part: Part in parts do
-		Casts.writeBox(box, 0, part)
+		Boxes.writeBox(box, 0, part)
 		local alone: (origin: vector, direction: vector) -> Instance? = Engine.occluder({ part })
 		local accepted: number = 0
 		local tries: number = 0
@@ -360,7 +346,7 @@ local function boxCheck(random: Random, parts: { Part }, include: { Instance }, 
 			local origin: vector = Engine.toVector(part.CFrame:PointToWorldSpace(localOrigin))
 			local finish: vector = Engine.toVector(part.CFrame:PointToWorldSpace(localFinish))
 
-			if bounded(origin) and bounded(finish) and Casts.crosses(box, 0, origin, finish) then
+			if bounded(origin) and bounded(finish) and Boxes.crosses(box, 0, origin, finish) then
 				accepted += 1
 				cast += 1
 
@@ -397,129 +383,6 @@ local function boxCheck(random: Random, parts: { Part }, include: { Instance }, 
 		table.insert(problems, `{misses} box segments missed their part and {others} met another, first {first}`)
 	elseif long == 0 then
 		table.insert(problems, "the box check cast no long segment, so none from across the relevancy distance ran")
-	end
-end
-
---[[
-    Asks done a Heartbeat apart until it says so or the deadline passes, and
-    gives whether it did, each wait for a Heartbeat held to its own deadline
---]]
-
-local function waitFor(deadline: number, done: () -> boolean): boolean
-	while not done() do
-		if os.clock() >= deadline or not heartbeat() then
-			return false
-		end
-	end
-
-	return true
-end
-
---[[
-    Casts each check's ray again through an anti-ESP pool of one worker,
-    every pool at once, its include list handed across in the worker's
-    setup, as a plain pair, as memory off packs it, and as a learner. Adds
-    a problem for a pool not ready or not landed within WORKER_WAIT
-    seconds, a failure, either pair's answer unlike the check's, a box from
-    the plain pair, a learner's box unlike the check's or the one read in
-    the serial phase, and a pool's folder left after. Every pool goes after
---]]
-
-local function throughWorkers(checks: { Check }, boxes: { [number]: buffer }, problems: { string })
-	local pools: { Pool.Pool } = {}
-	local names: { string } = {}
-	local shared: buffer = buffer.create(0)
-
-	local ran: boolean, failure: any = pcall(function ()
-		for index: number, check: Check in checks do
-			local name: string = `{POOL_PREFIX}{index}`
-			local settings: Casts.Settings = { include = check.include }
-			table.insert(names, name)
-			table.insert(pools, Pool.new(WORKER, name, CastsModule, settings))
-		end
-
-		local ready: boolean = waitFor(os.clock() + WORKER_WAIT, function (): boolean
-			local all: boolean = true
-			for _, pool: Pool.Pool in pools do
-				all = pool:ready() == WORKER and all
-			end
-
-			return all
-		end)
-
-		if not ready then
-			table.insert(problems, `the one-worker anti-ESP pools were not all ready within {WORKER_WAIT} s`)
-
-			return
-		end
-
-		for index: number, pool: Pool.Pool in pools do
-			local origin: vector = Engine.toVector(start(checks[index].lane))
-			local origins: { vector } = { origin }
-			local ends: { vector } = { origin + vector.create(0, 0, REACH) }
-			local size: number = Casts.HEADER_BYTES + PAIRS * Casts.pairSize(RAYS)
-			local packed: buffer = buffer.create(size)
-			local learner: number = Casts.writePair(packed, Casts.HEADER_BYTES, RAYS, origins, ends)
-			Casts.writePair(packed, learner, RAYS, origins, ends, LEARN)
-
-			pool:send(WORKER, ROUND, shared, Casts.batch(packed, size, PAIRS))
-		end
-
-		local landed: boolean = waitFor(os.clock() + WORKER_WAIT, function (): boolean
-			for _, pool: Pool.Pool in pools do
-				local results: buffer?, failed: string? = pool:landed(WORKER, ROUND)
-				if results == nil and failed == nil then
-					return false
-				end
-			end
-
-			return true
-		end)
-
-		if not landed then
-			table.insert(problems, `the one-worker anti-ESP pools had not all landed within {WORKER_WAIT} s`)
-
-			return
-		end
-
-		-- A learner's worker reads the hit's Instance, its class, Shape, Size and CFrame desynchronized, so a read the
-		-- engine refuses in parallel lands as failure text. The plain pair sends none, so the learner's box is the first
-		local boxAt: number = PAIRS * Casts.RESULT_BYTES
-		for index: number, pool: Pool.Pool in pools do
-			local results: buffer?, failed: string? = pool:landed(WORKER, ROUND)
-			local check: Check = checks[index]
-			local serial: buffer? = boxes[index]
-			local expected: string = check.blocked and "blocked" or "open"
-
-			if results == nil then
-				table.insert(problems, `the worker's rays through {check.name} failed: {failed}`)
-			elseif (Casts.opened(results, PLAIN) == ALL_BLOCKED) ~= check.blocked then
-				table.insert(problems, `the worker's plain ray through {check.name} was not {expected}`)
-			elseif Casts.boxed(results, PLAIN) then
-				table.insert(problems, `the worker's plain ray through {check.name} sent back a box`)
-			elseif (Casts.opened(results, LEARNER) == ALL_BLOCKED) ~= check.blocked then
-				table.insert(problems, `the worker's learning ray through {check.name} was not {expected}`)
-			elseif Casts.boxed(results, LEARNER) ~= check.boxed then
-				local sent: string = check.boxed and "no box" or "a box"
-				table.insert(problems, `the worker's learning ray through {check.name} sent back {sent}`)
-			elseif serial and buffer.readstring(results, boxAt, Casts.BOX_BYTES) ~= buffer.tostring(serial) then
-				table.insert(problems, `the worker's box of {check.name} was not the serial phase's, bit for bit`)
-			end
-		end
-	end)
-
-	if not ran then
-		table.insert(problems, `the workers' checks threw: {failure}`)
-	end
-
-	for _, pool: Pool.Pool in pools do
-		pool:destroy()
-	end
-
-	for _, name: string in names do
-		if ServerScriptService:FindFirstChild(name) then
-			table.insert(problems, `the pool folder {name} was left in ServerScriptService`)
-		end
 	end
 end
 
@@ -641,10 +504,7 @@ return function (): (boolean, string | nil)
 			{ name = "a ball occluder", include = { occluders }, lane = BALL_LANE, blocked = true, boxed = false },
 		}
 
-		-- Each Block part's box as the server's own script reads it, for the workers' to match
-		local boxes: { [number]: buffer } = {}
-
-		for index: number, check: Check in checks do
+		for _, check: Check in checks do
 			local occluder: (origin: vector, direction: vector) -> Instance? = Engine.occluder(check.include)
 			local blocked: (origin: vector, direction: vector) -> boolean = Engine.occlusion(check.include)
 			local origin: vector = Engine.toVector(start(check.lane))
@@ -653,7 +513,7 @@ return function (): (boolean, string | nil)
 
 			local part: Part? = nil
 			if met ~= nil then
-				part = Casts.blocker(met)
+				part = Boxes.blocker(met)
 			end
 
 			if (met ~= nil) ~= check.blocked or blocked(origin, direction) ~= check.blocked then
@@ -662,15 +522,8 @@ return function (): (boolean, string | nil)
 			elseif (part ~= nil) ~= check.boxed then
 				local kept: string = check.boxed and "kept no box" or "kept a box"
 				table.insert(problems, `a ray through {check.name} met {met} and {kept}`)
-			elseif part then
-				local box: buffer = buffer.create(Casts.BOX_BYTES)
-				Casts.writeBox(box, 0, part)
-				boxes[index] = box
 			end
 		end
-
-		-- The same rays cast desynchronized on an Actor worker, against the same parts and terrain
-		throughWorkers(checks, boxes, problems)
 
 		-- The step's own casts respect CanCollide, so the same occluder never stops a body or its eye
 		local casts: State.Collision = Engine.collision({ occluders })

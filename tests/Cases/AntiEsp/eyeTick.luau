@@ -1,7 +1,7 @@
 --[[
-    Seeded fights stepping on ticks, three slices a tick, give the verdicts,
-    rays and counts pinned, and clear each viewer's eye at most once a tick
-    and once more after each move of its own slot between ticks
+    Seeded fights on ticks, three slices a tick, with the side points widened
+    or not, give the verdicts, rays and counts pinned, and clear each viewer's
+    eye at most once a tick and once more after each move of its own slot
 --]]
 
 --!strict
@@ -49,15 +49,27 @@ type Layout = {
 	ticks: number,
 }
 
+-- A layout's digests: with the side points at their true places, and widened by the target's move over the look-ahead
+type Digests = {
+	placed: string,
+	widened: string,
+}
+
 local LAYOUTS: { [string]: Layout } = {
 	small = { seed = 11, players = 16, sleepers = 4, center = vector.create(300, 0, -200), spread = 90, ticks = 30 },
 	wide = { seed = 23, players = 24, sleepers = 6, center = vector.create(-1500, 0, 2500), spread = 140, ticks = 30 },
 }
 
--- Each layout's digest, which the unchanged module gave with every eye cleared afresh each slice
-local EXPECTED: { [string]: string } = {
-	small = "d95ca838cbbb4cbd483c3fb525a7ddd5ecb44958384a7606e4b335ecf1215f44",
-	wide = "a076898843adb495935923aac5ab61b21cf32a8bc964edc323a75e0ceca3e2df",
+-- Each layout's digests, the widened one as a module clearing every eye afresh each slice gave it
+local EXPECTED: { [string]: Digests } = {
+	small = {
+		placed = "981df489a3c98d048921ae483b06a4899ce839ae7812e56e5d51b14cafa9715a",
+		widened = "d95ca838cbbb4cbd483c3fb525a7ddd5ecb44958384a7606e4b335ecf1215f44",
+	},
+	wide = {
+		placed = "132e53ed75b105d5b5997959f6c528c1ae13d57ae8e63d19ffee4380b873bbd4",
+		widened = "a076898843adb495935923aac5ab61b21cf32a8bc964edc323a75e0ceca3e2df",
+	},
 }
 
 -- A seeded generator of numbers between 0 and 1
@@ -107,14 +119,14 @@ local function rayText(origin: vector, finish: vector): string
 end
 
 --[[
-    One layout's ticks: the players step, then three slices run, the
-    relay's asks after the first, with landings and sleeper moves between
-    ticks. Gives the digest of every slice's counts and rays and every
-    ask's answer and reason, the eye clears, and the first tick a body's
-    eye was cleared past the bound
+    One layout's ticks, the side points widened or not: the players step,
+    then three slices run, the relay's asks after the first, with landings
+    and sleeper moves between ticks. Gives the digest of every slice's
+    counts and rays and every ask's answer and reason, the eye clears, and
+    the first tick a body's eye was cleared past the bound
 --]]
 
-local function run(layout: Layout): (string, number, string?)
+local function run(layout: Layout, widened: boolean): (string, number, string?)
 	local Harness: any = Environment.load(HARNESS)
 	local harness: any = Harness.new(function (_: any, server: any)
 		server.antiEsp.lyingShare = SHARE
@@ -126,6 +138,7 @@ local function run(layout: Layout): (string, number, string?)
 	local random: Generator = generator(layout.seed)
 	local parts: { string } = {}
 	harness.wall = wall
+	AntiEsp.useWidened(widened)
 
 	local eyes: { [string]: number } = { Stand = step.eyeStanding, Crouch = step.eyeCrouched, Downed = step.eyeDowned }
 	local postures: { string } = { "Stand", "Crouch", "Downed" }
@@ -265,14 +278,21 @@ end
 return function (): (boolean, string | nil)
 	for _, name: string in { "small", "wide" } do
 		local layout: Layout = LAYOUTS[name]
-		local digest: string, total: number, over: string? = run(layout)
 
-		if digest ~= EXPECTED[name] then
-			return false, `The {name} layout's verdicts, rays and counts digest to {digest}, not {EXPECTED[name]}`
-		elseif over then
-			return false, `In the {name} layout: {over}`
-		elseif total == 0 or total > layout.players * layout.ticks + layout.ticks // TELEPORT_EVERY + 1 then
-			return false, `The {name} layout cleared {total} eyes over {layout.ticks} ticks of {layout.players} viewers`
+		for _, widened: boolean in { true, false } do
+			local digest: string, total: number, over: string? = run(layout, widened)
+			local expected: string = widened and EXPECTED[name].widened or EXPECTED[name].placed
+			local aim: string = widened and "widened" or "placed"
+			local bound: number = layout.players * layout.ticks + layout.ticks // TELEPORT_EVERY + 1
+
+			if digest ~= expected then
+				return false,
+					`The {name} layout {aim} digests its verdicts, rays and counts to {digest}, not {expected}`
+			elseif over then
+				return false, `In the {name} layout {aim}: {over}`
+			elseif total == 0 or total > bound then
+				return false, `The {name} layout {aim} cleared {total} eyes over {layout.ticks} ticks, not 1 to {bound}`
+			end
 		end
 	end
 

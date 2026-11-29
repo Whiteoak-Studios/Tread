@@ -1,7 +1,7 @@
 --[[
     The look-ahead is the viewer's round trip held to the settings' clamp,
-    0.15 to 0.45 s in the example: a 1 s round trip widens the side points
-    and moves the leading ray's ends by 0.45 s, and a 0.05 s one by 0.15 s
+    0.15 to 0.45 s in the example: a 1 s round trip moves the leading ray's
+    ends by 0.45 s and a 0.05 s one by 0.15 s, the side points where they stand
 --]]
 
 --!strict
@@ -38,7 +38,7 @@ return function (): (boolean, string | nil)
 		harness:slice(0)
 
 		local points: { any } = harness.server.antiEsp.aim.Stand
-		local width: number = points[SHOULDER].side + SPEED * lookAhead
+		local width: number = points[SHOULDER].side
 		local torso: vector = feet + vector.create(SPEED * lookAhead, points[TORSO].up, 0)
 		local rays: any = harness.rays
 

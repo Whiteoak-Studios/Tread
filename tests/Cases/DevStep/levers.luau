@@ -13,8 +13,8 @@ local LIVE: { [string]: number } = {
 	ownerChecks = 1,
 	bands = 2,
 	crowdCap = 2,
-	antiEspWorkers = 2,
 	verdictMemory = 2,
+	widenedAim = 3,
 	stageSplit = 3,
 	antiEspWhole = 3,
 	npcBudget = 3,
@@ -23,7 +23,7 @@ local LIVE: { [string]: number } = {
 }
 local NAMES: string = table.concat({
 	"lazyDecode,ownerChecks,relayWorkers,relayClocks,outOfView,changes",
-	"bands,crowdCap,antiEspWorkers,verdictMemory",
+	"bands,crowdCap,verdictMemory,widenedAim",
 	"stageSplit,antiEspWhole,npcBudget,relayBudget,farUnderLoad",
 }, ",")
 
@@ -37,8 +37,8 @@ local LINE: string = table.concat({
 	"changes (session 0, boot) on",
 	"bands (session 2, live) on",
 	"crowdCap (session 2, live) on",
-	"antiEspWorkers (session 2, live) off",
 	"verdictMemory (session 2, live) off",
+	"widenedAim (session 3, live) off",
 	"stageSplit (session 3, live) off",
 	"antiEspWhole (session 3, live) on",
 	"npcBudget (session 3, live) on",
@@ -51,7 +51,7 @@ local STARTED: string = "20/15,10/10,5/5 at 350/385,600/660"
 local BEFORE: string = "20/15,15/10 at 200/220"
 
 -- Each lever the stand-in run's halves flip, as it found it at the start, by name and state, in name order
-local FOUND: string = "antiEspWorkers false,bands true,crowdCap true"
+local FOUND: string = "bands true,crowdCap true"
 local CAPS_FOUND: string = "antiEspWhole true,farUnderLoad true,npcBudget true,relayBudget true"
 
 -- The frame caps as the stand-in server's settings start them, and with each off
@@ -108,15 +108,13 @@ local function kept(name: string, session: number, live: boolean, sets: { string
 	}
 end
 
--- Whether step 2's levers stand as given: the relay's bands, whether it holds a crowd cap, and anti-ESP's switch
-local function standing(mounted: Step.Mounted, bands: string, crowd: boolean, antiEsp: boolean): string?
+-- Whether step 2's levers stand as given: the relay's bands, and whether it holds a crowd cap
+local function standing(mounted: Step.Mounted, bands: string, crowd: boolean): string?
 	local now: string = bandsOf(mounted.Relay)
 	if now ~= bands then
 		return `the relay's bands are {now}, not {bands}`
 	elseif (mounted.Relay.crowd() ~= nil) ~= crowd then
 		return `the relay's crowd cap is {mounted.Relay.crowd()}, not {crowd and "set" or "none"}`
-	elseif mounted.AntiEsp.workersOn() ~= antiEsp then
-		return `anti-ESP's workers are {mounted.AntiEsp.workersOn()}, not {antiEsp}`
 	end
 
 	return nil
@@ -151,10 +149,10 @@ return function (): (boolean, string | nil)
 		return false, `The levers' line read:\n{Levers.line()}\nnot:\n{LINE}`
 	end
 
-	-- 2) A flip of session 2 off puts the relay on the before half's bands with no crowd cap and anti-ESP in process,
-	-- leaving step 1's and step 3's as they are, and restore puts back what it found
+	-- 2) A flip of session 2 off puts the relay on the before half's bands with no crowd cap, leaving step 1's and step
+	-- 3's as they are, and restore puts back what it found
 	local states: { [string]: boolean }, refused: { string } = Levers.flip(2, false)
-	local problem: string? = standing(mounted, BEFORE, false, false)
+	local problem: string? = standing(mounted, BEFORE, false)
 	if problem then
 		return false, `After session 2's flip off, {problem}`
 	elseif #refused > 0 then
@@ -166,16 +164,16 @@ return function (): (boolean, string | nil)
 	end
 
 	local unrestored: { string } = Levers.restore(states)
-	problem = standing(mounted, STARTED, true, false)
+	problem = standing(mounted, STARTED, true)
 	if problem then
 		return false, `After session 2's restore, {problem}`
 	elseif #unrestored > 0 then
 		return false, `Session 2's restore refused: {table.concat(unrestored, ", ")}`
 	end
 
-	-- And on: the dev place's bands and crowd cap, and anti-ESP packing for its workers, until restore
+	-- And on: the dev place's bands and crowd cap, until restore
 	states = Levers.flip(2, true)
-	problem = standing(mounted, STARTED, true, true)
+	problem = standing(mounted, STARTED, true)
 	if problem then
 		return false, `After session 2's flip on, {problem}`
 	elseif foundOf(states) ~= FOUND then
@@ -183,12 +181,13 @@ return function (): (boolean, string | nil)
 	end
 
 	Levers.restore(states)
-	problem = standing(mounted, STARTED, true, false)
+	problem = standing(mounted, STARTED, true)
 	if problem then
 		return false, `After session 2's flip on was restored, {problem}`
 	end
 
-	-- A flip of session 3 off clears its four caps and finds each on, leaving the split, which it leaves alone
+	-- A flip of session 3 off clears its four caps and finds each on, leaving the split and the widened aim, which it
+	-- leaves alone
 	states, refused = Levers.flip(3, false)
 	if Step.caps(mounted) ~= NO_CAPS or #refused > 0 then
 		return false, `Session 3's flip off left the caps {Step.caps(mounted)}, refusing {table.concat(refused, ", ")}`
@@ -237,7 +236,7 @@ return function (): (boolean, string | nil)
 		return false, `The run asked for {#mounted.asked} halves, not 6`
 	end
 
-	problem = standing(mounted, STARTED, true, false)
+	problem = standing(mounted, STARTED, true)
 	if problem then
 		return false, `After the halves threw, {problem}`
 	end
@@ -247,7 +246,7 @@ return function (): (boolean, string | nil)
 		local caps: string = Step.asked(asked)
 		if caps ~= (after and CAPS or NO_CAPS) then
 			return false, `The {asked.scenario}/{asked.half} half ran with the caps {caps}`
-		elseif asked.bands ~= 3 or not asked.crowd or asked.antiEsp or asked.split then
+		elseif asked.bands ~= 3 or not asked.crowd or asked.split then
 			return false, `The {asked.scenario}/{asked.half} half ran with step 2's levers or the split otherwise`
 		elseif not asked.lazy or not asked.checks then
 			return false, `The {asked.scenario}/{asked.half} half ran with a lever of session 1 off`

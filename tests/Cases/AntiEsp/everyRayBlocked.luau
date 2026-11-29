@@ -39,16 +39,14 @@ return function (): (boolean, string | nil)
 		return false, `The test cast {#harness.rays} rays, not {#points}`
 	end
 
-	-- The viewer's right across the level line to the target, and the target's 10 studs/s over the look-ahead
+	-- The viewer's right across the level line to the target
 	local toward: vector = feet - eye
 	local level: number = math.sqrt(toward.x * toward.x + toward.z * toward.z)
 	local right: vector = vector.create(-toward.z / level, 0, toward.x / level)
-	local reach: number = 10 * LOOK_AHEAD
 	local moved: vector = eye + vector.create(0, 0, -5) * LOOK_AHEAD
 
 	for index: number, point: any in points do
-		local side: number = point.side + math.sign(point.side) * reach
-		local finish: vector = feet + vector.create(0, point.up, 0) + right * side
+		local finish: vector = feet + vector.create(0, point.up, 0) + right * point.side
 		local origin: vector = eye
 
 		if point.lead then

@@ -16,6 +16,7 @@ local UserInputService = game:GetService("UserInputService")
 local Block = require(script.Parent.Codec.Block)
 local ClientPlatforms = require(script.Platforms)
 local Config = require(script.Parent.Config)
+local Constants = require(script.Parent.Constants)
 local Engine = require(script.Parent.Step.Engine)
 local Eye = require(script.Parent.Step.Eye)
 local Feed = require(script.Parent.Codec.Feed)
@@ -41,6 +42,7 @@ local AHEAD: vector = vector.create(0, 0, -1) -- The look before the owner has a
 local WIRE: number = 2 ^ 16 -- The values a u16 wire tick holds
 local FARTHEST_VIEW: number = WIRE - 1 -- The farthest render distance View's u16 carries, in whole studs
 local CALLS_KEPT: number = 2 -- A platform's calls its path runs from, the latest and the one before
+local YAW_SCALE: number = Constants.ANGLE_STEPS / (2 * math.pi) -- Steps a radian of facing, as OwnerState reads it
 
 -- The frame's render step runs just ahead of a camera bound at Camera priority, and Roblox runs every render step
 -- before any PreRender connection, so a camera in either place reads this frame's eye
@@ -65,6 +67,7 @@ type Despawned = (slot: Slot) -> ()
 type Marker = (slot: Slot, marker: string, value: string) -> ()
 type Heard = (step: Footstep) -> ()
 type Corrected = (size: number, flagged: boolean) -> ()
+type Teleported = (facing: number) -> ()
 
 -- The lean and head cone a feed's OwnerState and looks step to
 type Limits = { lean: number, headCone: number }
@@ -131,6 +134,7 @@ type Fields = {
 	_spawned: { [{ nil }]: Spawned },
 	_despawned: { [{ nil }]: Despawned },
 	_heard: { [{ nil }]: Heard },
+	_teleported: { [{ nil }]: Teleported },
 }
 
 local Started: boolean = false
@@ -301,6 +305,7 @@ function Client.start(shared: Shared, client: ClientSettings): Client
 		_spawned = {} :: { [{ nil }]: Spawned },
 		_despawned = {} :: { [{ nil }]: Despawned },
 		_heard = {} :: { [{ nil }]: Heard },
+		_teleported = {} :: { [{ nil }]: Teleported },
 	}, Client)
 
 	World.setBodies(world, handle._bodies)
@@ -316,6 +321,10 @@ function Client.start(shared: Shared, client: ClientSettings): Client
 
 	Network.Gravity.on(function (gravity: number, tick: number)
 		handle:_gravity(gravity, tick)
+	end)
+
+	Network.Teleported.on(function (facing: number)
+		handle:_teleport(facing)
 	end)
 
 	Network.Slots.on(function (entries: { Reliable.Entry })
@@ -468,6 +477,22 @@ function Client._gravity(self: Self, gravity: number, tick: number)
 	end
 
 	World.setGravity(self._world, gravity, tick)
+end
+
+--[[
+    Takes a landed teleport's facing as Volt's Teleported sends it, in
+    OwnerState's steps, and tells every teleport callback the facing in
+    radians, as the local player's state gives it
+
+    @ facing | the u16 steps of a turn the landing set the body facing
+--]]
+
+function Client._teleport(self: Self, facing: number)
+	if self._refused then
+		return
+	end
+
+	fire(self._teleported, facing / YAW_SCALE)
 end
 
 --[[
@@ -1478,6 +1503,21 @@ function Client.onCorrected(self: Self, callback: Corrected): () -> ()
 	end
 
 	return Predict.onCorrected(callback)
+end
+
+--- Calls back once each time the local player's body lands from a
+--- teleport, with the facing the teleport set, in radians as the state's
+--- facing gives it, along -Z at 0 and -X at a quarter turn, so the game's
+--- camera can turn to it. The commands sent before it came still carry the
+--- old look, so the server's body faces that way until it runs the first
+--- command sampled after the camera turned.
+--- @method onTeleported
+--- @within Client
+--- @param callback (facing: number) -> ()
+--- @return () -> () -- The closure that disconnects it
+
+function Client.onTeleported(self: Self, callback: Teleported): () -> ()
+	return connect(self._teleported, callback, "onTeleported")
 end
 
 --- Calls back on every animation marker a drawn rig's track reaches, a

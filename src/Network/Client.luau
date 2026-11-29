@@ -408,6 +408,17 @@ local function readSpectate(player: (Player | Bot)?, packet: buffer, cursor: num
 	return runtime:deliver(9, player, cursor, sideCursor, target, tick)
 end
 
+local function readTeleported(player: (Player | Bot)?, packet: buffer, cursor: number, _: { any }, sideCursor: number, length: number): (number, number)
+	if cursor + 2 > length then
+		error("Teleported: truncated")
+	end
+
+	local facing: number = buffer.readu16(packet, cursor)
+	cursor += 2
+
+	return runtime:deliver(10, player, cursor, sideCursor, facing)
+end
+
 local function readShared(player: (Player | Bot)?, packet: buffer, cursor: number, _: { any }, sideCursor: number, length: number): (number, number)
 	if cursor + 8 > length then
 		error("Shared: truncated")
@@ -417,7 +428,7 @@ local function readShared(player: (Player | Bot)?, packet: buffer, cursor: numbe
 	local tick: number = buffer.readu32(packet, cursor + 4)
 	cursor += 8
 
-	return runtime:deliver(10, player, cursor, sideCursor, hash, tick)
+	return runtime:deliver(11, player, cursor, sideCursor, hash, tick)
 end
 
 local function writeView(distance: number)
@@ -433,7 +444,7 @@ end
 
 runtime = Volt.start({
 	version = "0.1.0",
-	hash = 0x0200619C,
+	hash = 0x0747570C,
 	scope = "Tread",
 	side = "client",
 	idBytes = 1,
@@ -457,7 +468,8 @@ runtime = Volt.start({
 		[7] = { name = "Platform", kind = "event", mode = "SingleSync", queue = 64, read = readPlatform },
 		[8] = { name = "Gravity", kind = "event", mode = "SingleSync", queue = 64, read = readGravity },
 		[9] = { name = "Spectate", kind = "event", mode = "SingleSync", queue = 64, read = readSpectate },
-		[10] = { name = "Shared", kind = "event", mode = "SingleSync", queue = 64, read = readShared },
+		[10] = { name = "Teleported", kind = "event", mode = "SingleSync", queue = 64, read = readTeleported },
+		[11] = { name = "Shared", kind = "event", mode = "SingleSync", queue = 64, read = readShared },
 	},
 
 	outgoing = {
@@ -574,13 +586,23 @@ local Network = {
 		end,
 	}) :: ClientListener<(number?, number)>,
 
-	Shared = table.freeze({
-		on = function (listener: (hash: number, tick: number) -> ()): () -> ()
+	Teleported = table.freeze({
+		on = function (listener: (facing: number) -> ()): () -> ()
 			return runtime:on(10, listener)
 		end,
 
-		iter = function (): () -> (number, number, number)
+		iter = function (): () -> (number, number)
 			return runtime:iter(10)
+		end,
+	}) :: ClientListener<(number)>,
+
+	Shared = table.freeze({
+		on = function (listener: (hash: number, tick: number) -> ()): () -> ()
+			return runtime:on(11, listener)
+		end,
+
+		iter = function (): () -> (number, number, number)
+			return runtime:iter(11)
 		end,
 	}) :: ClientListener<(number, number)>,
 
@@ -625,6 +647,7 @@ Network.events = table.freeze({
 	["Platform"] = Network.Platform,
 	["Gravity"] = Network.Gravity,
 	["Spectate"] = Network.Spectate,
+	["Teleported"] = Network.Teleported,
 	["Shared"] = Network.Shared,
 	["View"] = Network.View,
 }) :: { [string]: any }

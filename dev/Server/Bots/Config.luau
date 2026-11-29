@@ -418,12 +418,8 @@ return {
 		-- session's own held off
 		levers = {
 			{ scenario = "S4", order = { false, true }, lever = "crowdCap" },
-			{ scenario = "S4", order = { true, false }, lever = "antiEspWorkers" }, -- After first, as Spread150's is
 			{ scenario = "Spread300", order = { false, true }, lever = "bands" },
 		} :: { StepLoad },
-
-		-- The near rate run: S3 alone, with anti-ESP's workers flipped alone in its halves, off then on
-		near = { scenario = "S3", order = { false, true }, lever = "antiEspWorkers" } :: StepLoad,
 	},
 
 	stage = "bots", -- The stage every bot sends from, after the relay

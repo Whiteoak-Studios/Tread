@@ -5,7 +5,7 @@ option scope = Dev
 
 -- The dev game's own traffic: the test elevator's button, the telemetry the live gates need from clients, the
 -- reports the exploit kit's panel shows, the live runs' trigger and reports, the bot panel's asks and numbers, the
--- split's switch, and the ghosts' asks and answers
+-- split's switch, the ghosts' asks and answers, and the reveal timing's reports
 event press {
 	from: Client,
 	type: Reliable,
@@ -165,4 +165,15 @@ event ghosts {
 	type: Unreliable,
 	call: SingleSync,
 	data: (tick: u16, time: f64, label: string(0..32), ghosts: Ghost[0..16]),
+}
+
+-- A client's report on one remote player's rig, for the window the RevealTiming attribute named: drawn after a reveal,
+-- not drawn in time, or a steady sample of a rig drawn a while. Its slot, the client's server clock as it fires, as
+-- the reveal arrived and as the rig was drawn, the client's own seconds from arrival to draw, the drawn pose's render
+-- time, and the rig's X and Z in studs. Steady sends 0 for arrived and waited, and Undrawn 0 for render, x and z
+event revealDrawn {
+	from: Client,
+	type: Reliable,
+	call: SingleSync,
+	data: (window: u16, kind: enum { Drawn, Undrawn, Steady }, slot: u16, sent: f64, arrived: f64, drawn: f64, waited: f32, render: f64, x: f32, z: f32),
 }

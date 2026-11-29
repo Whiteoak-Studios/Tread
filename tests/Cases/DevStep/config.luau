@@ -1,7 +1,7 @@
 --[[
     The step benchmark's block flips step 3's levers over S4 and the spread
-    loads in their halves' order with the design's timing, its NPC, levers
-    and near rate runs' loads beside them, every area inside the bounds
+    loads in their halves' order with the design's timing, its NPC and
+    levers runs' loads beside them, every area inside the bounds
 --]]
 
 --!strict
@@ -25,12 +25,8 @@ local LOADS: { Load } = {
 local NPCS: Load = { scenario = "S4Npcs", order = "false,true" }
 local LEVERS: { Load } = {
 	{ scenario = "S4", order = "false,true", lever = "crowdCap" },
-	{ scenario = "S4", order = "true,false", lever = "antiEspWorkers" },
 	{ scenario = "Spread300", order = "false,true", lever = "bands" },
 }
-
--- The near rate run's one load, S3 with anti-ESP's workers flipped alone, off then on
-local NEAR: Load = { scenario = "S3", order = "false,true", lever = "antiEspWorkers" }
 
 -- Whether a configured load is the one expected, or why not
 local function differs(load: any, expected: Load, Config: any): string?
@@ -118,9 +114,8 @@ return function (): (boolean, string | nil)
 		end
 	end
 
-	local near: string? = differs(step.near, NEAR, Config)
-	if near then
-		return false, `The near rate run's load is {near}`
+	if step.near ~= nil then
+		return false, `The step benchmark's block holds a near rate run on {step.near.scenario}, which no lever flips`
 	elseif step.nearRaised ~= nil then
 		return false, `The step benchmark's block holds a near rate of {step.nearRaised} Hz, which no lever sets`
 	end
@@ -167,29 +162,6 @@ return function (): (boolean, string | nil)
 						return false,
 							`{load.scenario}'s {group.name} area reaches {outX}, {outZ} studs past the clear box`
 					end
-				end
-			end
-		end
-	end
-
-	-- 3) The near rate run's load follows no one, so each half stands its areas where the config has them, each with
-	-- its floor's margin and a body's lift inside the bounds
-	for _, load: any in { step.near } do
-		local scenario: any = Config.scenarios[load.scenario]
-		if scenario.follow ~= false then
-			return false, `{load.scenario} follows a real player, so the near rate run's halves stand on other ground`
-		end
-
-		for _, group: any in scenario.groups do
-			for _, area: any in { group.spawn, group.roam } do
-				local reachX: number = math.abs(area.center.X) + area.size.X / 2 + margin
-				local reachZ: number = math.abs(area.center.Z) + area.size.Y / 2 + margin
-				local height: number = area.center.Y + lift
-
-				if reachX > bound or reachZ > bound then
-					return false, `{load.scenario}'s {group.name} area reaches {reachX}, {reachZ} studs`
-				elseif height < Constants.HEIGHT_MIN or height > Constants.HEIGHT_MAX then
-					return false, `{load.scenario}'s {group.name} bodies stand at {height} studs`
 				end
 			end
 		end

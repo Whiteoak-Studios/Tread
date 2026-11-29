@@ -1,7 +1,7 @@
 --[[
-    With antiEsp.workers left out, pairs sharing a recheck queue, a moved
-    one's stale entry among them, are each tested again at the first slice
-    at or past its own test's clock plus the interval, in the order queued
+    Pairs sharing a recheck queue, a moved one's stale entry among them,
+    are each tested again at the first slice at or past its own test's
+    clock plus the interval, in the order queued
 --]]
 
 --!strict

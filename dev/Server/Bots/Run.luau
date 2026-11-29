@@ -1809,11 +1809,10 @@ end
     A stats read's configured counts pushed onto samples, a relay count
     over the read's relay runs, its ticks less the relay ticks it skipped,
     and the rest over its ticks, then the viewer-player pairs past the
-    crowd cap over its relay runs, anti-ESP's rays over its ticks and its
-    workers' busy seconds as milliseconds a second of the read, which only
-    the step benchmark's table reads. A figure whose divisor is none is left
-    out, as a read whose ticks all dropped gives, or a short one charged
-    with relay ticks skipped before it, since they count at the next run
+    crowd cap over its relay runs and anti-ESP's rays over its ticks. A
+    figure whose divisor is none is left out, as a read whose ticks all
+    dropped gives, or a short one charged with relay ticks skipped before
+    it, since they count at the next run
 --]]
 
 function Run.counts(stats: { [string]: any }, samples: Samples)
@@ -1840,14 +1839,9 @@ function Run.counts(stats: { [string]: any }, samples: Samples)
 		push(samples, "crowdRest", rest / (ticks - skipped))
 	end
 
-	local rays: any, busy: any, seconds: any = stats.antiEspRays, stats.antiEspWorkerBusy, stats.seconds
+	local rays: any = stats.antiEspRays
 	if type(rays) == "number" and ticks > 0 then
 		push(samples, "antiEspRays", rays / ticks)
-	end
-
-	-- Only a server that made anti-ESP's workers reads their busy time
-	if type(busy) == "number" and type(seconds) == "number" and seconds > 0 then
-		push(samples, "antiEspWorkerBusy", busy / seconds * MILLISECONDS)
 	end
 end
 
@@ -1875,7 +1869,7 @@ end
     antiEspNearRechecks, and only for a read that had any, the change in
     their summed gaps over that change, in milliseconds, as antiEspNearGap,
     the totals then kept as the last read. A read with no seconds pushes no
-    rate, as Run.counts leaves out the workers' busy time
+    rate
 --]]
 
 function Run.near(last: Near, checks: number, seconds: number, readSeconds: any, rates: Samples)
@@ -2078,9 +2072,6 @@ function Run.figures(taken: Taken): Figures
 	put(figures, "antiEspNearRechecks", taken.rates.antiEspNearRechecks, P50)
 	put(figures, "antiEspNearGap", taken.rates.antiEspNearGap, P50)
 	total(figures, "antiEspFailOpens", samples.antiEspFailOpens)
-	total(figures, "antiEspWorkerTests", samples.antiEspWorkerTests)
-	put(figures, "antiEspWorkerBusy", taken.rates.antiEspWorkerBusy, P50)
-	total(figures, "antiEspLateBatches", samples.antiEspLateBatches)
 	total(figures, "dropped", samples.dropped)
 	total(figures, "relaySkipped", samples.relaySkipped)
 	total(figures, "npcsWaited", samples.npcsWaited)
@@ -2092,13 +2083,6 @@ function Run.figures(taken: Taken): Figures
 	put(figures, "recordsCut", taken.rates.recordsCut, P50)
 	put(figures, "crowdRest", taken.rates.crowdRest, P50)
 	put(figures, "bytes", taken.rates.bytesOut, P50)
-
-	-- The longest batch a read gave, in seconds, at p95 over the reads in milliseconds
-	local longest: { number }? = samples.antiEspWorkerLongest
-	if longest and #longest > 0 then
-		figures.antiEspWorkerLongest = percentile(longest, P95) * MILLISECONDS
-	end
-
 	put(figures, "viewerP50", samples.viewerBytes, P50)
 	put(figures, "viewerP95", samples.viewerBytes, P95)
 	total(figures, "ownerFull", samples.ownerFull)

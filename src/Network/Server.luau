@@ -387,9 +387,20 @@ local function writeSpectate(target: number?, tick: number)
 	trimReliable(offset)
 end
 
+local function writeTeleported(facing: number)
+	local offset: number, out: buffer = beginReliable(3)
+	buffer.writeu8(out, offset, 10)
+
+	if type(facing) ~= "number" or bit32.band(facing, 65535) ~= facing then
+		refuseReliable("Teleported.facing: expected u16")
+	end
+
+	buffer.writeu16(out, offset + 1, facing)
+end
+
 local function writeShared(hash: number, tick: number)
 	local offset: number, out: buffer = beginReliable(9)
-	buffer.writeu8(out, offset, 10)
+	buffer.writeu8(out, offset, 11)
 
 	if type(hash) ~= "number" or bit32.band(hash, 4294967295) ~= hash then
 		refuseReliable("Shared.hash: expected u32")
@@ -422,7 +433,7 @@ end
 
 runtime = Volt.start({
 	version = "0.1.0",
-	hash = 0x0200619C,
+	hash = 0x0747570C,
 	scope = "Tread",
 	side = "server",
 	idBytes = 1,
@@ -451,7 +462,8 @@ runtime = Volt.start({
 		[7] = { name = "Platform", kind = "event", reliable = true, minBytes = 6, maxBytes = 6 },
 		[8] = { name = "Gravity", kind = "event", reliable = true, minBytes = 13, maxBytes = 13 },
 		[9] = { name = "Spectate", kind = "event", reliable = true, minBytes = 4, maxBytes = 6 },
-		[10] = { name = "Shared", kind = "event", reliable = true, minBytes = 9, maxBytes = 9 },
+		[10] = { name = "Teleported", kind = "event", reliable = true, minBytes = 3, maxBytes = 3 },
+		[11] = { name = "Shared", kind = "event", reliable = true, minBytes = 9, maxBytes = 9 },
 	},
 })
 
@@ -693,27 +705,51 @@ local Network = {
 		end,
 	}) :: ServerEvent<(number?, number)>,
 
+	Teleported = table.freeze({
+		fire = function (player: Player | Bot, facing: number)
+			if (before[10] == nil or before[10](player, facing)) and runtime:target(player) then
+				writeTeleported(facing)
+			end
+		end,
+
+		fireAll = function (facing: number)
+			runtime:broadcast(10, nil, nil, writeTeleported, facing)
+		end,
+
+		fireList = function (players: { Player | Bot }, facing: number)
+			runtime:broadcast(10, players, nil, writeTeleported, facing)
+		end,
+
+		fireExcept = function (player: Player | Bot, facing: number)
+			runtime:broadcast(10, nil, player, writeTeleported, facing)
+		end,
+
+		fireSet = function (players: { [Player | Bot]: true }, facing: number)
+			runtime:broadcast(10, players, nil, writeTeleported, facing)
+		end,
+	}) :: ServerEvent<(number)>,
+
 	Shared = table.freeze({
 		fire = function (player: Player | Bot, hash: number, tick: number)
-			if (before[10] == nil or before[10](player, hash, tick)) and runtime:target(player) then
+			if (before[11] == nil or before[11](player, hash, tick)) and runtime:target(player) then
 				writeShared(hash, tick)
 			end
 		end,
 
 		fireAll = function (hash: number, tick: number)
-			runtime:broadcast(10, nil, nil, writeShared, hash, tick)
+			runtime:broadcast(11, nil, nil, writeShared, hash, tick)
 		end,
 
 		fireList = function (players: { Player | Bot }, hash: number, tick: number)
-			runtime:broadcast(10, players, nil, writeShared, hash, tick)
+			runtime:broadcast(11, players, nil, writeShared, hash, tick)
 		end,
 
 		fireExcept = function (player: Player | Bot, hash: number, tick: number)
-			runtime:broadcast(10, nil, player, writeShared, hash, tick)
+			runtime:broadcast(11, nil, player, writeShared, hash, tick)
 		end,
 
 		fireSet = function (players: { [Player | Bot]: true }, hash: number, tick: number)
-			runtime:broadcast(10, players, nil, writeShared, hash, tick)
+			runtime:broadcast(11, players, nil, writeShared, hash, tick)
 		end,
 	}) :: ServerEvent<(number, number)>,
 
@@ -782,6 +818,7 @@ Network.events = table.freeze({
 	["Platform"] = Network.Platform,
 	["Gravity"] = Network.Gravity,
 	["Spectate"] = Network.Spectate,
+	["Teleported"] = Network.Teleported,
 	["Shared"] = Network.Shared,
 	["View"] = Network.View,
 }) :: { [string]: any }

@@ -6,14 +6,10 @@
 
 --!strict
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
-
-local Tread = require(ReplicatedStorage.Packages.Tread)
 
 local Compare = require(ServerScriptService.Server.Bots.Compare)
 local Config = require(ServerScriptService.Server.Bots.Config)
-local Game = require(ServerScriptService.Server.Game)
 local Levers = require(ServerScriptService.Server.Bots.Levers)
 local Run = require(ServerScriptService.Server.Bots.Run)
 
@@ -21,7 +17,6 @@ local LOADS: { Config.StepLoad } = require(ServerScriptService.Server.Bots.Confi
 local MEMORY: Config.StepLoad = require(ServerScriptService.Server.Bots.Config).step.memory
 local NPCS: Config.StepLoad = require(ServerScriptService.Server.Bots.Config).step.npcs
 local LEVER_LOADS: { Config.StepLoad } = require(ServerScriptService.Server.Bots.Config).step.levers
-local NEAR: Config.StepLoad = require(ServerScriptService.Server.Bots.Config).step.near
 local TIMING: Config.Timing = require(ServerScriptService.Server.Bots.Config).step.timing
 local SESSION: number = require(ServerScriptService.Server.Bots.Config).step.session
 local HALVES: { string } = { "before", "after" } -- What the halves with the levers off and on are called
@@ -36,12 +31,10 @@ local MEMORY_TITLE: string = "Step benchmark verdict memory run"
 local SPLIT_TITLE: string = "Step benchmark split run"
 local NPCS_TITLE: string = "Step benchmark NPC budget run"
 local LEVERS_TITLE: string = "Step benchmark levers run"
-local NEAR_TITLE: string = "Step benchmark near rate run"
 local HELD: string = "held for the run, each load's own lever off before and on after" -- The levers run's one part
 local DATE: string = "!%Y-%m-%d" -- The UTC date, as the header names it
 local SEPARATOR: string = "; " -- Between the header's parts, and between the halves' lines
 local COMMA: string = ", " -- Between the refusals a half's levers gave
-local NO_POOL: string = "no anti-ESP workers made, so every ray is cast in process however antiEspWorkers reads"
 local SHOWN: string = "%.1f tests answered from memory and %.1f rays a kept box blocked a tick at p50" -- As its table rows
 
 -- What the header says of the build every run of the session measures, and what the split run's halves read
@@ -50,13 +43,11 @@ local CARRY_NOTE: string = "with relayBudget on, a viewer's turn after a run tha
 	.. "footsteps, which raises the bytes rows and leaves the records rows alone"
 local SPLIT_NOTE: string = "with stageSplit on, the frame holding a tick holds frame 1 alone, the relay's dispatch "
 	.. "moves to the Heartbeat after and the bots' stage to the one after that"
-local NEAR_NOTE: string = "anti-ESP retests each near hidden pair once a server tick, at the first slice after the bodies "
-	.. "step" -- And the near rate run's
 
 type Figures = Compare.Figures
 
 -- The step benchmark's runs besides its own: the noise run, and those that flip one lever alone a load
-export type Kind = "noise" | "memory" | "split" | "npcs" | "levers" | "near"
+export type Kind = "noise" | "memory" | "split" | "npcs" | "levers"
 
 -- What a kind of run is called
 local function titleOf(kind: Kind?): string
@@ -70,8 +61,6 @@ local function titleOf(kind: Kind?): string
 		return NPCS_TITLE
 	elseif kind == "levers" then
 		return LEVERS_TITLE
-	elseif kind == "near" then
-		return NEAR_TITLE
 	end
 
 	return TITLE
@@ -87,8 +76,6 @@ local function loadsOf(kind: Kind?): ({ Config.StepLoad }, { string })
 		return { NPCS }, HALVES
 	elseif kind == "levers" then
 		return LEVER_LOADS, HALVES
-	elseif kind == "near" then
-		return { NEAR }, HALVES
 	end
 
 	return LOADS, HALVES
@@ -182,9 +169,8 @@ end
 --[[
     The header: the run and its session, the UTC date, the place's version
     and the server's job, the real players in, the relay workers started,
-    the anti-ESP workers made, what the session's build changes in how the
-    rows read, how the near rate run's pairs are retested, and every
-    lever as it stands in each half, or once as the levers run holds them
+    what the session's build changes in how the rows read, and every lever
+    as it stands in each half, or once as the levers run holds them
 --]]
 
 local function header(kind: Kind?, load: Config.StepLoad): string
@@ -198,23 +184,14 @@ local function header(kind: Kind?, load: Config.StepLoad): string
 		end
 	end
 
-	local _, _, settings: Tread.ServerSettings = Game.get()
 	local notes: { string } = { CLOCK_NOTE, CARRY_NOTE }
 	if kind == "split" then
 		table.insert(notes, SPLIT_NOTE)
-	elseif kind == "near" then
-		table.insert(notes, NEAR_NOTE)
-	end
-
-	local made: number = settings.antiEsp.workers or 0
-	local antiEsp: string = `{made} anti-ESP workers made`
-	if made == 0 then
-		antiEsp = NO_POOL
 	end
 
 	local date: string = os.date(DATE)
 	local server: string = `place version {game.PlaceVersion}, job {game.JobId}`
-	local workers: string = `{Run.workers()} relay workers started, {antiEsp}`
+	local workers: string = `{Run.workers()} relay workers started`
 	local players: string = `{#Players:GetPlayers()} real players in, {workers}`
 	local parts: string = `{table.concat(notes, SEPARATOR)}{SEPARATOR}{table.concat(levers, SEPARATOR)}`
 

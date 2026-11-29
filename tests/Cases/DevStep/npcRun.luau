@@ -43,7 +43,7 @@ return function (): (boolean, string | nil)
 			return false, `The NPC budget run's half {index} was {asked.scenario}/{asked.half}`
 		elseif Step.asked(asked) ~= caps then
 			return false, `The NPC budget run's {half} half ran with the caps {Step.asked(asked)}`
-		elseif asked.split or asked.bands ~= 3 or not asked.crowd or asked.antiEsp or asked.memory then
+		elseif asked.split or asked.bands ~= 3 or not asked.crowd or asked.memory then
 			return false, `The NPC budget run's {half} half ran with a lever of session 2 or the split otherwise`
 		end
 	end

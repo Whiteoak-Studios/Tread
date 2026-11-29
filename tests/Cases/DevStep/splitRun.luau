@@ -69,7 +69,7 @@ return function (): (boolean, string | nil)
 			return false, `{name} ran with the split {asked.split}`
 		elseif Step.asked(asked) ~= CAPS then
 			return false, `{name} ran with the caps {Step.asked(asked)}`
-		elseif asked.bands ~= 3 or not asked.crowd or asked.antiEsp or asked.memory or not asked.lazy then
+		elseif asked.bands ~= 3 or not asked.crowd or asked.memory or not asked.lazy then
 			return false, `{name} ran with a lever of session 1 or 2 otherwise than the server has it`
 		end
 	end

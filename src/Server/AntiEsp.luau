@@ -1,13 +1,12 @@
 --[[
     Anti-ESP: which characters each viewer may be sent, tested with rays
     from its cleared eye on the schedules the server settings give, a slice
-    at a time inside a budget, the rays cast here or on its Actor workers
+    at a time inside a budget
 --]]
 
 --!strict
 --!native
-local AntiEspWorkers = require(script.Parent.AntiEspWorkers)
-local Casts = require(script.Parent.AntiEspWorkers.Casts)
+local Boxes = require(script.Parent.Boxes)
 local Config = require(script.Parent.Parent.Config)
 local Connections = require(script.Parent.Connections)
 local Constants = require(script.Parent.Parent.Constants)
@@ -27,7 +26,7 @@ local ACROSS: vector = vector.create(1, 0, 0) -- The side points' axis toward a 
 local BITS: number = 8 -- A byte's, each one slot's answer in a viewer's row
 local ROW_BYTES: number = SLOTS // BITS -- A viewer's row of answers, one bit a slot
 local NO_TEAM: number = 0 / 0 -- An answered team for none, which equals no team, itself included
-local BOX_BYTES: number = Casts.BOX_BYTES -- A kept box's
+local BOX_BYTES: number = Boxes.BOX_BYTES -- A kept box's
 local BOX_GROWTH: number = 2 -- How many times larger the kept boxes' buffer grows once a pair's box passes its end
 local DRAIN_CHECK: number = 16 -- Entries a drain takes between its reads of the clock while the slice runs whole
 
@@ -57,14 +56,14 @@ local VERDICTS: { Reason } = { "Clear", "Hold", "FailOpen", "Hidden", "Untested"
 
 type AimPoint = Config.AimPoint
 type AimPoints = Config.AimPoints
-type Blocked = Casts.Blocked
+type Blocked = (origin: vector, direction: vector) -> boolean -- Whether a ray along direction met an occluder
 type Bot = { Name: string }
 type Entry = Slots.Entry
 type Key = Player | Bot
 type LyingBox = State.LyingBox
-type Met = Casts.Met
+type Met = Instance | boolean | nil -- What a ray met: the instance, or whether it met anything
 type Posture = State.Posture
-type Query = Casts.Query
+type Query = (origin: vector, direction: vector) -> Met -- What a ray along direction met
 type Reason = Tap.Reason
 type ServerSettings = Config.ServerSettings
 type Settings = State.Settings
@@ -135,7 +134,6 @@ type Memory = {
 	slots: { number }, -- And its target's slot's
 	epochs: { number }, -- The geometry epoch its kept answer holds for, NONE for no answer
 	opens: { boolean }, -- That answer: whether a ray was open
-	aimed: { number }, -- The epoch its rays were last aimed under, which a worker's answer holds for once it lands
 	boxEpochs: { number }, -- The epoch its kept box was learned under, NONE for none
 	boxes: buffer, -- Its box at BOX_BYTES a pair from its index less 1, grown as boxes are kept
 }
@@ -158,44 +156,25 @@ type WholeState = {
 	cuts: number, -- The slices the deadline cut short, since start, as AntiEsp.cuts gives them
 }
 
--- One of a slice's four steps, run on the schedule's clock with what falls due by due, stopping at the deadline while
--- whole. It gives whether the deadline stopped it with work left, whether it took any item first, and whether that
--- counts the slice as cut
-type Step = (world: World, now: number, due: number, deadline: number, whole: boolean) -> (boolean, boolean, boolean)
-
--- The tests a packing slice answered here, which land beside its batches at the next slice, as theirs would
-type Pending = {
-	pairs: { number },
-	stamps: { number },
-	opens: { boolean },
-	kept: { boolean }, -- Whether a kept answer gave it, counted as a kept test once it lands
-	count: number,
-	sent: number, -- The first this many reached the slice's send, and the rest are made due again
-	reach: number, -- The clock that send's results settle on
-	at: number, -- And the schedule's clock at it, from which they are given up past the fail-open time
-}
+-- One of a slice's four steps, run on the schedule's clock now, stopping at the deadline while whole. It gives whether
+-- the deadline stopped it with work left, whether it took any item first, and whether that counts the slice as cut
+type Step = (world: World, now: number, deadline: number, whole: boolean) -> (boolean, boolean, boolean)
 
 local Started: boolean = false
 
 -- What start hands in
 local Space: World? = nil -- The server's world, whose casts clear each viewer's eye
 local Bodies: { [number]: State } = {} -- The server's states by slot, read where they stand at each test
-local Clock: () -> number = os.clock -- Seconds, which each slice's deadline and its tests' means are read on
+local Clock: () -> number = os.clock -- Seconds, which each slice's deadline and its tests' times are read on
 
 -- Whiteoak TODO: a custom terrain route's heightfield joins these rays through the game's cast wrapper once that
--- route exists; until then they meet only what blocked casts against. An Actor worker can't call a game's own cast
--- function, so with antiEsp.workers that route needs another answer for the rays the workers cast
+-- route exists; until then they meet only what blocked casts against
 local Blocked: Blocked = function (_: vector, _: vector): boolean
 	error("AntiEsp casts no ray until AntiEsp.start hands it blocked")
 end
 
 -- The same test giving what a ray met, which verdict memory asks of only a ray whose hit it may keep as a box
 local Occluder: Query = Blocked
-
--- The Actor workers antiEsp.workers starts, and whether the slices pack for them, which a dev bench can flip
-local Pooled: boolean = false -- Whether any were started, so every slice brings in what they landed
-local UseWorkers: boolean = false
-local Packing: boolean = false -- Whether the slice running packs its tests for them in place of casting them
 
 -- The server settings as the slices read them, each rate as the seconds between tests
 local Aims: { [Posture]: Aim } = {}
@@ -212,7 +191,6 @@ local RetestSquared: number = 0
 local LyingInterval: number = 0
 local LyingHold: number = 0
 local LyingShare: number = 0 -- Seconds of each slice its sleeper and body pairs are tested for first
-local RelayInterval: number = 0 -- Seconds a relay tick takes, the most a packing slice reaches ahead
 
 local Now: number = 0 -- The schedule's clock at the last slice, which an ask's fail-open is measured on
 local Slice: number = 0 -- The slices run since start
@@ -223,11 +201,13 @@ local Ran: boolean = true -- Whether a slice ran since the relay last asked, so 
 -- Whether each slice's timers, walks and drains stop at its deadline as its tests do, and where the last cut left them
 local Whole: WholeState = { on = false, from = 1, walk = 1, drain = 1, cuts = 0 }
 
--- This slice's tests of each kind, a sleeper's or body's and a player's, and the seconds they took, for their means
-local LyingRun: number = 0
-local LyingTook: number = 0
-local PlayerRun: number = 0
-local PlayerTook: number = 0
+-- Whether a player pair's side points are pushed out by the target's move over the look-ahead, a dev bench's switch
+-- Whiteoak TODO: this switch, its dev lever and the cases' widened passes go once a live check run has picked one aim
+local Widened: boolean = false
+
+-- The seconds this slice's longest test of each kind took, a sleeper's or body's and a player's, 0 before its first
+local LyingLongest: number = 0
+local PlayerLongest: number = 0
 
 -- Since start, for the server's stats
 local Tests: number = 0
@@ -235,7 +215,7 @@ local HiddenResults: number = 0 -- Tests that left their pair hidden
 local FailOpens: number = 0
 
 local LyingTests: number = 0 -- Sleepers' and bodies' pair tests since AntiEsp.lying last gave them
-local Rays: number = 0 -- The rays cast on the engine, here and on the workers, since AntiEsp.rays last gave them
+local Rays: number = 0 -- The rays cast on the engine since AntiEsp.rays last gave them
 
 -- Since start, for a dev bench's reads: the tests that left a pair hidden by its test before hidden on the near
 -- schedule, and the seconds summed from each one's test before to it
@@ -252,13 +232,11 @@ local Kept: Memory = {
 	slots = {},
 	epochs = {},
 	opens = {},
-	aimed = {},
 	boxEpochs = {},
 	boxes = buffer.create(0),
 }
 local Standing: Standings =
 	{ stamps = table.create(SLOTS, 0), positions = {}, velocities = {}, postures = {}, swims = {} }
-local Deferred: Pending = { pairs = {}, stamps = {}, opens = {}, kept = {}, count = 0, sent = 0, reach = 0, at = 0 }
 local KeptTests: number = 0 -- Tests a kept answer settled since start, each counted where it is applied
 local BoxRays: number = 0 -- Rays a kept box blocked with no engine ray cast, since start
 local Include: { Instance } = {} -- The include list as start found it
@@ -308,7 +286,7 @@ local PairLives: { number } = {} -- And the target's generation
 local PairLying: { boolean } = {} -- A sleeper or body, on the sleepers' schedule
 local PairVerdicts: { number } = {} -- Why it is sent, or why not
 local PairChecked: { number } = {} -- When it was last tested, made or moved to another schedule
-local PairTicks: { number } = {} -- The server tick its last test was aimed at, the packing slice's on a worker
+local PairTicks: { number } = {} -- The server tick its last test was aimed at
 local PairSeen: { number } = {} -- When a test last found it visible, -math.huge for never
 local PairAsked: { number } = {} -- The round the relay last asked about it
 local PairStamps: { number } = {} -- Moves on at each change of its schedule, so only its newest entry counts
@@ -331,10 +309,9 @@ local GroupPrevious: { number } = {}
 local FreeGroups: { number } = {}
 local GroupTop: number = 0
 
--- The schedules whose due times nearly always come in the order they are set, as the schedule's clock never runs
--- back but for a worker's result settled on the clock it was aimed at, which goes in its place, so each interval
--- keeps a queue of its own. The near queue holds server ticks in place of times, each the tick after the one its
--- pair's test was aimed at, which never runs back but for a worker's result packed a tick before a later one
+-- The schedules whose due times come in the order they are set, as the schedule's clock never runs back, so each
+-- interval keeps a queue of its own. The near queue holds server ticks in place of times, each the tick after the one
+-- its pair's test was aimed at
 local NowQueue: Queue = { ids = {}, stamps = {}, times = {}, head = 1, tail = 0 }
 local HiddenQueue: Queue = { ids = {}, stamps = {}, times = {}, head = 1, tail = 0 }
 local NearQueue: Queue = { ids = {}, stamps = {}, times = {}, head = 1, tail = 0 }
@@ -407,9 +384,8 @@ end
     occluder, what such a ray meets, its instance or true, nil or false for
     none, which verdict memory alone asks, of a ray whose hit it may keep as
     a box; without it no box is kept. clock gives the seconds each slice's
-    deadline is read on, os.clock when left out. Above 0, antiEsp.workers
-    Actor workers cast its rays. It refuses more rays than a pair's test
-    has, and runs once
+    deadline is read on, os.clock when left out. It refuses more rays than
+    a pair's test has, and runs once
 --]]
 
 function AntiEsp.start(
@@ -444,13 +420,6 @@ function AntiEsp.start(
 		error(`server.sleepers.rays is at most the {LYING_RAYS} rays a sleeper's test has, not {lyingRays}`, 2)
 	end
 
-	local workers: number = server.antiEsp.workers or 0
-	if workers > 0 then
-		AntiEspWorkers.start(workers, server.antiEsp.include, server.antiEsp.failOpen)
-		Pooled = true
-		UseWorkers = true
-	end
-
 	Started = true
 	Space = world
 	Bodies = states
@@ -473,7 +442,6 @@ function AntiEsp.start(
 	LyingInterval = 1 / server.sleepers.rate
 	LyingHold = server.sleepers.hold
 	LyingShare = server.antiEsp.lyingShare
-	RelayInterval = 1 / settings.shared.rates.relay
 
 	for slot: number = 0, SLOTS - 1 do
 		local generation: number, entry: Entry? = Slots.get(slot)
@@ -513,9 +481,7 @@ local function enqueue(queue: Queue, id: number, stamp: number, time: number)
 		tail = left
 	end
 
-	-- A worker's answer settles on its batch's reach, a lead past the slice that packed it, which can pass the clock a
-	-- later test settles on, so an entry due before the one ahead waits behind it, later by no more than a lead. On the
-	-- near queue a batch landing a slice late can follow a test aimed at a later tick, and waits behind it the same way
+	-- A recheck due before the entry ahead of it waits behind it, keeping the queue in the order drain reads it
 	local times: { number } = queue.times
 	if tail >= head and time < times[tail] then
 		time = times[tail]
@@ -1409,8 +1375,9 @@ end
     its posture, a swimming body taking a crouched one's as its hull does,
     and gives how many. Each ends side studs to the viewer's right of the
     feet raised by up, pushed further out along its side by how far the
-    target moves over the look-ahead, and the leading point's ray runs from
-    the eye moved by drift to its end moved by the target's velocity
+    target moves over the look-ahead only while AntiEsp.useWidened has it
+    on, and the leading point's ray runs from the eye moved by drift to its
+    end moved by the target's velocity
 --]]
 
 local function aimRays(eye: vector, drift: vector, lookAhead: number, target: State): number
@@ -1422,7 +1389,7 @@ local function aimRays(eye: vector, drift: vector, lookAhead: number, target: St
 	local points: Aim = Aims[posture]
 	local feet: vector = target.position
 	local velocity: vector = target.velocity
-	local reach: number = vector.magnitude(velocity) * lookAhead
+	local reach: number = vector.magnitude(velocity) * lookAhead -- How far a widened side point is pushed out
 	local moved: vector = eye + drift
 
 	-- Level across the line to the target, the same to its feet as to its hull's center straight above them
@@ -1437,7 +1404,9 @@ local function aimRays(eye: vector, drift: vector, lookAhead: number, target: St
 
 	for index: number = 1, points.count do
 		local side: number = points.sides[index]
-		side += math.sign(side) * reach
+		if Widened then
+			side += math.sign(side) * reach
+		end
 
 		local finish: vector =
 			vector.create(feet.x + right.x * side, feet.y + points.ups[index], feet.z + right.z * side)
@@ -1637,7 +1606,7 @@ local function recall(pair: number, count: number): boolean
 		local origin: vector = Origins[index]
 		local finish: vector = Ends[index]
 
-		if boxed and Casts.crosses(Kept.boxes, at, origin, finish) then
+		if boxed and Boxes.crosses(Kept.boxes, at, origin, finish) then
 			BoxRays += 1
 		elseif cast then
 			Rays += 1
@@ -1658,12 +1627,12 @@ local function recall(pair: number, count: number): boolean
 
 	local part: Part? = nil
 	if typeof(first) == "Instance" then
-		part = Casts.blocker(first)
+		part = Boxes.blocker(first)
 	end
 
 	if part then
 		local kept: number = room(pair)
-		Casts.writeBox(Kept.boxes, kept, part)
+		Boxes.writeBox(Kept.boxes, kept, part)
 		Kept.boxEpochs[pair] = Epoch
 	end
 
@@ -1671,28 +1640,12 @@ local function recall(pair: number, count: number): boolean
 end
 
 --[[
-    Holds a test the packing slice answered here, under a new stamp, to land
-    beside its batches at the next slice, and whether a kept answer gave it
---]]
-
-local function defer(pair: number, open: boolean, kept: boolean)
-	local count: number = Deferred.count + 1
-	Deferred.count = count
-	Deferred.pairs[count] = pair
-	Deferred.stamps[count] = restamp(pair)
-	Deferred.opens[count] = open
-	Deferred.kept[count] = kept
-end
-
---[[
     Tests one due player pair with verdict memory on, giving whether its
     kept answer settled it. While its viewer's eye and drift, its target
     and the geometry epoch are as when its rays were last aimed, and its
-    target has no velocity, that answer settles it with no ray cast or
-    packed. Otherwise its rays are aimed, those its kept box blocks counted
-    with no engine ray, and the rest cast here or packed for a worker. A
-    slice that packs holds what it answers here to land beside its batches,
-    as a worker's answer would
+    target has no velocity, that answer settles it with no ray cast.
+    Otherwise its rays are aimed, those its kept box blocks counted with no
+    engine ray, and the rest cast here
 --]]
 
 local function remember(pair: number, world: World, now: number): boolean
@@ -1707,14 +1660,8 @@ local function remember(pair: number, world: World, now: number): boolean
 	local standing: number = Standing.stamps[slot + 1]
 
 	if resting and Kept.epochs[pair] == Epoch and Kept.sights[pair] == sight.stamp and Kept.slots[pair] == standing then
-		if Packing then
-			local kept: boolean = true -- Counted as a kept test once it lands, as a given-up one never is
-			Kept.aimed[pair] = Epoch
-			defer(pair, Kept.opens[pair], kept)
-		else
-			KeptTests += 1
-			settle(pair, Kept.opens[pair], now)
-		end
+		KeptTests += 1
+		settle(pair, Kept.opens[pair], now)
 
 		return true
 	end
@@ -1722,53 +1669,21 @@ local function remember(pair: number, world: World, now: number): boolean
 	Kept.sights[pair] = sight.stamp
 	Kept.slots[pair] = standing
 	Kept.epochs[pair] = NONE
-	Kept.aimed[pair] = Epoch
 
 	local count: number = aimRays(sight.eye, sight.drift, sight.lookAhead, target)
-
-	if not Packing then
-		local open: boolean = recall(pair, count)
-		Kept.epochs[pair] = Epoch
-		Kept.opens[pair] = open
-		settle(pair, open, now)
-
-		return false
-	end
-
-	-- Only the rays the kept box leaves are packed, in their order, so the first open one is still the first
-	local boxed: boolean = Kept.boxEpochs[pair] == Epoch
-	local at: number = (pair - 1) * BOX_BYTES
-	local left: number = 0
-
-	for index: number = 1, count do
-		if boxed and Casts.crosses(Kept.boxes, at, Origins[index], Ends[index]) then
-			BoxRays += 1
-		else
-			left += 1
-			Origins[left] = Origins[index]
-			Ends[left] = Ends[index]
-		end
-	end
-
-	if left == 0 then
-		local open: boolean = false -- Every ray crossed the kept box
-		local kept: boolean = false -- Its rays were aimed, so it counts as no kept test
-		defer(pair, open, kept)
-	else
-		local learn: boolean = true -- A player pair's worker sends back the box of the Block part that blocked it
-		AntiEspWorkers.add(pair, restamp(pair), left, Origins, Ends, learn)
-	end
+	local open: boolean = recall(pair, count)
+	Kept.epochs[pair] = Epoch
+	Kept.opens[pair] = open
+	settle(pair, open, now)
 
 	return false
 end
 
 --[[
     Tests one due pair, first marking it aimed at the slice's server tick:
-    casts its rays here, until the first open one, and settles it at once,
-    or while the slice packs, packs them for a worker under a new stamp, so
-    no entry it waited with can pack it again in flight. A player pair goes
-    to verdict memory while it is on, and it gives whether a kept answer
-    settled the pair
+    casts its rays here, until the first open one, and settles it at once.
+    A player pair goes to verdict memory while it is on, and it gives
+    whether a kept answer settled the pair
 --]]
 
 local function test(pair: number, world: World, now: number): boolean
@@ -1779,88 +1694,9 @@ local function test(pair: number, world: World, now: number): boolean
 	end
 
 	local count: number = aim(pair, world)
-
-	if Packing then
-		AntiEspWorkers.add(pair, restamp(pair), count, Origins, Ends)
-	else
-		settle(pair, anyOpen(count), now)
-	end
+	settle(pair, anyOpen(count), now)
 
 	return false
-end
-
---[[
-    Takes back one pair a worker tested, counting its rays, and settles it
-    on reach, its packing slice's clock plus its lead, so a late result
-    stretches neither the hold nor the fail-open. A result whose pair was
-    restamped while out is dropped, one with no result is made due again,
-    and one whose target is gone or the relay's last run left out is
-    released, as the work loop releases one. With verdict memory on, a
-    player pair keeps the answer and any box for the epoch it was aimed
-    under. It gives whether the result was settled
---]]
-
-local function land(pair: number, stamp: number, open: boolean?, rays: number, reach: number, box: buffer?): boolean
-	Rays += rays
-
-	if PairStamps[pair] ~= stamp then
-		return false
-	elseif open == nil then
-		schedule(pair, NowQueue, DUE_NOW)
-
-		return false
-	elseif Bodies[PairSlots[pair]] == nil or PairAsked[pair] ~= Round then
-		release(pair)
-
-		return false
-	end
-
-	if Remembering and not PairLying[pair] then
-		Kept.epochs[pair] = Kept.aimed[pair]
-		Kept.opens[pair] = open
-
-		if box then
-			local kept: number = room(pair)
-			buffer.copy(Kept.boxes, kept, box, 0, BOX_BYTES)
-			Kept.boxEpochs[pair] = Kept.aimed[pair]
-		end
-	end
-
-	settle(pair, open, reach)
-
-	return true
-end
-
--- What the workers' collect hands each pair of a landed batch to, which has no use for whether it was settled
-local function landBatch(pair: number, stamp: number, open: boolean?, rays: number, reach: number, box: buffer?)
-	land(pair, stamp, open, rays, reach, box)
-end
-
---[[
-    Lands the tests the last packing slice answered here at its reach, as
-    its batches land, unless the slice threw before its send or it was
-    longer ago than the fail-open time, when they are made due again. A
-    kept answer counts as a kept test only once it is settled
---]]
-
-local function landDeferred(now: number)
-	local count: number = Deferred.count
-	local late: boolean = now - Deferred.at > FailOpen
-	Deferred.count = 0
-
-	for index: number = 1, count do
-		local open: boolean? = Deferred.opens[index]
-		if index > Deferred.sent or late then
-			open = nil
-		end
-
-		local settled: boolean = land(Deferred.pairs[index], Deferred.stamps[index], open, 0, Deferred.reach)
-		if settled and Deferred.kept[index] then
-			KeptTests += 1
-		end
-	end
-
-	Deferred.sent = 0
 end
 
 --[[
@@ -1903,13 +1739,14 @@ end
 
 --[[
     Tests a due heap's pairs lowest key first until the deadline, starting
-    none that the slice's mean test of the heap's kind, or of every kind
-    while it has none, says would end past it. A test a kept answer settled
-    casts nothing, so it stays out of the mean, which a run of them would
-    otherwise drag below a test that casts. It first clears the heap of
-    stale entries once they outnumber the rest, and gives whether it
-    emptied and whether it took any entry. One the relay has stopped asking
-    about, or whose target has gone, while it waited is dropped untested
+    none that would end past it if it took as long as the slice's longest
+    test of the heap's kind, or of the other kind while it has none, so
+    only a test longer than any before it can end late. A test a kept
+    answer settled casts nothing, so it says nothing of how long one that
+    casts takes and stays out. It first clears the heap of stale entries
+    once they outnumber the rest, and gives whether it emptied and whether
+    it took any entry. One the relay has stopped asking about, or whose
+    target has gone, while it waited is dropped untested
 --]]
 
 local function work(heap: Heap, world: World, now: number, deadline: number): (boolean, boolean)
@@ -1922,21 +1759,14 @@ local function work(heap: Heap, world: World, now: number, deadline: number): (b
 
 	while heap.count > 0 do
 		local clock: number = Clock()
-		local run: number = PlayerRun
-		local took: number = PlayerTook
+		local longest: number = lying and LyingLongest or PlayerLongest
 
-		if lying then
-			run = LyingRun
-			took = LyingTook
+		if longest == 0 then
+			longest = math.max(LyingLongest, PlayerLongest)
 		end
 
-		if run == 0 then
-			run = LyingRun + PlayerRun
-			took = LyingTook + PlayerTook
-		end
-
-		-- The slice's first test runs while any time is left, as there is no mean before it
-		if clock >= deadline or (run > 0 and clock + took / run > deadline) then
+		-- Until a test of either kind has taken any time, the next runs while any time is left
+		if clock >= deadline or clock + longest > deadline then
 			return false, taken
 		end
 
@@ -1954,11 +1784,9 @@ local function work(heap: Heap, world: World, now: number, deadline: number): (b
 				release(pair)
 			elseif lying then
 				test(pair, world, now)
-				LyingRun += 1
-				LyingTook += Clock() - clock
+				LyingLongest = math.max(LyingLongest, Clock() - clock)
 			elseif not test(pair, world, now) then
-				PlayerRun += 1
-				PlayerTook += Clock() - clock
+				PlayerLongest = math.max(PlayerLongest, Clock() - clock)
 			end
 		end
 	end
@@ -1968,13 +1796,13 @@ end
 
 -- The four steps in the order a slice takes them, from its first unless the slice before it was cut
 local Steps: { Step } = {
-	-- The sleepers' timers reached by due: a held pair's retest, or a group's rate passing while its viewer stays
+	-- The sleepers' timers reached by now: a held pair's retest, or a group's rate passing while its viewer stays
 	-- away. Running whole, the clock is read before each, and the ones the deadline leaves wait at the heap's top,
 	-- oldest first
-	function (_: World, _: number, due: number, deadline: number, whole: boolean): (boolean, boolean, boolean)
+	function (_: World, now: number, deadline: number, whole: boolean): (boolean, boolean, boolean)
 		local took: boolean = false
 
-		while Timers.count > 0 and Timers.keys[1] <= due do
+		while Timers.count > 0 and Timers.keys[1] <= now do
 			if whole and Clock() >= deadline then
 				return true, took, true
 			end
@@ -2008,7 +1836,7 @@ local Steps: { Step } = {
 	-- Each viewer's walk, measured against its groups only once it may have walked past one. Running whole, the
 	-- clock is read before each viewer measured, and the walk goes round Sights from the viewer the last cut stopped
 	-- at, a place Sights keeps since it never shrinks, and from the first once a walk ends
-	function (_: World, _: number, due: number, deadline: number, whole: boolean): (boolean, boolean, boolean)
+	function (_: World, now: number, deadline: number, whole: boolean): (boolean, boolean, boolean)
 		local count: number = #Sights
 		local from: number = whole and Whole.walk or 1
 		local took: boolean = false
@@ -2032,7 +1860,7 @@ local Steps: { Step } = {
 					end
 
 					took = true
-					measure(sight, position, due)
+					measure(sight, position, now)
 				end
 			end
 		end
@@ -2042,11 +1870,11 @@ local Steps: { Step } = {
 		return false, took, false
 	end,
 
-	-- Each schedule's front, the near queue's by the slice's server tick with no lead and the rest by due. Running
-	-- whole, each drain reads the clock every DRAIN_CHECK entries, and the drains start at the queue the last cut
-	-- stopped in when it took nothing from it, else at the one after it, so no queue waits on its place in the order,
-	-- and at the first once the drains end
-	function (_: World, _: number, due: number, deadline: number, whole: boolean): (boolean, boolean, boolean)
+	-- Each schedule's front, the near queue's by the slice's server tick and the rest by now. Running whole, each drain
+	-- reads the clock every DRAIN_CHECK entries, and the drains start at the queue the last cut stopped in when it took
+	-- nothing from it, else at the one after it, so no queue waits on its place in the order, and at the first once
+	-- the drains end
+	function (_: World, now: number, deadline: number, whole: boolean): (boolean, boolean, boolean)
 		local queues: number = #Queues
 		local from: number = whole and Whole.drain or 1
 		local stop: number? = nil
@@ -2058,7 +1886,7 @@ local Steps: { Step } = {
 
 		for step: number = 0, queues - 1 do
 			local at: number = (from + step - 1) % queues + 1
-			local by: number = Queues[at] == NearQueue and SliceTick or due
+			local by: number = Queues[at] == NearQueue and SliceTick or now
 			local finished: boolean, taken: boolean = drain(Queues[at], by, stop)
 			took = took or taken
 
@@ -2078,11 +1906,9 @@ local Steps: { Step } = {
 	-- deadline, then overdue hidden player pairs nearest first and visible ones, then sleepers and bodies again with
 	-- whatever the players leave. A slice counts as cut when its deadline came before its tests began, or before their
 	-- first test while one waited
-	function (world: World, now: number, _: number, deadline: number, _: boolean): (boolean, boolean, boolean)
-		LyingRun = 0
-		LyingTook = 0
-		PlayerRun = 0
-		PlayerTook = 0
+	function (world: World, now: number, deadline: number, _: boolean): (boolean, boolean, boolean)
+		LyingLongest = 0
+		PlayerLongest = 0
 
 		local begun: number = Clock()
 		local emptied: boolean, took: boolean = work(LyingDue, world, now, math.min(begun + LyingShare, deadline))
@@ -2120,12 +1946,8 @@ local Steps: { Step } = {
     schedule's clock every due time is on, and tick the server tick whose
     bodies have stepped, the world's clock when left out, which each near
     hidden pair is due by, once a tick from the first slice that finds its
-    tick come. With workers it first takes back what they landed, and while
-    one is idle packs its tests, the timed ones up to a relay tick ahead
-    and a near one at the tick it falls due, and sends them last, cut or
-    not; with workers on and none free it casts here. It is refused inside
-    a hold, whose asks must find the verdicts as the round's answers gave
-    them
+    tick come. It is refused inside a hold, whose asks must find the
+    verdicts as the round's answers gave them
 --]]
 
 function AntiEsp.run(budget: number, now: number, tick: number?)
@@ -2143,33 +1965,12 @@ function AntiEsp.run(budget: number, now: number, tick: number?)
 	end
 
 	local deadline: number = Clock() + budget
-	local last: number = Now
 	local whole: boolean = Whole.on
 
 	Now = now
 	Slice += 1
 	SliceTick = tick or world.clock
 	Ran = true
-
-	-- 0) What the workers landed since the last slice, settled before anything comes due, while their pool exists,
-	-- so a batch out lands after the switch goes off too. With no worker free to take a batch this slice, it casts
-	-- here, so it never tests nothing while pairs are due
-	Packing = false
-
-	if Pooled then
-		local idle: number = AntiEspWorkers.collect(landBatch, now)
-		Packing = UseWorkers and idle > 0
-		landDeferred(now)
-	end
-
-	-- A worker's verdict lands a slice after its rays are packed, so a slice that packs reaches as far ahead as the
-	-- last one was behind, at most a relay tick so a stall drains no pair a whole stall early, and the verdict lands
-	-- at the slice the pair falls due in, settled on that reach. A near pair takes no reach: it is due by the tick, and
-	-- a test before its tick's bodies step would test the tick before
-	local due: number = now
-	if Packing and Slice > 1 then
-		due += math.min(math.max(now - last, 0), RelayInterval)
-	end
 
 	-- 1) to 4) The timers, the walks, the drains and the tests, from the first unless the slice before was cut, when
 	-- the slice begins at the step after the one its deadline stopped partway, or at that one when the deadline came
@@ -2181,7 +1982,7 @@ function AntiEsp.run(budget: number, now: number, tick: number?)
 
 	for offset: number = 0, steps - 1 do
 		local at: number = (first + offset - 1) % steps + 1
-		local stopped: boolean, took: boolean, counted: boolean = Steps[at](world, now, due, deadline, whole)
+		local stopped: boolean, took: boolean, counted: boolean = Steps[at](world, now, deadline, whole)
 		cut = cut or counted
 
 		if stopped then
@@ -2196,36 +1997,6 @@ function AntiEsp.run(budget: number, now: number, tick: number?)
 	if cut then
 		Whole.cuts += 1
 	end
-
-	-- 5) The packed tests, once nothing else in the slice is left to pack, and those answered here go with them
-	if Packing then
-		Packing = false
-		AntiEspWorkers.send(Slice, now, due)
-
-		Deferred.sent = Deferred.count
-		Deferred.reach = due
-		Deferred.at = now
-	end
-end
-
---[[
-    Sets whether the slices pack their tests for the Actor workers, from the
-    next slice, for a dev bench's before and after on one server. With none
-    started, or none free, a slice casts here either way, and batches out
-    land whichever it is set to. It starts on when antiEsp.workers is above 0
---]]
-
-function AntiEsp.useWorkers(on: boolean)
-	if type(on) ~= "boolean" then
-		error(`AntiEsp.useWorkers takes true or false, not {on}`, 2)
-	end
-
-	UseWorkers = on
-end
-
--- Whether the slices pack their tests for the Actor workers, as AntiEsp.useWorkers last set it
-function AntiEsp.workersOn(): boolean
-	return UseWorkers
 end
 
 --[[
@@ -2249,6 +2020,26 @@ end
 -- Whether each slice runs whole, as AntiEsp.useWhole last set it
 function AntiEsp.wholeOn(): boolean
 	return Whole.on
+end
+
+--[[
+    Sets whether a player pair's side points are pushed out along their
+    sides by how far the target moves over the look-ahead, from the next
+    test, for a dev bench's widened half. Off, as it starts, each side
+    point is cast at its true place
+--]]
+
+function AntiEsp.useWidened(on: boolean)
+	if type(on) ~= "boolean" then
+		error(`AntiEsp.useWidened takes true or false, not {on}`, 2)
+	end
+
+	Widened = on
+end
+
+-- Whether the side points are pushed out by the target's move over the look-ahead, as AntiEsp.useWidened last set it
+function AntiEsp.widenedOn(): boolean
+	return Widened
 end
 
 --[[
@@ -2511,10 +2302,10 @@ end
     The slices the deadline cut short, since start, for the server's stats:
     every slice whose deadline had passed when its tests began or before
     their first test, which with the slice not running whole is one whose
-    worker landing, timers, walks and drains ran past its deadline, and,
-    running whole, every slice whose timers, walks or drains its deadline
-    stopped. A slice whose tests stop at its deadline after their first,
-    as a busy one's do, isn't one
+    timers, walks and drains ran past its deadline, and, running whole,
+    every slice whose timers, walks or drains its deadline stopped. A slice
+    whose tests stop at its deadline after their first, as a busy one's
+    do, isn't one
 --]]
 
 function AntiEsp.cuts(): number
@@ -2534,10 +2325,7 @@ function AntiEsp.lying(): (number, number)
 	return tests, LyingDue.count - LyingDue.stale
 end
 
---[[
-    The rays cast on the engine since the last call, the server's own and
-    those of the workers' batches that landed, for the server's stats
---]]
+-- The rays cast on the engine since the last call, for the server's stats
 
 function AntiEsp.rays(): number
 	local rays: number = Rays

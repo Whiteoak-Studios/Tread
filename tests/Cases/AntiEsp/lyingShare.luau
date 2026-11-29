@@ -1,6 +1,6 @@
 --[[
     A slice with sleepers waiting and more player pairs due than it has time
-    for tests sleepers first, starting none its mean test says would end
+    for tests sleepers first, starting none its longest test says would end
     past the lying share, then gives the rest of its budget to player pairs
 --]]
 
@@ -9,7 +9,7 @@ local Environment = require("../../Environment")
 
 local HARNESS: string = "tests/Fixtures/AntiEsp/Harness.luau"
 local SPIN: number = 0.002 -- Seconds of os.clock each slow ray takes; a test casts one, as its first ray is open
-local SHARE: number = 2.5 * SPIN -- The lying share: two tests' mean ends inside it, a third's past it
+local SHARE: number = 2.5 * SPIN -- The lying share: two tests end inside it, and the longest puts a third's end past it
 local SHARE_TESTS: number = 2
 local BUDGET: number = 8.5 * SPIN -- Room for a few player tests after the share, far short of every player's
 local SLEEPERS: number = 4
@@ -79,7 +79,7 @@ return function (): (boolean, string | nil)
 	if tests == 0 then
 		return false, `With {SLEEPERS} sleepers waiting under {PLAYERS} due players, the slice tested no sleeper`
 	elseif tests > SHARE_TESTS then
-		return false, `The slice ran {tests} sleeper tests, past the {SHARE_TESTS} whose mean ends inside the share`
+		return false, `The slice ran {tests} sleeper tests, past the {SHARE_TESTS} that end inside the share`
 	elseif tests ~= lyingRays or waiting ~= SLEEPERS - tests then
 		return false, `{tests} sleeper tests cast {lyingRays} rays and left {waiting} waiting`
 	elseif playerRays == 0 or playerRays >= PLAYERS then

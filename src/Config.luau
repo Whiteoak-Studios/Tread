@@ -212,7 +212,6 @@ local SERVER: Specs = {
 		failOpen = "positive",
 		lyingShare = "nonNegative",
 		include = { [ANY] = "instance" },
-		["workers?"] = "whole",
 		["whole?"] = "boolean",
 	},
 
@@ -511,11 +510,8 @@ export type ServerSettings = {
 		failOpen: number,
 		lyingShare: number, -- Seconds of each slice, at most slice, kept for sleeper and body pairs while any wait
 		include: { Instance }, -- What its rays may hit, CanCollide on or off: the occluder folder, and Terrain
-		-- How many Actor workers cast its rays, left out or 0 none. Read only, as relay is, so a game's own antiEsp
-		-- table fits with it or without it
-		read workers: number?,
 		-- Whether the slice's timers, walks and queue drains stop at its deadline as its tests do, left out or false
-		-- not. Read only, as workers is
+		-- not. Read only, so a game's own antiEsp table fits with it or without it
 		read whole: boolean?,
 	},
 

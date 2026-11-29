@@ -33,20 +33,20 @@ return function (): (boolean, string | nil)
 	mounted.Relay.setCrowd(nil)
 	local Levers: any = mounted.Levers
 
-	-- 1) Session 2's flip on: the bands and anti-ESP's workers set, the crowd cap refused and still none
+	-- 1) Session 2's flip on: the bands set, the crowd cap refused and still none
 	local states: { [string]: boolean }, refused: { string } = Levers.flip(2, true)
 	if table.concat(refused, ",") ~= REFUSAL then
 		return false, `Session 2's flip on refused {table.concat(refused, ",")}`
 	elseif mounted.Relay.crowd() ~= nil then
 		return false, "The refused crowd cap was set all the same"
-	elseif #mounted.Relay.bands() ~= 3 or not mounted.AntiEsp.workersOn() then
+	elseif #mounted.Relay.bands() ~= 3 then
 		return false, "The flip on that refused the crowd cap left the session's other levers unset"
 	elseif states.crowdCap ~= false then
 		return false, `The flip found crowdCap {states.crowdCap}, not off`
 	end
 
 	local unrestored: { string } = Levers.restore(states)
-	if #unrestored > 0 or mounted.Relay.crowd() ~= nil or mounted.AntiEsp.workersOn() then
+	if #unrestored > 0 or mounted.Relay.crowd() ~= nil then
 		return false, `After restore the levers stood otherwise, refusing {table.concat(unrestored, ",")}`
 	end
 
@@ -63,9 +63,9 @@ return function (): (boolean, string | nil)
 	end
 
 	-- The rest of its halves ran as asked, and the levers stand as the server started them
-	if #mounted.asked ~= 6 then
-		return false, `The levers run asked for {#mounted.asked} halves, not 6`
-	elseif mounted.Relay.crowd() ~= nil or #mounted.Relay.bands() ~= 3 or mounted.AntiEsp.workersOn() then
+	if #mounted.asked ~= 4 then
+		return false, `The levers run asked for {#mounted.asked} halves, not 4`
+	elseif mounted.Relay.crowd() ~= nil or #mounted.Relay.bands() ~= 3 then
 		return false, "The run left session 2's levers other than as the server started them"
 	elseif mounted.Relay.budget() == nil or mounted.Relay.underLoad() == nil then
 		return false, "The run left the frame caps off"

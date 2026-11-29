@@ -1,7 +1,7 @@
 --[[
-    A pool of Actor workers, the relay's or anti-ESP's: clones of the worker
-    template in a folder under ServerScriptService, each sent its Remote's
-    setup once it reports bound, then a round at a time, read back by events
+    The relay's pool of Actor workers: clones of the worker template in a
+    folder under ServerScriptService, each sent its Remote's setup once it
+    reports bound, then a round at a time, read back by events
 --]]
 
 --!strict
@@ -76,7 +76,7 @@ function Pool.new(count: number, name: string, remote: ModuleScript, settings: u
 		actor:SetAttribute(Layout.WORKER, index)
 
 		-- Whiteoak TODO: the event is the only return path; if G0's numbers pick the SharedTable, each worker writes
-		-- its result into its own keys of one shared table that landed reads, as anti-ESP's Actor arm does
+		-- its result into its own keys of one shared table that landed reads
 		local event: BindableEvent = Instance.new("BindableEvent")
 		event.Parent = actor
 

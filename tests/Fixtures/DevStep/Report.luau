@@ -204,10 +204,6 @@ function Report.figures(clocks: { string }?): { [string]: number }
 		antiEspNearRechecks = 447000, -- All 22,350 pairs of 150 players near, hidden and rechecked each tick at 20 Hz
 		antiEspNearGap = 150, -- Milliseconds: an ask past failOpen's 150 ms fails the pair open, ending its rechecks
 		antiEspFailOpens = 0,
-		antiEspWorkerTests = 1740000,
-		antiEspWorkerBusy = 85.125,
-		antiEspWorkerLongest = 6.75,
-		antiEspLateBatches = 25,
 		dropped = 0,
 		relaySkipped = 0,
 		deferred = 1000, -- Every tick of a 50 s window at 20 a second

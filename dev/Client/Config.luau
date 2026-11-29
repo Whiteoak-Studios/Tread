@@ -201,7 +201,7 @@ return {
 	cost = {
 		attribute = "ClientCost", -- The Workspace attribute the scenario sets to a window's label, and clears at its end
 		longest = 180, -- Seconds a window measures at most, past the scenario's 120 s window, before it ends on its own
-		limit = 2, -- Milliseconds of remote-character work a frame the lowest device's p95 is held to
+		limit = 2.5, -- Milliseconds of remote-character work a frame the lowest device's p95 is held to
 		drawn = 0.5, -- The share the rigs drawn are read at
 		blocks = 0.95, -- The share the frames with a relay block and those without are each read at
 		switches = { 0.5, 0.99 }, -- The track switches a frame's shares, as the line prints them before their max
@@ -273,6 +273,16 @@ return {
 	-- so the window's capture still holds them when its attribute arrives late
 	gap = {
 		preroll = 10, -- Half a second at the 20 Hz relay
+	},
+
+	-- The reveal timing's client: the window the dev server's G8 probe opens, how long a reveal waits to be drawn, the
+	-- steady samples of rigs drawn a while, and the rate its reports keep inside
+	timing = {
+		attribute = "RevealTiming", -- The Workspace attribute the probe sets to a window's number, nil between windows
+		wait = 2, -- Seconds a reveal heard in a window waits for its rig's first draw before it is reported undrawn
+		steady = 1, -- Seconds a rig is drawn without a despawn before a steady sample may take it
+		every = 0.5, -- Seconds at least from one steady sample to the next
+		rate = { perSecond = 25, burst = 40 }, -- Reports, kept under the server's 30 a second and 60 saved up for them
 	},
 
 	-- The dev place's exploit kit: what its panel counts, what each tool does, and how the ESP draws

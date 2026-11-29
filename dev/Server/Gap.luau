@@ -97,8 +97,9 @@ local Gap = {}
 --[[
     Lays the check out from its config: the floor under every spot and
     path with its margin, two walls in line along Z either side of the gap
-    with each occluder inset inside, and each pass's viewer spot out along
-    -X and path behind the walls along +X, with the walls' shadow on it
+    with each occluder inset inside on its sides and top and standing on
+    the floor's top, and each pass's viewer spot out along -X and path
+    behind the walls along +X, with the walls' shadow on it
 --]]
 
 function Gap.layout(config: Config): Layout
@@ -108,12 +109,17 @@ function Gap.layout(config: Config): Layout
 	local middle: number = config.gap / 2 + wall.length / 2 -- Each wall's middle from the gap's
 	local ends: number = config.gap / 2 + wall.length -- Each wall's far end from the gap's middle
 
+	-- The floor is outside anti-ESP's include list, so an occluder lifted off it leaves a slit rays pass under
+	local inset: number = wall.inset
+	local shrink: Vector3 = Vector3.new(2 * inset, inset, 2 * inset)
+	local lower: Vector3 = Vector3.new(0, inset / 2, 0)
+
 	local walls: { Part } = {}
 	local occluders: { Part } = {}
 	for _, side: number in SIDES do
 		local at: Vector3 = center + Vector3.new(0, wall.height / 2, side * middle)
 		table.insert(walls, { center = at, size = size })
-		table.insert(occluders, { center = at, size = size - Vector3.one * (2 * wall.inset) })
+		table.insert(occluders, { center = at - lower, size = size - shrink })
 	end
 
 	local passes: { Pass } = {}

@@ -12,12 +12,13 @@ local NO_CAPS: string = "false nil nil nil"
 local CAPS: string = "true 0.001 0.005 20/0.5"
 local HELD: string = "held for the run, each load's own lever off before and on after: "
 
--- The levers line as the run holds them: session 2's three off, the split as the server starts it, and the caps off
+-- The levers line as the run holds them: session 2's off, the widened aim and the split as the server starts them, and
+-- the caps off
 local LEVERS: string = table.concat({
 	"bands (session 2, live) off",
 	"crowdCap (session 2, live) off",
-	"antiEspWorkers (session 2, live) off",
 	"verdictMemory (session 2, live) off",
+	"widenedAim (session 3, live) off",
 	"stageSplit (session 3, live) off",
 	"antiEspWhole (session 3, live) off",
 	"npcBudget (session 3, live) off",
@@ -25,29 +26,23 @@ local LEVERS: string = table.concat({
 	"farUnderLoad (session 3, live) off",
 }, ", ")
 
--- What the run printed and asked for, in order: before then after for the crowd cap and the bands, after first for
--- anti-ESP's workers
+-- What the run printed and asked for, in order: before then after for the crowd cap and the bands
 local ORDER: { string } = {
 	"header",
 	"half S4/before",
 	"half S4/after",
 	"S4 crowdCap table",
-	"half S4/after",
-	"half S4/before",
-	"S4 antiEspWorkers table",
 	"half Spread300/before",
 	"half Spread300/after",
 	"Spread300 bands table",
 }
 
--- Which of session 2's levers each half asked for ran on, as bands, crowd cap and anti-ESP's workers, in order
+-- Which of session 2's levers each half asked for ran on, as bands and crowd cap, in order
 local ON: { string } = {
-	"false false false",
-	"false true false",
-	"false false true",
-	"false false false",
-	"false false false",
-	"true false false",
+	"false false",
+	"false true",
+	"false false",
+	"true false",
 }
 
 -- Each half drives and gives its figures
@@ -72,13 +67,13 @@ local function eventsOf(events: { string }): { string }
 	return named
 end
 
--- Session 2's levers a half asked for, as ON gives them: the dev place's three bands, a crowd cap, anti-ESP's workers
+-- Session 2's levers a half asked for, as ON gives them: the dev place's three bands and a crowd cap
 local function onOf(asked: Step.Asked): string
-	return `{asked.bands == 3} {asked.crowd} {asked.antiEsp}`
+	return `{asked.bands == 3} {asked.crowd}`
 end
 
 return function (): (boolean, string | nil)
-	-- 1) Through its scenario: each pair in its order, its lever alone set, the other two and the caps held off, the
+	-- 1) Through its scenario: each pair in its order, its lever alone set, the other and the caps held off, the
 	-- split, verdict memory and step 1's as the server started them
 	local mounted: Step.Mounted = Step.load(answer)
 	local passed: boolean, reason: string? = mounted.BenchStepLevers()
@@ -114,14 +109,14 @@ return function (): (boolean, string | nil)
 
 	-- 3) Everything put back as the server started it once the run ends
 	local bands: number = #mounted.Relay.bands()
-	if Step.caps(mounted) ~= CAPS or bands ~= 3 or mounted.Relay.crowd() == nil or mounted.AntiEsp.workersOn() then
+	if Step.caps(mounted) ~= CAPS or bands ~= 3 or mounted.Relay.crowd() == nil then
 		return false, `The levers run left the caps {Step.caps(mounted)} and session 2's levers otherwise`
 	end
 
-	-- 4) Started the other way, anti-ESP's workers on and the caps off, each half still runs as held, and each lever is
+	-- 4) Started the other way, the crowd cap and the frame caps off, each half still runs as held, and each lever is
 	-- put back as found
 	local opposite: Step.Mounted = Step.load(answer)
-	opposite.AntiEsp.useWorkers(true)
+	opposite.Relay.setCrowd(nil)
 	Step.capsOff(opposite)
 	opposite.BenchStep("levers")
 
@@ -131,7 +126,7 @@ return function (): (boolean, string | nil)
 		end
 	end
 
-	if not opposite.AntiEsp.workersOn() or Step.caps(opposite) ~= NO_CAPS or #opposite.Relay.bands() ~= 3 then
+	if opposite.Relay.crowd() ~= nil or Step.caps(opposite) ~= NO_CAPS or #opposite.Relay.bands() ~= 3 then
 		return false, "Started the other way, the levers run did not put each lever back as it found it"
 	end
 

@@ -43,6 +43,8 @@ local RUNREPORT_STATE: { "Refused" | "Running" | "Piece" | "Passed" | "Failed" |
 
 local BOTSPAWN_BEHAVIOR: { "Idle" | "Walk" | "Sprint" } = { "Idle", "Walk", "Sprint" }
 
+local REVEALDRAWN_KIND: { "Drawn" | "Undrawn" | "Steady" } = { "Drawn", "Undrawn", "Steady" }
+
 local function writepress(platform: number)
 	local offset: number, out: buffer = beginReliable(2)
 	buffer.writeu8(out, offset, 1)
@@ -523,9 +525,77 @@ local function readghosts(player: (Player | Bot)?, packet: buffer, cursor: numbe
 	return runtime:deliver(7, player, cursor, sideCursor, tick, time, label, ghosts)
 end
 
+local function writerevealDrawn(window: number, kind: "Drawn" | "Undrawn" | "Steady", slot_2: number, sent: number, arrived: number, drawn: number, waited: number, render: number, x: number, z: number)
+	local offset: number, out: buffer = beginReliable(50)
+	buffer.writeu8(out, offset, 12)
+	local flags: number = 0
+
+	if type(window) ~= "number" or bit32.band(window, 65535) ~= window then
+		refuseReliable("revealDrawn.window: expected u16")
+	end
+
+	buffer.writeu16(out, offset + 2, window)
+	local kindIndex: number = table.find(REVEALDRAWN_KIND, kind) or 0
+
+	if kindIndex == 0 then
+		refuseReliable("revealDrawn.kind: expected enum { Drawn, Undrawn, Steady }")
+	end
+
+	flags += kindIndex - 1
+
+	if type(slot_2) ~= "number" or bit32.band(slot_2, 65535) ~= slot_2 then
+		refuseReliable("revealDrawn.slot: expected u16")
+	end
+
+	buffer.writeu16(out, offset + 4, slot_2)
+
+	if type(sent) ~= "number" or sent ~= sent then
+		refuseReliable("revealDrawn.sent: expected f64")
+	end
+
+	buffer.writef64(out, offset + 6, sent)
+
+	if type(arrived) ~= "number" or arrived ~= arrived then
+		refuseReliable("revealDrawn.arrived: expected f64")
+	end
+
+	buffer.writef64(out, offset + 14, arrived)
+
+	if type(drawn) ~= "number" or drawn ~= drawn then
+		refuseReliable("revealDrawn.drawn: expected f64")
+	end
+
+	buffer.writef64(out, offset + 22, drawn)
+
+	if type(waited) ~= "number" or waited ~= waited then
+		refuseReliable("revealDrawn.waited: expected f32")
+	end
+
+	buffer.writef32(out, offset + 30, waited)
+
+	if type(render) ~= "number" or render ~= render then
+		refuseReliable("revealDrawn.render: expected f64")
+	end
+
+	buffer.writef64(out, offset + 34, render)
+
+	if type(x) ~= "number" or x ~= x then
+		refuseReliable("revealDrawn.x: expected f32")
+	end
+
+	buffer.writef32(out, offset + 42, x)
+
+	if type(z) ~= "number" or z ~= z then
+		refuseReliable("revealDrawn.z: expected f32")
+	end
+
+	buffer.writef32(out, offset + 46, z)
+	buffer.writeu8(out, offset + 1, flags)
+end
+
 runtime = Volt.start({
 	version = "0.1.0",
-	hash = 0xC6797E7F,
+	hash = 0xA4246AB0,
 	scope = "Dev",
 	side = "client",
 	idBytes = 1,
@@ -561,6 +631,7 @@ runtime = Volt.start({
 		[9] = { name = "botWatch", kind = "event", reliable = true, minBytes = 2, maxBytes = 2 },
 		[10] = { name = "botSplit", kind = "event", reliable = true, minBytes = 2, maxBytes = 2 },
 		[11] = { name = "ghostAsk", kind = "event", reliable = true, minBytes = 2, maxBytes = 34 },
+		[12] = { name = "revealDrawn", kind = "event", reliable = true, minBytes = 50, maxBytes = 50 },
 	},
 })
 
@@ -729,6 +800,14 @@ local Network = {
 		end,
 	}) :: ClientListener<(number, number, string, { Ghost })>,
 
+	revealDrawn = table.freeze({
+		fire = function (window: number, kind: "Drawn" | "Undrawn" | "Steady", slot_2: number, sent: number, arrived: number, drawn: number, waited: number, render: number, x: number, z: number)
+			if before[12] == nil or before[12](nil, window, kind, slot_2, sent, arrived, drawn, waited, render, x, z) then
+				writerevealDrawn(window, kind, slot_2, sent, arrived, drawn, waited, render, x, z)
+			end
+		end,
+	}) :: ClientEvent<(number, "Drawn" | "Undrawn" | "Steady", number, number, number, number, number, number, number, number)>,
+
 	version = "0.1.0",
 
 	hooks = table.freeze({
@@ -770,6 +849,7 @@ Network.events = table.freeze({
 	["botStats"] = Network.botStats,
 	["ghostAsk"] = Network.ghostAsk,
 	["ghosts"] = Network.ghosts,
+	["revealDrawn"] = Network.revealDrawn,
 }) :: { [string]: any }
 
 Network.functions = table.freeze({}) :: { [string]: any }

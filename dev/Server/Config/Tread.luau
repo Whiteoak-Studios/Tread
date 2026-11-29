@@ -84,15 +84,6 @@ if not LEVERS_OFF then
 	RELAY.past = true
 end
 
--- Set on Workspace before the server starts to a whole number to boot anti-ESP with that many Actor workers to cast
--- its rays on, left out or 0 for none, since anti-ESP makes its workers only at its start
-local ANTI_ESP_ATTRIBUTE: string = "TreadAntiEspWorkers"
-local ANTI_ESP_WORKERS: any = Workspace:GetAttribute(ANTI_ESP_ATTRIBUTE) or 0
-
-if type(ANTI_ESP_WORKERS) ~= "number" or ANTI_ESP_WORKERS < 0 or ANTI_ESP_WORKERS % 1 ~= 0 then
-	error(`Workspace's {ANTI_ESP_ATTRIBUTE} takes a whole number of anti-ESP workers from 0, not {ANTI_ESP_WORKERS}`)
-end
-
 return {
 	rates = {
 		move = { perSecond = 35, burst = 60 },
@@ -158,7 +149,6 @@ return {
 		failOpen = 0.15,
 		lyingShare = 0.0005, -- Seconds of each slice kept for sleeper and body pairs while any wait
 		include = OCCLUSION,
-		workers = ANTI_ESP_WORKERS > 0 and ANTI_ESP_WORKERS or nil, -- Actor workers its rays are cast on, left out while 0
 		whole = true, -- The slice's timers, walks and queue drains stop at its deadline as its tests do
 	},
 

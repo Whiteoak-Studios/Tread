@@ -11,7 +11,6 @@ Server.__index = Server
 local Workspace = game:GetService("Workspace")
 
 local AntiEsp = require(script.AntiEsp)
-local AntiEspWorkers = require(script.AntiEspWorkers)
 local Characters = require(script.Characters)
 local Commands = require(script.Commands)
 local Config = require(script.Parent.Config)
@@ -124,7 +123,6 @@ local Smoothing: number = 0 -- The server settings' rewind.rttSmoothing, the sec
 local RelayTimeout: number = 0
 local DispatchedAt: number = 0 -- When the round out was sent, by os.clock()
 local RelayClocks: boolean = false -- Whether relay.clocks is on, so the relay's flushes are timed for its clocks
-local AntiEspPooled: boolean = false -- Whether antiEsp.workers is above 0, so stats gives its workers' figures
 
 -- What each counter read at the last stats read, and when it was
 local ReadAt: number = os.clock()
@@ -337,6 +335,10 @@ function Server.start(shared: Shared, server: ServerSettings): Self
 		sendDeath = function (keys: { Key }, character: number, body: number, x: number, y: number, z: number)
 			network.Death.fireList(keys, character, body, x, y, z)
 		end,
+
+		sendTeleported = function (player: Player, facing: number)
+			network.Teleported.fire(player, facing)
+		end,
 	})
 
 	Spectate.start({
@@ -367,8 +369,6 @@ function Server.start(shared: Shared, server: ServerSettings): Self
 	if relay and relay.clocks then
 		RelayClocks = true
 	end
-
-	AntiEspPooled = (server.antiEsp.workers or 0) > 0
 
 	-- Each block goes to a viewer and its spectating moderators in one fireList, its bytes counted once a recipient.
 	-- Anti-ESP keeps the pairs of each viewer relay.budget leaves, whether or not a budget is set now
@@ -1035,10 +1035,7 @@ end
 --- workers it adds the held relay ticks' finishes' last time and p95
 --- and, as the change since the last read, the rounds given up past
 --- relay.timeout, and with relay.clocks on each of the relay's clock
---- sections' last time and p95. With anti-ESP's workers it adds, as the
---- change since the last read, their pair tests, their batches' busy time
---- summed and the longest, and the batches that came late, were given up
---- or failed. It holds no position and no name
+--- sections' last time and p95. It holds no position and no name
 --- @method stats
 --- @within Server
 --- @return { [string]: any }
@@ -1121,15 +1118,6 @@ function Server.stats(self: Self): { [string]: any }
 		read.relayFinish = { last = finishes.last, p95 = percentile(times) }
 		read.relayDropped = RelayDropped - ReadRelayDropped
 		ReadRelayDropped = RelayDropped
-	end
-
-	-- With anti-ESP's workers, their tests, their busy time summed and longest, and the batches that came late
-	if AntiEspPooled then
-		local workerTests: number, busy: number, longest: number, lateBatches: number = AntiEspWorkers.figures()
-		read.antiEspWorkerTests = workerTests
-		read.antiEspWorkerBusy = busy
-		read.antiEspWorkerLongest = longest
-		read.antiEspLateBatches = lateBatches
 	end
 
 	-- With the relay's clocks, each section's newest run and p95 over its ring beside them

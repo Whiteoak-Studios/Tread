@@ -16,7 +16,7 @@ return {
 		length = 45, -- Studs along the line, each of the two
 		height = 12,
 		width = 1, -- Studs across the line
-		inset = 0.2, -- Studs the occluder-only part sits inside its wall on every face
+		inset = 0.2, -- Studs the occluder-only part sits inside its wall on its sides and top, its bottom on the floor
 	},
 
 	gap = 2, -- Studs between the two walls

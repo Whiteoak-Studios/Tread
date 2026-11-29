@@ -1,7 +1,6 @@
 --[[
-    The bot harness takes a read's anti-ESP rays over its ticks and its
-    workers' busy seconds as milliseconds a second of the read, for the step
-    table alone, leaving out one with no divisor or no figure
+    The bot harness takes a read's anti-ESP rays over its ticks, for the
+    step table, leaving out one with no divisor or no figure
 --]]
 
 --!strict
@@ -10,27 +9,24 @@ local Kit = require("../../Fixtures/Exploits/Kit")
 
 local RUN: string = "dev/Server/Bots/Run.luau"
 
--- Each read's ticks, relay ticks skipped, seconds, rays and workers' busy seconds, each a power of two's share so the
--- quotients are exact
+-- Each read's ticks, relay ticks skipped, seconds and rays
 local READS: { { [string]: number } } = {
-	-- 3,000 rays over 20 ticks, and 0.0078125 s busy over 0.5 s
-	{ ticks = 20, relaySkipped = 0, seconds = 0.5, antiEspRays = 3000, antiEspWorkerBusy = 0.0078125 },
+	-- 3,000 rays over 20 ticks
+	{ ticks = 20, relaySkipped = 0, seconds = 0.5, antiEspRays = 3000 },
 
-	-- Every tick dropped: no rays a tick, and 0.001953125 s busy over 0.25 s
-	{ ticks = 0, relaySkipped = 0, seconds = 0.25, antiEspRays = 40, antiEspWorkerBusy = 0.001953125 },
+	-- Every tick dropped: no rays a tick
+	{ ticks = 0, relaySkipped = 0, seconds = 0.25, antiEspRays = 40 },
 
-	-- No time since the last read: rays a tick alone
-	{ ticks = 10, relaySkipped = 0, seconds = 0, antiEspRays = 500, antiEspWorkerBusy = 0.003 },
+	-- No time since the last read: rays a tick all the same
+	{ ticks = 10, relaySkipped = 0, seconds = 0, antiEspRays = 500 },
 
-	-- A server that made no anti-ESP workers reads no busy time, and the relay ticks skipped never touch the rays
+	-- The relay ticks skipped never touch the rays
 	{ ticks = 16, relaySkipped = 2, seconds = 1, antiEspRays = 800 },
 }
 
--- Worked by hand: 3000 / 20, 500 / 10 and 800 / 16 rays a tick, and 0.0078125 / 0.5 and 0.001953125 / 0.25 s a second
--- in milliseconds
+-- Worked by hand: 3000 / 20, 500 / 10 and 800 / 16 rays a tick
 local EXPECTED: { [string]: string } = {
 	antiEspRays = "150,50,50",
-	antiEspWorkerBusy = "15.625,7.8125",
 }
 
 return function (): (boolean, string | nil)

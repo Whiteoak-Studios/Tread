@@ -1,7 +1,7 @@
 --[[
     G8's late-reveal numbers: the viewers observed, the body points' names,
-    the hull test's inset, the grace, the G8 load's timings, and the doorway
-    and window check's folders, batches, waits and where it stands each pair
+    the hull test's inset, the grace and longest length, the load's timings,
+    the reveal timing's, and the doorway and window check's places and waits
 --]]
 
 --!strict
@@ -14,10 +14,20 @@ return {
 
 	inset = 0.05, -- Studs each of the hull's points is pulled inside it, so a ray to a corner ends in the hull
 	grace = 1, -- Relay intervals a target may stay visible and unsent before a late reveal counts
+	longest = 4, -- Relay ticks from which the line by distance, length and end counts a lenient late reveal in one group
 
 	-- The G8 load's runs, through the bot harness
 	full = { seeds = { 1, 2, 3 }, warmup = 30, window = 600, interval = 1 },
 	smoke = { seeds = { 1 }, warmup = 5, window = 20, interval = 1 },
+
+	-- The time from anti-ESP's verdict to each real player's draw of the rig, which their clients report
+	timing = {
+		attribute = "RevealTiming", -- The Workspace attribute holding the window's number, which the dev client watches
+		ahead = 20, -- Sent relay ticks after its own a reveal not yet seen keeps testing its target on
+		ring = 64, -- Relay ticks of the server's clocks and roots kept, which a report's draw is met against
+		wait = 3, -- Seconds the stop waits for the reports still owed once the window closes
+		rate = { perSecond = 30, burst = 60 }, -- Reports a second a client may send on revealDrawn, and its burst
+	},
 
 	openings = {
 		folders = { { "TestContent", "CityBlock", "Markers" } }, -- Each a path under Workspace holding marker parts

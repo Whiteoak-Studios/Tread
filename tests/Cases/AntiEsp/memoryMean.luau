@@ -1,7 +1,7 @@
 --[[
-    A test a kept answer settles casts nothing, so it stays out of the
-    slice's mean: after a run of them, the one test that cast sets the mean,
-    and a second like it, which would end past the budget, waits
+    After a run of tests a kept answer settles, which cast nothing, the one
+    test that cast sets the slice's longest, and a second like it, which
+    would end past the budget, waits
 --]]
 
 --!strict
@@ -80,7 +80,7 @@ return function (): (boolean, string | nil)
 		return false, `The slice settled {kept} still pairs by their kept answers, not all {KEPT}`
 	elseif #harness.rays ~= playerRays then
 		local tests: string = `{#harness.rays} rays, not the nearer stepper's {playerRays}`
-		return false, `After {KEPT} kept answers the slice cast {tests}, so the kept ones set its mean`
+		return false, `After {KEPT} kept answers the slice cast {tests}, so its test that cast did not size the next`
 	end
 
 	return true, nil

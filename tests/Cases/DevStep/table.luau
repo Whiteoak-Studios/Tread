@@ -37,10 +37,6 @@ local BEFORE: { [string]: number } = {
 	antiEspRays = 1500,
 	antiEspHidden = 1000,
 	antiEspFailOpens = 0,
-	antiEspWorkerTests = 0,
-	antiEspWorkerBusy = 0,
-	antiEspWorkerLongest = 0,
-	antiEspLateBatches = 0,
 	dropped = 0,
 	relaySkipped = 3,
 	records = 1400,
@@ -54,8 +50,8 @@ local BEFORE: { [string]: number } = {
 	["clock head p95"] = 0.25,
 }
 
--- The after half: the calibration at 21 µs, exactly 5% past the before's, the NPCs' stage at 0 in both, and anti-ESP's
--- workers and the crowd cap working where the before half's read 0
+-- The after half: the calibration at 21 µs, exactly 5% past the before's, the NPCs' stage at 0 in both, and the crowd
+-- cap working where the before half's read 0
 local AFTER: { [string]: number } = {
 	calibration = 21,
 	playerFrom = 40,
@@ -83,10 +79,6 @@ local AFTER: { [string]: number } = {
 	antiEspRays = 1200,
 	antiEspHidden = 1500,
 	antiEspFailOpens = 2,
-	antiEspWorkerTests = 18000,
-	antiEspWorkerBusy = 4.25,
-	antiEspWorkerLongest = 0.875,
-	antiEspLateBatches = 3,
 	dropped = 2,
 	relaySkipped = 0,
 	records = 1400,
@@ -124,10 +116,6 @@ local TABLE: { string } = {
 	"antiEsp rays a tick p50: 1500.0 1200.0 -300.0 -20.0%",
 	"antiEsp hidden results: 1000 1500 +500 +50.0%",
 	"antiEsp fail-opens: 0 2 +2 n/a",
-	"antiEsp tests on workers: 0 18000 +18000 n/a",
-	"antiEsp workers busy ms a second p50: 0.000 4.250 +4.250 n/a",
-	"antiEsp longest batch ms p95: 0.000 0.875 +0.875 n/a",
-	"antiEsp batches late: 0 3 +3 n/a",
 	"ticks dropped: 0 2 +2 n/a",
 	"relay runs skipped: 3 0 -3 -100.0%",
 	"records a relay run p50: 1400.0 1400.0 +0.0 +0.0%",
@@ -143,10 +131,6 @@ local TABLE: { string } = {
 local QUIET: { string } = {
 	"bots' stage ms there",
 	"npcs ms p50",
-	"antiEsp tests on workers",
-	"antiEsp workers busy ms",
-	"antiEsp longest batch",
-	"antiEsp batches late",
 	"ticks dropped",
 	"relay runs skipped",
 	"viewer-player pairs past",
@@ -273,8 +257,7 @@ return function (): (boolean, string | nil)
 	local stillAfter: { [string]: number } = table.clone(AFTER)
 	for _, still: { [string]: number } in { stillBefore, stillAfter } do
 		still.botsP50, still.botsP95, still.dropped, still.relaySkipped = 0, 0, 0, 0
-		still.antiEspWorkerTests, still.antiEspWorkerBusy, still.antiEspWorkerLongest = 0, 0, 0
-		still.antiEspLateBatches, still.crowdRest = 0, 0
+		still.crowdRest = 0
 	end
 
 	local quiet: string = Compare.table("S4", HALVES, stillBefore, stillAfter)

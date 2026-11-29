@@ -180,8 +180,6 @@ local Levers = {
 			set = setCrowd,
 		},
 
-		{ name = "antiEspWorkers", session = 2, live = true, get = AntiEsp.workersOn, set = AntiEsp.useWorkers },
-
 		-- Flipped only by the memory run, since the step loads can't show it
 		{
 			name = "verdictMemory",
@@ -190,6 +188,16 @@ local Levers = {
 			alone = true,
 			get = AntiEsp.memoryOn,
 			set = AntiEsp.useMemory,
+		},
+
+		-- Flipped only by its name, so no session's flip widens anti-ESP's side points
+		{
+			name = "widenedAim",
+			session = 3,
+			live = true,
+			alone = true,
+			get = AntiEsp.widenedOn,
+			set = AntiEsp.useWidened,
 		},
 
 		-- Flipped only by the split run, so the frame caps' halves never mix the split into what they show

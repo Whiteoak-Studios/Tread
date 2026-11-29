@@ -15,12 +15,12 @@ local TITLE: string = "Step benchmark verdict memory run session 3, "
 
 -- Each live lever's state as the dev server starts them, verdict memory off, in name order, and with it alone on
 local STARTED: string = table.concat({
-	"antiEspWhole true,antiEspWorkers false,bands true,crowdCap true,farUnderLoad true,lazyDecode true",
-	"npcBudget true,ownerChecks true,relayBudget true,stageSplit false,verdictMemory false",
+	"antiEspWhole true,bands true,crowdCap true,farUnderLoad true,lazyDecode true",
+	"npcBudget true,ownerChecks true,relayBudget true,stageSplit false,verdictMemory false,widenedAim false",
 }, ",")
 local REMEMBERING: string = table.concat({
-	"antiEspWhole true,antiEspWorkers false,bands true,crowdCap true,farUnderLoad true,lazyDecode true",
-	"npcBudget true,ownerChecks true,relayBudget true,stageSplit false,verdictMemory true",
+	"antiEspWhole true,bands true,crowdCap true,farUnderLoad true,lazyDecode true",
+	"npcBudget true,ownerChecks true,relayBudget true,stageSplit false,verdictMemory true,widenedAim false",
 }, ",")
 
 -- Each live lever's state now, by name, in name order
@@ -82,11 +82,11 @@ return function (): (boolean, string | nil)
 		return false, `The live levers started as {statesOf(Levers)}`
 	end
 
-	-- 2) Session 2's flip on, with no name, sets its other three and leaves verdict memory as it was
+	-- 2) Session 2's flip on, with no name, sets its other two and leaves verdict memory as it was
 	local states: { [string]: boolean }, refused: { string } = Levers.flip(2, true)
 	if states[NAME] ~= nil or AntiEsp.memoryOn() then
 		return false, `Session 2's flip on set {NAME}, which it leaves alone`
-	elseif foundOf(states) ~= "antiEspWorkers false,bands true,crowdCap true" or #refused > 0 then
+	elseif foundOf(states) ~= "bands true,crowdCap true" or #refused > 0 then
 		return false, `Session 2's flip on found {foundOf(states)} and refused {table.concat(refused, ", ")}`
 	end
 
@@ -142,7 +142,7 @@ return function (): (boolean, string | nil)
 			return false, `The memory run's half {index} was {asked.scenario}/{asked.half}, workers {asked.workers}`
 		elseif asked.memory ~= memory then
 			return false, `The memory run's {half} half ran with verdict memory {asked.memory}`
-		elseif asked.bands ~= 3 or not asked.crowd or asked.antiEsp or not asked.lazy or not asked.checks then
+		elseif asked.bands ~= 3 or not asked.crowd or not asked.lazy or not asked.checks then
 			return false, `The memory run's {half} half ran with the session's other levers set`
 		elseif not asked.whole or asked.relayBudget == nil or asked.underLoad == nil or asked.split then
 			return false, `The memory run's {half} half ran with step 3's levers otherwise than the server has them`

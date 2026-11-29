@@ -26,11 +26,12 @@ local STEP_1_OFF: string = "lazyDecode (session 1, live) off, ownerChecks (sessi
 local STEP_2: string = table.concat({
 	"bands (session 2, live) on",
 	"crowdCap (session 2, live) on",
-	"antiEspWorkers (session 2, live) off",
 	"verdictMemory (session 2, live) off",
 }, ", ")
 
--- Step 3's: the split left off by every run but its own, and the four caps off before and on after
+-- Step 3's: the widened aim, which no step benchmark run sets, the split left off by every run but its own, and the
+-- four caps off before and on after
+local WIDENED: string = "widenedAim (session 3, live) off"
 local SPLIT_OFF: string = "stageSplit (session 3, live) off"
 local CAPS_OFF: string = table.concat({
 	"antiEspWhole (session 3, live) off",
@@ -47,9 +48,9 @@ local CAPS_ON: string = table.concat({
 
 -- The levers each half's header part names: session 3's caps off before and on after, and on in both halves of a
 -- noise run, beside step 1's as they stood
-local BEFORE: string = `{STEP_1}, {BOOT}, {STEP_2}, {SPLIT_OFF}, {CAPS_OFF}`
-local AFTER: string = `{STEP_1}, {BOOT}, {STEP_2}, {SPLIT_OFF}, {CAPS_ON}`
-local NOISE_LEVERS: string = `{STEP_1_OFF}, {BOOT}, {STEP_2}, {SPLIT_OFF}, {CAPS_ON}`
+local BEFORE: string = `{STEP_1}, {BOOT}, {STEP_2}, {WIDENED}, {SPLIT_OFF}, {CAPS_OFF}`
+local AFTER: string = `{STEP_1}, {BOOT}, {STEP_2}, {WIDENED}, {SPLIT_OFF}, {CAPS_ON}`
+local NOISE_LEVERS: string = `{STEP_1_OFF}, {BOOT}, {STEP_2}, {WIDENED}, {SPLIT_OFF}, {CAPS_ON}`
 
 -- What the header says of step 3's build in every run, between its workers and its levers
 local NOTES: string = table.concat({
@@ -58,10 +59,8 @@ local NOTES: string = table.concat({
 		.. "bytes rows and leaves the records rows alone",
 }, "; ")
 
--- The header's workers with the stand-in's anti-ESP pool of 2, and with none
-local POOLED: string = "4 relay workers started, 2 anti-ESP workers made"
-local UNPOOLED: string =
-	"4 relay workers started, no anti-ESP workers made, so every ray is cast in process however antiEspWorkers reads"
+-- The header's workers with the stand-in server's relay pool of 4
+local SERVER_WORKERS: string = "4 relay workers started"
 
 -- The four caps as a half asks for them, worked from the stand-in server's settings, and with each off
 local CAPS: string = "true 0.001 0.005 20/0.5"
@@ -162,8 +161,8 @@ return function (): (boolean, string | nil)
 			return false, `{name} was asked for with workers {asked.workers} and its own timing`
 		elseif Step.asked(asked) ~= (after and CAPS or NO_CAPS) then
 			return false, `{name} ran with the caps {Step.asked(asked)}`
-		elseif asked.bands ~= 3 or not asked.crowd or asked.antiEsp or asked.memory or asked.split then
-			return false, `{name} ran with {asked.bands} bands, a crowd cap {asked.crowd}, anti-ESP's {asked.antiEsp}`
+		elseif asked.bands ~= 3 or not asked.crowd or asked.memory or asked.split then
+			return false, `{name} ran with {asked.bands} bands, a crowd cap {asked.crowd}, memory {asked.memory}`
 		elseif asked.lazy ~= true or asked.checks ~= true then
 			return false, `{name} ran with lazy decode {asked.lazy} and owner checks {asked.checks}`
 		end
@@ -177,26 +176,18 @@ return function (): (boolean, string | nil)
 		return false, `The run left the caps {Step.caps(mounted)}`
 	end
 
-	-- 2) The header: the session, the date, the place's version and job, the players, the relay workers started and
-	-- the anti-ESP workers made, the build's notes and each half's levers
+	-- 2) The header: the session, the date, the place's version and job, the players, the relay workers started, the
+	-- build's notes and each half's levers
 	local header: string = mounted.events[1]
 	local title: string = "Step benchmark session 3, "
 	local date: string? = string.match(string.sub(header, #title + 1), DATE)
-	local server: string = `place version 412, job job-1, 0 real players in, {POOLED}`
+	local server: string = `place version 412, job job-1, 0 real players in, {SERVER_WORKERS}`
 	local rest: string = `{server}; {NOTES}; before: {BEFORE}; after: {AFTER}`
 
 	if string.sub(header, 1, #title) ~= title or date == nil then
 		return false, `The header opened:\n{header}`
 	elseif string.sub(header, #title + #date + #" UTC, " + 1) ~= rest then
 		return false, `The header read:\n{header}\nnot, after its date:\n{rest}`
-	end
-
-	-- And a server that made no anti-ESP workers says so, and that every ray is cast in process
-	local unpooled: Step.Mounted = Step.load(answers(nil, nil))
-	unpooled.settings.antiEsp = { whole = true }
-	unpooled.BenchStep()
-	if not string.find(unpooled.events[1], `, 0 real players in, {UNPOOLED}; {NOTES}; before: `, 1, true) then
-		return false, `With no anti-ESP workers, the header read:\n{unpooled.events[1]}`
 	end
 
 	-- 3) Each table's before column is the before half's, Spread150's too, whose after half ran first
@@ -246,7 +237,7 @@ return function (): (boolean, string | nil)
 	for _, asked: Step.Asked in noise.asked do
 		if asked.lazy ~= false or asked.checks ~= false or Step.asked(asked) ~= CAPS or asked.split then
 			return false, `The noise run's {asked.scenario}/{asked.half} ran without step 3's caps on alone`
-		elseif asked.bands ~= 3 or not asked.crowd or asked.antiEsp then
+		elseif asked.bands ~= 3 or not asked.crowd then
 			return false, `The noise run's {asked.scenario}/{asked.half} ran with step 2's levers otherwise`
 		end
 	end

@@ -95,6 +95,13 @@ event Spectate {
 	data: (target: u16?, tick: u16),
 }
 
+event Teleported {
+	from: Server,
+	type: Reliable,
+	call: SingleSync,
+	data: (facing: u16),
+}
+
 event Shared {
 	from: Server,
 	type: Reliable,

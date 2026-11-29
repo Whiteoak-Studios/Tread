@@ -1,14 +1,13 @@
 --[[
     With verdict memory off, never on or flipped on and off, a seeded scene
-    gives every reason, count and ray, bit for bit, as anti-ESP with no
-    verdict memory does, pinned by their digest, and no ray asks what it met
+    gives every reason, count and ray, bit for bit, pinned by their digest
+    with the side points widened or not, and no ray asks what it met
 --]]
 
 --!strict
 local Environment = require("../../Environment")
 
 local HARNESS: string = "tests/Fixtures/AntiEsp/Harness.luau"
-local EXPECTED: string = "4a4a84ac" --The scene's reasons, counts and ray bits, as anti-ESP with no verdict memory gives them
 local SLICE: number = 60 -- Seconds a full slice and its lying share may take, so no test order rests on the clock
 local SEED: number = 20261120
 local MULTIPLIER: number = 16807
@@ -30,6 +29,11 @@ local OFF: boolean = false
 local NEVER_ON: boolean = false -- A scene whose memory is never turned on
 local FLIPPED: boolean = true -- And one whose memory is turned on and off before it starts
 
+-- The scene's reasons, counts and ray bits with the side points at their true places, and widened as anti-ESP with no
+-- verdict memory gave them
+local PLACED: string = "94e4c9e0"
+local WIDENED: string = "4a4a84ac"
+
 local BODIES: { { name: string, kind: string, at: vector, sees: boolean } } = {
 	{ name = "North", kind = "Player", at = vector.create(0, 0, 0), sees = true },
 	{ name = "East", kind = "Player", at = vector.create(40, 0, 10), sees = true },
@@ -49,8 +53,8 @@ local function fold(hash: number, text: string): number
 	return hash
 end
 
--- The scene's digest, and how many of its rays asked the occluder what they met
-local function scene(toggle: boolean): (string, number)
+-- The scene's digest with the side points widened or not, and how many of its rays asked the occluder what they met
+local function scene(toggle: boolean, widened: boolean): (string, number)
 	local seed: number = SEED
 	local function roll(count: number): number
 		seed = seed * MULTIPLIER % MODULUS
@@ -63,6 +67,7 @@ local function scene(toggle: boolean): (string, number)
 		server.antiEsp.lyingShare = SLICE
 	end)
 	local AntiEsp: any = Harness.AntiEsp
+	AntiEsp.useWidened(widened)
 
 	-- Turned on and off again before anything is asked, as a dev bench's flip leaves it
 	if toggle then
@@ -183,18 +188,20 @@ local function scene(toggle: boolean): (string, number)
 end
 
 return function (): (boolean, string | nil)
-	local never: string, neverAsked: number = scene(NEVER_ON)
-	if never ~= EXPECTED then
-		return false, `With memory never on the scene's digest was {never}, not {EXPECTED}`
-	elseif neverAsked ~= 0 then
-		return false, `With memory never on the scene asked the occluder {neverAsked} times`
-	end
+	for _, widened: boolean in { true, false } do
+		local expected: string = widened and WIDENED or PLACED
+		local aim: string = widened and "widened" or "placed"
 
-	local flipped: string, flippedAsked: number = scene(FLIPPED)
-	if flipped ~= EXPECTED then
-		return false, `With memory turned on and off the scene's digest was {flipped}, not {EXPECTED}`
-	elseif flippedAsked ~= 0 then
-		return false, `With memory turned on and off the scene asked the occluder {flippedAsked} times`
+		for _, toggle: boolean in { NEVER_ON, FLIPPED } do
+			local how: string = toggle and "turned on and off" or "never on"
+			local digest: string, occluded: number = scene(toggle, widened)
+
+			if digest ~= expected then
+				return false, `With memory {how} and the aim {aim} the scene's digest was {digest}, not {expected}`
+			elseif occluded ~= 0 then
+				return false, `With memory {how} and the aim {aim} the scene asked the occluder {occluded} times`
+			end
+		end
 	end
 
 	return true, nil

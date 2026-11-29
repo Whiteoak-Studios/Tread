@@ -52,9 +52,6 @@ function Window.taken(): any
 			ownerMismatches = { 1, 2 },
 			antiEspHidden = { 10, 30 },
 			antiEspFailOpens = { 0, 1 },
-			antiEspWorkerTests = { 400, 500 },
-			antiEspWorkerLongest = { 0.002, 0.004 }, -- Seconds
-			antiEspLateBatches = { 0, 2 },
 			crowdRest = { 27, 45 },
 			antiEspCut = { 1, 2 },
 			npcsWaited = { 10, 0 },
@@ -79,7 +76,6 @@ function Window.taken(): any
 			bytesOut = { 2000, 2400 },
 			antiEspTests = { 50, 70 },
 			antiEspRays = { 900, 1100 },
-			antiEspWorkerBusy = { 12.5, 16 }, -- Milliseconds a second
 			crowdRest = { 1.5, 2.25 }, -- The samples' 27 and 45 over the reads' 18 and 20 relay runs
 		},
 

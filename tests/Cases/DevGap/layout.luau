@@ -1,7 +1,7 @@
 --[[
     The gap check's layout from its config: two 45-stud walls 12 tall with a
-    2-stud gap and each occluder 0.2 inside, four passes at 62 to 330 studs
-    each starting in the open, and every place inside Tread's wire bounds
+    2-stud gap, each occluder 0.2 inside but on the floor, four passes at 62
+    to 330 studs each starting in the open, and every place in the wire bounds
 --]]
 
 --!strict
@@ -15,7 +15,7 @@ local SETTINGS: string = "dev/Server/Config/Tread.luau"
 local LENGTH: number = 45 -- Studs each wall runs along the line
 local HEIGHT: number = 12
 local GAP: number = 2
-local INSET: number = 0.2 -- Studs each occluder sits inside its wall on every face
+local INSET: number = 0.2 -- Studs each occluder sits inside its wall on its four sides and its top
 local CLOSE: number = 1e-4 -- Studs, inside a Vector3's 32-bit float at these sizes
 
 -- Each pass's viewer studs from the wall line and its path's behind it, their sum, and whether it is near
@@ -84,12 +84,22 @@ return function (): (boolean, string | nil)
 			return false, `Wall {index} stands from {wall.center.Y - size.Y / 2}, not the floor's top at {center.Y}`
 		end
 
+		-- Its occluder stands on the wall's bottom, the floor's top, its top and four sides INSET inside the wall's
 		local occluder: any = layout.occluders[index]
-		local inside: any = size - occluder.size
-		if occluder.center ~= wall.center then
-			return false, `Occluder {index} is centered at {occluder.center}, not its wall's {wall.center}`
-		elseif not near(inside.X, 2 * INSET) or not near(inside.Y, 2 * INSET) or not near(inside.Z, 2 * INSET) then
-			return false, `Occluder {index} is {occluder.size} inside its wall's {size}, not {INSET} in on every face`
+		local low: any, high: any = wall.center - size / 2, wall.center + size / 2
+		local from: any, to: any = occluder.center - occluder.size / 2, occluder.center + occluder.size / 2
+		local sides: { number } = { from.X - low.X, high.X - to.X, from.Z - low.Z, high.Z - to.Z }
+		if not near(from.Y, low.Y) then
+			return false, `Occluder {index} stands from {from.Y}, not its wall's bottom on the floor's top at {low.Y}`
+		elseif not near(high.Y - to.Y, INSET) then
+			return false, `Occluder {index}'s top is {high.Y - to.Y} below its wall's, not {INSET}`
+		end
+
+		for _, inside: number in sides do
+			if not near(inside, INSET) then
+				return false,
+					`Occluder {index} spans {from} to {to} in its wall's {low} to {high}, not {INSET} in on each side`
+			end
 		end
 	end
 

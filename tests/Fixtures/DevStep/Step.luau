@@ -18,10 +18,8 @@ local BENCH_STEP_NOISE: string = "dev/Server/Scenarios/BenchStepNoise.luau"
 local BENCH_STEP_SPLIT: string = "dev/Server/Scenarios/BenchStepSplit.luau"
 local BENCH_STEP_NPCS: string = "dev/Server/Scenarios/BenchStepNpcs.luau"
 local BENCH_STEP_LEVERS: string = "dev/Server/Scenarios/BenchStepLevers.luau"
-local BENCH_STEP_NEAR: string = "dev/Server/Scenarios/BenchStepNear.luau"
 local LEVERS: string = "dev/Server/Bots/Levers.luau"
 local WORKERS: number = 4 -- The relay workers the stand-in server started
-local ANTI_ESP_WORKERS: number = 2 -- And the anti-ESP workers it made
 local RELAY_BUDGET: number = 0.005 -- Its frame caps, the dev place's: seconds a relay run may take
 local UNDER_LOAD_RUNS: number = 20 -- Relay runs in a row over that budget before the far band halves
 local UNDER_LOAD_SCALE: number = 0.5
@@ -30,9 +28,9 @@ local PLACE_VERSION: number = 412
 local JOB_ID: string = "job-1"
 
 -- A half the stand-in run was asked for: its load, its name, the mode, the timing, and the live levers' states then:
--- step 1's, step 2's, how many bands the relay holds, whether it holds a crowd cap, whether anti-ESP packs for its
--- workers and whether verdict memory runs, and step 3's, whether the split is on, whether anti-ESP's slice runs whole,
--- the NPCs' budget, relay.budget and the far rate under load as runs/scale, each nil while off
+-- step 1's, step 2's, how many bands the relay holds, whether it holds a crowd cap and whether verdict memory runs,
+-- and step 3's, whether the split is on, whether anti-ESP's slice runs whole, the NPCs' budget, relay.budget and the
+-- far rate under load as runs/scale, each nil while off
 export type Asked = {
 	scenario: string,
 	half: string?,
@@ -42,7 +40,6 @@ export type Asked = {
 	checks: boolean,
 	bands: number,
 	crowd: boolean,
-	antiEsp: boolean,
 	memory: boolean,
 	split: boolean,
 	whole: boolean,
@@ -60,12 +57,11 @@ export type Mounted = {
 	BenchStepSplit: () -> (boolean, string | nil),
 	BenchStepNpcs: () -> (boolean, string | nil),
 	BenchStepLevers: () -> (boolean, string | nil),
-	BenchStepNear: () -> (boolean, string | nil),
 	Levers: any,
 	Commands: any, -- Tread's own, whose lazy decode is one of step 1's live levers
 	Characters: any, -- Tread's own, whose owner checks are the other
 	Relay: any, -- Tread's own, started on the Example's tables, whose bands, crowd cap, budget and far rate are levers
-	AntiEsp: any, -- Tread's own on the Example's tables, whose workers, memory and whole slice are levers
+	AntiEsp: any, -- Tread's own on the Example's tables, whose memory and whole slice are levers
 	Npcs: any, -- Tread's own, whose budget is one of step 3's
 	Tick: any, -- Tread's own, unstarted, whose split is the other
 	Config: any, -- The bot harness's
@@ -124,9 +120,9 @@ end
     Mounts BenchStep in a scope whose print keeps each line, its kinds'
     scenarios handed that one, and the real levers over stand-ins for the
     dev game, whose server started 4 relay workers with its clocks, the
-    out-of-view rate and records as changes on, made 2 anti-ESP workers and
-    has the dev place's bands, crowd cap and frame caps, and for
-    the bot run, which answers each half as the answer given says. Anti-ESP
+    out-of-view rate and records as changes on, and has the dev place's
+    bands, crowd cap and frame caps, and for the bot run, which answers
+    each half as the answer given says. Anti-ESP
     is started on the Example's tables with every ray open, since verdict
     memory's switch refuses before start. The levers start as the dev
     server's do, the frame caps set in the order a flip on sets them and
@@ -169,7 +165,7 @@ function Step.load(answer: Answer): Mounted
 			crowd = { size = 32, rate = 20, floor = 5 },
 			underLoad = { runs = UNDER_LOAD_RUNS, scale = UNDER_LOAD_SCALE },
 		},
-		antiEsp = { workers = ANTI_ESP_WORKERS, whole = true },
+		antiEsp = { whole = true },
 		npcs = { budget = NPC_BUDGET },
 	}
 
@@ -190,7 +186,6 @@ function Step.load(answer: Answer): Mounted
 				checks = Characters.checksOn(),
 				bands = #bands,
 				crowd = Relay.crowd() ~= nil,
-				antiEsp = AntiEsp.workersOn(),
 				memory = AntiEsp.memoryOn(),
 				split = Tick.splitOn(),
 				whole = AntiEsp.wholeOn(),
@@ -217,7 +212,6 @@ function Step.load(answer: Answer): Mounted
 		[server.Scenarios.BenchStepSplit] = BENCH_STEP_SPLIT,
 		[server.Scenarios.BenchStepNpcs] = BENCH_STEP_NPCS,
 		[server.Scenarios.BenchStepLevers] = BENCH_STEP_LEVERS,
-		[server.Scenarios.BenchStepNear] = BENCH_STEP_NEAR,
 	}
 
 	local results: { [any]: any } = { [server.Bots.Run] = run, [server.Game] = stand }
@@ -238,14 +232,12 @@ function Step.load(answer: Answer): Mounted
 	local BenchStep: any = chunk()
 	results[server.Scenarios.BenchStep] = BenchStep
 
-	-- As the dev server starts them: step 1's live levers on, the relay on its own bands and crowd cap, anti-ESP
-	-- casting in process, the split off and the frame caps on, in the order a flip on sets them, the relay's budget
-	-- before its far rate
+	-- As the dev server starts them: step 1's live levers on, the relay on its own bands and crowd cap, the split off
+	-- and the frame caps on, in the order a flip on sets them, the relay's budget before its far rate
 	Commands.useLazy(true)
 	Characters.useChecks(true)
 	Relay.setBands(settings.tiers.bands, settings.tiers.edges)
 	Relay.setCrowd(settings.tiers.crowd)
-	AntiEsp.useWorkers(false)
 	Tick.useSplit(false)
 	AntiEsp.useWhole(true)
 	Npcs.setBudget(settings.npcs.budget)
@@ -258,7 +250,6 @@ function Step.load(answer: Answer): Mounted
 		BenchStepSplit = load(server.Scenarios.BenchStepSplit),
 		BenchStepNpcs = load(server.Scenarios.BenchStepNpcs),
 		BenchStepLevers = load(server.Scenarios.BenchStepLevers),
-		BenchStepNear = load(server.Scenarios.BenchStepNear),
 		Levers = load(server.Bots.Levers),
 		Commands = Commands,
 		Characters = Characters,

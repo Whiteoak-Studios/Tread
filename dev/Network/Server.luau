@@ -53,6 +53,8 @@ local RUNREPORT_STATE: { "Refused" | "Running" | "Piece" | "Passed" | "Failed" |
 
 local BOTSPAWN_BEHAVIOR: { "Idle" | "Walk" | "Sprint" } = { "Idle", "Walk", "Sprint" }
 
+local REVEALDRAWN_KIND: { "Drawn" | "Undrawn" | "Steady" } = { "Drawn", "Undrawn", "Steady" }
+
 local function readpress(player: (Player | Bot)?, packet: buffer, cursor: number, _: { any }, sideCursor: number, length: number): (number, number)
 	if cursor + 1 > length then
 		error("press: truncated")
@@ -543,9 +545,70 @@ local function writeghosts(tick: number, time: number, label: string, ghosts: { 
 	markUnreliable()
 end
 
+local function readrevealDrawn(player: (Player | Bot)?, packet: buffer, cursor: number, _: { any }, sideCursor: number, length: number): (number, number)
+	if cursor + 49 > length then
+		error("revealDrawn: truncated")
+	end
+
+	local flags: number = buffer.readu8(packet, cursor)
+	local window: number = buffer.readu16(packet, cursor + 1)
+	local kind: ("Drawn" | "Undrawn" | "Steady")? = REVEALDRAWN_KIND[bit32.extract(flags, 0, 2) + 1]
+
+	if not kind then
+		error("revealDrawn.kind: out of range")
+	end
+
+	local slot_2: number = buffer.readu16(packet, cursor + 3)
+	local sent: number = buffer.readf64(packet, cursor + 5)
+
+	if sent ~= sent then
+		error("revealDrawn.sent: out of range")
+	end
+
+	local arrived: number = buffer.readf64(packet, cursor + 13)
+
+	if arrived ~= arrived then
+		error("revealDrawn.arrived: out of range")
+	end
+
+	local drawn: number = buffer.readf64(packet, cursor + 21)
+
+	if drawn ~= drawn then
+		error("revealDrawn.drawn: out of range")
+	end
+
+	local waited: number = buffer.readf32(packet, cursor + 29)
+
+	if waited ~= waited then
+		error("revealDrawn.waited: out of range")
+	end
+
+	local render: number = buffer.readf64(packet, cursor + 33)
+
+	if render ~= render then
+		error("revealDrawn.render: out of range")
+	end
+
+	local x: number = buffer.readf32(packet, cursor + 41)
+
+	if x ~= x then
+		error("revealDrawn.x: out of range")
+	end
+
+	local z: number = buffer.readf32(packet, cursor + 45)
+
+	if z ~= z then
+		error("revealDrawn.z: out of range")
+	end
+
+	cursor += 49
+
+	return runtime:deliver(12, player, cursor, sideCursor, window, kind, slot_2, sent, arrived, drawn, waited, render, x, z)
+end
+
 runtime = Volt.start({
 	version = "0.1.0",
-	hash = 0xC6797E7F,
+	hash = 0xA4246AB0,
 	scope = "Dev",
 	side = "server",
 	idBytes = 1,
@@ -571,6 +634,7 @@ runtime = Volt.start({
 		[9] = { name = "botWatch", kind = "event", mode = "SingleSync", queue = 64, rate = 120, read = readbotWatch },
 		[10] = { name = "botSplit", kind = "event", mode = "SingleSync", queue = 64, rate = 120, read = readbotSplit },
 		[11] = { name = "ghostAsk", kind = "event", mode = "SingleSync", queue = 64, rate = 120, read = readghostAsk },
+		[12] = { name = "revealDrawn", kind = "event", mode = "SingleSync", queue = 64, rate = 120, read = readrevealDrawn },
 	},
 
 	outgoing = {
@@ -873,6 +937,16 @@ local Network = {
 		end,
 	}) :: ServerEvent<(number, number, string, { Ghost })>,
 
+	revealDrawn = table.freeze({
+		on = function (listener: (player: Player | Bot, window: number, kind: "Drawn" | "Undrawn" | "Steady", slot_2: number, sent: number, arrived: number, drawn: number, waited: number, render: number, x: number, z: number) -> ()): () -> ()
+			return runtime:on(12, listener)
+		end,
+
+		iter = function (): () -> (number, Player | Bot, number, "Drawn" | "Undrawn" | "Steady", number, number, number, number, number, number, number, number)
+			return runtime:iter(12)
+		end,
+	}) :: ServerListener<(number, "Drawn" | "Undrawn" | "Steady", number, number, number, number, number, number, number, number)>,
+
 	version = "0.1.0",
 
 	hooks = table.freeze({
@@ -936,6 +1010,7 @@ Network.events = table.freeze({
 	["botStats"] = Network.botStats,
 	["ghostAsk"] = Network.ghostAsk,
 	["ghosts"] = Network.ghosts,
+	["revealDrawn"] = Network.revealDrawn,
 }) :: { [string]: any }
 
 Network.functions = table.freeze({}) :: { [string]: any }

@@ -30,6 +30,17 @@ return {
 		"^Bots %S+/after seed %d+ mode: ",
 		"^Bots %S+/first seed %d+ mode: ",
 		"^Bots %S+/second seed %d+ mode: ",
+
+		-- Every late reveals half's relay clocks, Tread's time a Heartbeat, its group lines and its summary, since its
+		-- server, tick and probe lines carry the figures it is read for, and the widened half's mode and counts too,
+		-- since its lines by point and distance and its reveal timing hold what that half is read for, so the halves'
+		-- report stays under the panel's limits and a plain G8 run keeps every line
+		"^Bots G8/%a+ seed %d+ relay clocks, ",
+		"^Bots G8/%a+ seed %d+ Tread ms a Heartbeat ",
+		"^Bots G8/%a+ seed %d+ group ",
+		"^Bots G8/%a+ seed %d+ summary over ",
+		"^Bots G8/widened seed %d+ mode: ",
+		"^Bots G8/widened seed %d+ counts, ",
 	},
 
 	-- The single runs whose report is saved too, as each of Run all's is, under the run's start time and its name
@@ -40,11 +51,11 @@ return {
 		"BenchStepSplit",
 		"BenchStepNpcs",
 		"BenchStepLevers",
-		"BenchStepNear",
 		"ClientParallel",
 		"ParallelFrames",
 		"ParallelStep",
 		"ParallelBounds",
+		"LateRevealsHalves",
 	},
 
 	-- The Run all queue's reports, each saved to the experience's DataStore under the queue's start time

@@ -8,6 +8,8 @@
 local Step = require("../../Fixtures/DevStep/Step")
 
 local THREW: string = "Step benchmark noise run threw: "
+local BOOT: string = "relayClocks" -- A boot lever, which no flip reads, so only the levers' line asks it
+local LEVER_READ: string = "a stand-in lever read"
 
 -- A line whose text can't be read, as a half's line a run could never use
 local UNREADABLE: any = setmetatable({}, {
@@ -51,10 +53,17 @@ return function (): (boolean, string | nil)
 	local figures: { [string]: number } = { skipped = 1 }
 	local breaks: { { what: string, mounted: Step.Mounted, thrown: string } } = {}
 
-	-- 1) The header throws: the server's settings hold no anti-ESP table to read the workers made from
+	-- 1) The header throws: a boot lever's read throws as the levers' line is made
 	local header: Step.Mounted = mount(answers("drove and cleaned up", figures))
-	header.settings.antiEsp = nil
-	table.insert(breaks, { what = "header", mounted = header, thrown = "workers" })
+	for _, lever: any in header.Levers.list do
+		if lever.name == BOOT then
+			lever.get = function (): boolean
+				error(LEVER_READ, 0)
+			end
+		end
+	end
+
+	table.insert(breaks, { what = "header", mounted = header, thrown = LEVER_READ })
 
 	-- 2) A half throws past its run: its line can't be read
 	local half: Step.Mounted = mount(answers(UNREADABLE, figures))

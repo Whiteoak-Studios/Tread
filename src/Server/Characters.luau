@@ -69,6 +69,8 @@ local MAX_WATCHERS: number = Constants.MAX_WATCHERS -- The watchers one target t
 local FOCUS_RATE: number = 5 -- Hz each player's focus part is moved at, a share of the parts each relay tick
 local FOCUS_HOLDER: string = "TreadFocus" -- The server-only Camera every focus part sits under
 local OWNER_ACK_BYTES: number = Constants.OWNER_ACK_BYTES -- An acknowledgment: OwnerState's command, tick and depth
+local ANGLE_STEPS: number = Constants.ANGLE_STEPS
+local YAW_SCALE: number = ANGLE_STEPS / (2 * math.pi) -- Steps a radian of facing, as OwnerState writes it
 
 type Bot = Types.Bot
 type Collision = State.Collision
@@ -99,13 +101,15 @@ type Key = Player | Bot
 type SendDeath = (keys: { Key }, character: number, body: number, x: number, y: number, z: number) -> ()
 
 -- What the server handle starts the bodies with: the game's checked tables, their compiled declarations, the
--- function that fires an OwnerState to its owner, which counts what it sends, and the one that fires a death
+-- function that fires an OwnerState to its owner, which counts what it sends, the one that fires a death, and the one
+-- that fires a landed teleport's facing, in OwnerState's steps, to the character's player
 export type Context = {
 	shared: Shared,
 	server: ServerSettings,
 	layout: Layout,
 	sendOwner: (key: Key, data: buffer) -> (),
 	sendDeath: SendDeath,
+	sendTeleported: (player: Player, facing: number) -> (),
 }
 
 export type Sample = Types.Sample
@@ -578,12 +582,22 @@ function Characters.start(context: Context)
 	Teleport.start({ shared = shared, server = server }, world)
 	AntiEsp.start({ shared = shared, server = server }, world, States, blocked, occluder)
 
+	local sendTeleported: (player: Player, facing: number) -> () = context.sendTeleported
+
 	-- Connected before any game callback can be, and lives as long as the server, so a game's callback finds the
-	-- landed body filed in the hull grid, and a getState read refills from it
+	-- landed body filed in the hull grid, and a getState read refills from it. The landed facing goes to the
+	-- character's own player, which no bot is, since nothing on a bot turns a camera
 	Teleport.onTeleported(function (character: Self)
-		Hulls.moved(world, States[character._slot])
-		Versions[character._slot] += 1
-		AntiEsp.moved(character._slot)
+		local slot: number = character._slot
+		local state: StepState = States[slot]
+		Hulls.moved(world, state)
+		Versions[slot] += 1
+		AntiEsp.moved(slot)
+
+		local player: Key = character.player
+		if typeof(player) == "Instance" and not Departed[slot] then
+			sendTeleported(player :: Player, math.round(state.facing * YAW_SCALE) % ANGLE_STEPS)
+		end
 	end)
 end
 
