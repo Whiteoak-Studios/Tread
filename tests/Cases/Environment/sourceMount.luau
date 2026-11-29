@@ -9,7 +9,7 @@ local fs = require("@lune/fs")
 local Environment = require("../../Environment")
 
 local GLOBALS: string = "tests/Fixtures/Environment/Globals.luau"
-local SIBLINGS: { string } = { "Promise", "Volt" } -- The packages a game installs beside Tread
+local SIBLINGS: { string } = { "Promise", "Volt" } -- What the environment mounts beside Tread, as dev.project.json does
 
 return function (): (boolean, string | nil)
 	local globals: any = Environment.load(GLOBALS)

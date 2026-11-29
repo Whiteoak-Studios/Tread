@@ -10,7 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
-local PACKAGES: { string } = { "Tread", "Volt", "Promise" } -- What a game's install puts in Packages side by side
+local PACKAGES: { string } = { "Tread", "Volt", "Promise" } -- What dev.project.json mounts in Packages side by side
 local STREAMING_INTEGRITY_MODE: Enum.StreamingIntegrityMode = Enum.StreamingIntegrityMode.Disabled
 local SEPARATOR: string = "; " -- Between the problems in one report
 

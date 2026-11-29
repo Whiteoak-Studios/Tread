@@ -8,9 +8,9 @@ Tread is a public Wally package, `fadeluc-123/tread`, under the Apache-2.0 licen
 
 ## Status
 
-Tread is not released yet. Its code is built through the third step of its build plan: the shared step and collision, prediction and reconciliation, replication with anti-ESP, NPCs, sleepers and bodies, spectate, moving platforms, the teleport, the recording taps and clip playback. Its benchmark gates are being run on a live server, and no version is tagged or on the Wally index until every one of them passes.
+0.1.0 is Tread's first release, with server simulation as its authority model. It is released before every benchmark gate passes, so a game can start building on it. `CHANGELOG.md` lists the gates it meets, at the pass lines set for this release from live readings, and the gates and tests still open, which 0.2.0 carries on with.
 
-The API this README documents is the shape the first release is built to. It may still change before that release.
+Each `0.x` minor is its own line under Wally's version rules, so 0.2.0 may change the API this README documents, and `CHANGELOG.md` says what changed.
 
 ## Installing
 
@@ -20,11 +20,11 @@ Add Tread and Volt to the game's `wally.toml`:
 
 ```toml
 [dependencies]
-Tread = "fadeluc-123/tread@1.0.0"
+Tread = "fadeluc-123/tread@0.1.0"
 Volt = "fadeluc-123/volt@0.1.0"
 ```
 
-1.0.0 is the version Tread's manifest names for its first release. The package's realm is `shared`, since the owning client runs the same step as the server, so Wally puts it in `Packages/` and the game mounts that folder at `ReplicatedStorage.Packages`.
+`0.1.0` takes any 0.1.x release, and 0.2.0 is a new line a game moves to by changing the pin. The package's realm is `shared`, since the owning client runs the same step as the server, so Wally puts it in `Packages/` and the game mounts that folder at `ReplicatedStorage.Packages`.
 
 ### Volt
 
@@ -32,7 +32,7 @@ Tread's generated Volt modules ship inside the package, and each requires the ga
 
 ### Promise
 
-Tread's manifest lists `evaera/promise` 4.0.0, which Wally installs beside it. Tread's schema doesn't set `yield = promise`, so its generated modules never require Promise, and a game needs no Promise at `ReplicatedStorage.Packages.Promise` for Tread's sake. The one place Tread meets a Promise is the optional `prestream` hook, which returns one.
+Tread has no runtime dependency, so installing it puts only Tread in the game's `Packages/`, beside the Volt the game installs itself. Tread's schema doesn't set `yield = promise`, so its generated modules never require Promise, and a game needs no Promise at `ReplicatedStorage.Packages.Promise` for Tread's sake. The one place Tread meets a Promise is the optional `prestream` hook, which returns one from the game's own Promise library, such as `evaera/promise`.
 
 ### Place settings
 
@@ -843,11 +843,11 @@ A create that finds no slot free errors instead, naming the held-back count.
 
 ## Working on Tread
 
-The tools are pinned in `rokit.toml`, and Volt is a dev dependency, installed under `DevPackages/`.
+The tools are pinned in `rokit.toml`. Promise and Volt are dev dependencies, installed under `DevPackages/`, and Wally makes no `Packages/` folder in this repo. The dev place mounts Promise from `DevPackages/` and Volt from `.volt/src`.
 
 ```sh
 rokit install      # rojo, wally, StyLua, selene, wally-package-types, lune, luau-lsp and the volt compiler
-wally install      # Promise, and Volt under DevPackages/
+wally install      # Promise and Volt, both under DevPackages/
 lune run volt      # copies Volt's runtime into .volt/src, where the dev place and the tests read it
 lune run tests     # the Lune suite in tests/
 lune run format    # StyLua over the repo

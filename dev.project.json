@@ -9,7 +9,9 @@
 		},
 		"ReplicatedStorage": {
 			"Packages": {
-				"$path": "Packages",
+				"$className": "Folder",
+				"Promise": { "$path": "DevPackages/Promise.lua" },
+				"_Index": { "$path": "DevPackages/_Index" },
 				"Tread": { "$path": "src" },
 				"Volt": { "$path": ".volt/src" }
 			},

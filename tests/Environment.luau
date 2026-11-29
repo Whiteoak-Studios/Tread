@@ -18,7 +18,8 @@ local FIXTURES: string = "tests/Fixtures" -- Mounted as ServerScriptService.Fixt
 local FIXTURES_NAME: string = "Fixtures"
 local INIT: string = "init.luau"
 local MODULE_FILE: string = "^(.+)%.luau$" -- A file's name without its extension
-local PROMISE_LINK: string = "Packages/Promise.lua"
+local DEV_PACKAGES: string = "DevPackages" -- Where Wally installs Tread's dev dependencies, Promise among them
+local PROMISE_LINK: string = `{DEV_PACKAGES}/Promise.lua`
 local PROMISE_FILE: string = "lib/init.lua" -- Promise's module inside the folder Wally installs it in
 local LINK: string = `_Index%["([^"]+)"%]%["([^"]+)"%]` -- The folder a Wally link file points its alias at
 local SERVER: string = "server" -- A server schema's side
@@ -95,7 +96,7 @@ assert(fs.isFile(PROMISE_LINK), `{PROMISE_LINK} is missing; run wally install`)
 local installed: string?, alias: string? = fs.readFile(PROMISE_LINK):match(LINK)
 assert(installed and alias, `{PROMISE_LINK} names no installed folder; run wally install`)
 
-local promiseSource: string = `Packages/_Index/{installed}/{alias}/{PROMISE_FILE}`
+local promiseSource: string = `{DEV_PACKAGES}/_Index/{installed}/{alias}/{PROMISE_FILE}`
 
 -- Lune's RunService has no signals, so each environment's answers Heartbeat with a fake of its own
 roblox.implementProperty("RunService", "Heartbeat", function (runService: any): Heartbeat
