@@ -1,7 +1,7 @@
 --[[
-    A BenchWorkers half's window prints its server, Heartbeat, tick stage,
-    counts and relay clock lines in order, word for word as it always has,
-    one with no clocks has none, and a step half's adds its real player's
+    A BenchWorkers half's window prints its server, two Heartbeat, tick
+    stage, counts, G4 and relay clock lines in order, word for word, one
+    with no clocks has none, and a step half's adds its real player's
 --]]
 
 --!strict
@@ -14,12 +14,15 @@ local STEP_LABEL: string = "Bots S4/before seed 1" -- A step benchmark half's, w
 local PLAYER: string =
 	`{STEP_LABEL} real player: 12.50 studs from the load's point as the window opened, 40.25 walked in it`
 local BY_PLACE: string = "Tread ms a Heartbeat by its place in the tick, p50/p95, less the bots' stage"
+local POOLED: string = "Tread ms a Heartbeat over every Heartbeat, less the bots' stage"
 local SUMMED: string = "decode + simulate + npcs + history + relay + finish"
 local ACROSS: string = "delivery and back across a worker's clock and the main thread's"
 local SEPARATOR: string = "; " -- Between the parts of one line
+local PLAYER_LINE: number = 7 -- A step half's real player's place among its lines, after the counts' and G4's
 
 -- Each line's parts worked by hand from the window's figures, by nearest rank: of two values, p50 is the first and
--- p95 and p99 the second, and of four, p50 the second and p95 and p99 the fourth
+-- p95 and p99 the second, of four, p50 the second and p95 and p99 the fourth, and of the eight Heartbeats less the
+-- bots' stage, 3, 2, 1, 5, 3, 0.5, 0.25 and 0.25 ms, p50 the fourth smallest, 1, and p95 and p99 the eighth, 5
 local PARTS: { { string } } = {
 	{
 		`{LABEL} server: 64 Heartbeats a second`,
@@ -38,6 +41,10 @@ local PARTS: { { string } } = {
 		"1 Heartbeats not read",
 	},
 	{
+		`{LABEL} {POOLED}, p50/p95/p99 1.000/5.000/5.000 over 8 Heartbeats`,
+		"0 ticks deferred, 0 fallbacks",
+	},
+	{
 		`{LABEL} Tread tick stages a tick, {SUMMED}, ms p50/p95/p99 4.000/6.000/6.000`,
 		"2 ticks",
 		"antiEsp p95 ms beside them, p50/p95/p99 over the reads 0.625/0.875/0.875",
@@ -49,6 +56,17 @@ local PARTS: { { string } } = {
 		"recordsCut a relay run 0.000/2.000/2.000",
 		"bytesOut a relay run 2000.000/2400.000/2400.000",
 		"antiEspTests a tick 50.000/70.000/70.000",
+	},
+	{
+		-- The totals of the reads' 0 and 40 records cut, 0 and 6 turns left, 2 and 0 ticks skipped and 2 and 0
+		-- halvings, then the upstream's two reads at p50, p95 and largest, and the two reads' 40 and 20 stuck reports
+		`{LABEL} floors, upstream and stuck: 40 records cut over the window, floors and fills together`
+			.. ", so at most 40 floor violations",
+		"6 viewer turns the relay left, 2 relay ticks skipped, 2 far halvings, 0 rounds dropped",
+		"upstream B a second p50/p95/largest, real players 150.000/250.000/250.000"
+			.. ", the largest bot each read 400.000/600.000/600.000",
+		"stuck reports of every body, real players and NPCs too, where a group line counts its bots' alone: 60 over"
+			.. " the window in 2 seconds, the first second 1 and the last 2",
 	},
 	{
 		`{LABEL} relay clocks, ms p50/p95/p99 over the reads, {ACROSS}: head 0.250/0.500/0.500`,
@@ -75,7 +93,7 @@ return function (): (boolean, string | nil)
 		end
 	end
 
-	-- 2) Reads with no clocks: the first four lines alone
+	-- 2) Reads with no clocks: every line but the clocks' alone
 	local plain: any = Window.taken()
 	plain.samples["clock headMs"] = nil
 	plain.samples["clock backMs"] = nil
@@ -92,10 +110,12 @@ return function (): (boolean, string | nil)
 	local half: { string } = Run.lines(STEP_LABEL, stepped)
 	if
 		#half ~= #expected + 1
-		or half[5] ~= PLAYER
-		or string.find(half[6], `{STEP_LABEL} relay clocks, `, 1, true) ~= 1
+		or half[PLAYER_LINE] ~= PLAYER
+		or string.find(half[PLAYER_LINE + 1], `{STEP_LABEL} relay clocks, `, 1, true) ~= 1
 	then
-		return false, `A step half's window printed {#half} lines, its fifth:\n{half[5]}\nnot:\n{PLAYER}`
+		local player: string? = half[PLAYER_LINE]
+
+		return false, `A step half's window printed {#half} lines, its real player's:\n{player}\nnot:\n{PLAYER}`
 	end
 
 	return true, nil

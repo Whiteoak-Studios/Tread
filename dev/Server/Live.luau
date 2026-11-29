@@ -1,7 +1,7 @@
 --[[
     The live runs' trigger on the dev server: a player's ask runs a scenario
-    or the Run all queue through the Runner, each run's Output its report,
-    sent in pieces, the queue's kept and listed, its and listed runs' saved
+    or a queue through the Runner, each run's Output its report, sent in
+    pieces, a queue's kept and listed, its and listed runs' saved
 --]]
 
 --!strict
@@ -42,7 +42,7 @@ local PREFIXES: { [Enum.MessageType]: string } = {
 
 type Key = Player | Volt.Bot
 
--- One report the Run all queue kept, which the server holds until the next queue starts
+-- One report a queue kept, which the server holds until the next queue starts
 type Kept = {
 	name: string,
 	passed: boolean,
@@ -196,10 +196,11 @@ end
 --[[
     Keeps one of the queue's reports on the server, saves it under the
     queue's start and its place with the start's index key listing every
-    report so far, warns of a write that failed, then tells every player
+    report so far, warns under the queue's title of a write that failed,
+    then tells every player
 --]]
 
-local function record(store: DataStore?, started: number, name: string, passed: boolean, text: string)
+local function record(title: string, store: DataStore?, started: number, name: string, passed: boolean, text: string)
 	local index: number = #Queue + 1
 	local kept: Kept = { name = name, passed = passed, text = text, saved = false }
 	table.insert(Queue, kept)
@@ -220,23 +221,24 @@ local function record(store: DataStore?, started: number, name: string, passed: 
 
 	kept.saved = failure == nil
 	if failure then
-		warn(`Run all kept {name}'s report on the server, and its save under {started}-{index} failed: {failure}`)
+		warn(`{title} kept {name}'s report on the server, and its save under {started}-{index} failed: {failure}`)
 	end
 
 	tellAll()
 end
 
 --[[
-    The Run all queue on a fresh kept list: the calibration kept first, then
-    each queued run in turn, every report kept and saved whatever its run
-    did, the status line told to every player as each starts and at the end
+    A queue under its title on a fresh kept list: the calibration kept
+    first, then each of its names in turn, every report kept and saved
+    whatever its run did, the status line told to every player as each
+    starts and at the end
 --]]
 
-local function runAll()
+local function runQueue(title: string, names: { string })
 	local started: number = os.time()
 	local store: DataStore?, failure: any = open()
 	if not store then
-		warn(`Run all saves nothing, since the experience's DataStore {STORE} did not open: {failure}`)
+		warn(`{title} saves nothing, since the experience's DataStore {STORE} did not open: {failure}`)
 	end
 
 	table.clear(Queue)
@@ -249,22 +251,22 @@ local function runAll()
 			end
 		end
 
-		QueueLine = LiveRuns.queueStatus(going, left, #Queue, failed)
+		QueueLine = LiveRuns.queueStatus(title, names, going, left, #Queue, failed)
 		tellAll()
 	end
 
-	status(CALIBRATION, #LiveRuns.queue)
+	status(CALIBRATION, #names)
 
 	local calibrated: boolean, line: string = Calibration.run()
-	record(store, started, CALIBRATION, calibrated, `Run all {started} calibration: {line}`)
+	record(title, store, started, CALIBRATION, calibrated, `{title} {started} calibration: {line}`)
 
-	Live.drain(LiveRuns.queue, function (name: string, left: number): (boolean, string)
+	Live.drain(title, names, function (name: string, left: number): (boolean, string)
 		Running = name
 		status(name, left)
 
 		return collect(name)
 	end, function (name: string, passed: boolean, text: string)
-		record(store, started, name, passed, text)
+		record(title, store, started, name, passed, text)
 	end)
 
 	status(nil, 0)
@@ -283,7 +285,7 @@ end
 
 --[[
     Starts what a player asked for, unless the server refuses it, when the
-    player is told why: a run going, the queue's included, a name not listed,
+    player is told why: a run going, a queue's included, a name not listed,
     or the bot panel's bots on the server, which the run's own bots would
     meet. An ask for a kept report is never refused. Only once the run or
     the queue ends may the next start
@@ -310,8 +312,9 @@ local function begin(key: Key, name: string)
 	Running = name
 
 	local ran: boolean, failure: any = false, nil
-	if name == LiveRuns.ALL then
-		ran, failure = pcall(runAll)
+	local names: { string }? = LiveRuns.queued(name)
+	if names then
+		ran, failure = pcall(runQueue, name, names)
 	else
 		ran, failure = pcall(single, player, name)
 	end
@@ -324,12 +327,15 @@ local function begin(key: Key, name: string)
 end
 
 --[[
-    Runs each name in turn through run, which is told how many follow it,
-    and hands each one's report to keep, a run that fails or throws kept as
-    failed and the next started all the same
+    Runs each of a queue's names in turn through run, which is told how
+    many follow it, and hands each one's report to keep, a run that fails
+    or throws kept as failed and the next started all the same, a name the
+    queue holds twice run and kept twice, and warns under its title of one
+    keep could not take
 --]]
 
 function Live.drain(
+	title: string,
 	names: { string },
 	run: (name: string, left: number) -> (boolean, string),
 	keep: (name: string, passed: boolean, text: string) -> ()
@@ -343,14 +349,14 @@ function Live.drain(
 
 		local kept: boolean, failure: any = pcall(keep, name, passed == true, tostring(text))
 		if not kept then
-			warn(`Run all could not keep {name}'s report, and went on: {failure}`)
+			warn(`{title} could not keep {name}'s report, and went on: {failure}`)
 		end
 	end
 end
 
 --[[
     Saves a single run's report to the experience's DataStore under the
-    run's start time and its name, each write tried as Run all's are, when
+    run's start time and its name, each write tried as a queue's are, when
     the save list names the run, warning of a save that failed. A run off
     the list opens no DataStore
 --]]

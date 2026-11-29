@@ -153,6 +153,8 @@ return function (): (boolean, string | nil)
 			return false, `The memory run's report {kind} kept a half's summary or relay clocks`
 		elseif string.find(text, "seed 1 mode: ", 1, true) then
 			return false, `The memory run's report {kind} kept a half's mode`
+		elseif string.find(text, " floors, upstream and stuck: ", 1, true) then
+			return false, `The memory run's report {kind} kept a half's G4 line`
 		elseif not string.find(text, "\nRooms150 table, figure: before after change percent\n", 1, true) then
 			return false, `The memory run's report {kind} has no table of its load`
 		elseif string.sub(text, -#VERDICT) ~= VERDICT then

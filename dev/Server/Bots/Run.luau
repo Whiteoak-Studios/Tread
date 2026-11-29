@@ -64,6 +64,8 @@ local MILLISECONDS: number = 1000 -- A second's, which stage times print in
 local PERCENT: number = 100 -- Turns a share into the number a pNN label shows
 local P50: number = 0.5
 local P95: number = 0.95
+local LARGEST: number = 1 -- The share whose nearest rank is a list's largest
+local UPSTREAM: { number } = { P50, P95, LARGEST } -- The shares the upstream prints at
 local LOOP: string = "^native loop .-p50/p95 ([%d%.]+)/" -- The calibration line's native loop p50, its first figure
 local FIGURE: string = "%.3f" -- Each stats figure and stage time as the summaries print it
 local RAW: string = "%.4g" -- Four significant digits, for frame times and Stats' figures, whose units differ
@@ -110,6 +112,10 @@ export type Memory = { kept: number, boxRays: number }
 -- Anti-ESP's near hidden rechecks and their gaps summed in seconds, each a running total as a window last read it
 export type Near = { checks: number, seconds: number }
 
+-- The stuck reports a window's reads gave, of every body: their sum, the reads so far, the first and last read that
+-- held any, 0 before one, and how many held any
+export type Stuck = { total: number, reads: number, first: number, last: number, seconds: number }
+
 -- Tread's work each Heartbeat of a window, oldest first, taken from the tick loop's ring as the window reads
 export type Readout = {
 	times: { number }, -- Seconds of the tick loop's whole work in each, the bots' stage's included
@@ -131,6 +137,7 @@ export type Taken = {
 	rates: Samples, -- The configured counts over each read's ticks or relay runs
 	skipped: number, -- Commands lazy decode passed over unread
 	walked: Walked?, -- A step half's real player, nil for every other load and with no real player in
+	stuck: Stuck,
 }
 
 -- What watches a run's window beside the stats, started after the warm-up's read and stopped after the window
@@ -159,6 +166,7 @@ type Laid = {
 type Made = {
 	floors: Folder?,
 	groups: { [Volt.Bot]: string }, -- Each of its bots' group
+	bots: { [Volt.Bot]: Bot.Bot }, -- Each of its bots' client side
 	npcs: { Driven },
 	sleepers: { Laid },
 	reports: { [string]: { [string]: number } }, -- Its bots' reports by group and kind
@@ -564,6 +572,7 @@ local function spawnAll(
 				})
 
 				made.groups[entry.volt] = group.name
+				made.bots[entry.volt] = entry.bot
 				table.insert(entries, entry)
 				entry.character:setTeam(group.team)
 
@@ -837,6 +846,21 @@ local function heartbeatLine(label: string, readout: Readout): string
 	return `{head}: {table.concat(parts, SEPARATOR)}{SEPARATOR}{rounds}{SEPARATOR}{lost}`
 end
 
+--[[
+    Tread's time a Heartbeat less the bots' stage over every Heartbeat the
+    window took, those before its first tick included, at the configured
+    shares, with the ticks the split deferred and its fallbacks
+--]]
+
+local function pooledLine(label: string, readout: Readout): string
+	local times: { number } = Run.pooled(readout)
+	local deferred: number, fallbacks: number = Run.deferrals(readout.flags)
+	local head: string = `{label} Tread ms a Heartbeat over every Heartbeat, less the bots' stage`
+	local split: string = `{deferred} ticks deferred, {fallbacks} fallbacks`
+
+	return `{head}, p50/p95/p99 {spread(times, FIGURE)} over {#times} Heartbeats{SEPARATOR}{split}`
+end
+
 -- The configured counts over the window, each read's change a relay run for a relay count and a tick for the rest
 local function countsLine(label: string, rates: Samples): string
 	local parts: { string } = {}
@@ -862,7 +886,9 @@ end
 --[[
     The window: the relay's mode line, then Tread's stats read once each
     interval with the real player count and each real player's bytes over
-    the last second beside it, each read printed as it comes, the server's
+    the last second beside it, each read printed as it comes, the bytes in
+    each real player and bot sent since the last read and the stuck
+    reports, the server's
     frames, every finished tick's summed stages and finish, Tread's time
     each Heartbeat, the counts, the relay's clocks while on, verdict memory's
     counts, anti-ESP's near rechecks and the commands lazy decode skipped,
@@ -879,7 +905,7 @@ local function window(
 	scenario: Scenario,
 	timing: Timing,
 	made: Made,
-	asked: boolean?,
+	asked: boolean,
 	point: Vector3?
 ): (string, Samples, Figures)
 	local server: Tread.Server = Game.get()
@@ -897,8 +923,7 @@ local function window(
 	local character: Tread.Character? = nil
 	local walked: Walked? = nil
 
-	local inProcess: number, views: { number } = Relay.homes()
-	print(Run.modeLine(label, Run.workers(), asked, inProcess, views))
+	print(Run.mode(label, asked))
 
 	local started: number = os.clock()
 	local deadline: number = started + timing.window
@@ -909,6 +934,21 @@ local function window(
 	local near: Near = { checks = checksBefore, seconds = gapsBefore }
 	local stalled: boolean = false
 	local second: number = 0
+	local stuck: Stuck = { total = 0, reads = 0, first = 0, last = 0, seconds = 0 }
+
+	-- Each real player's and bot's bytes in at its last read, kept from the window's start, and the bots, all built by
+	-- now, a join storm's included
+	local seen: { [any]: number } = {}
+	local bots: { any } = {}
+	for bot: Volt.Bot in made.groups do
+		table.insert(bots, bot)
+	end
+
+	local function bytesIn(key: any): number
+		return Network.stats(key).bytesIn
+	end
+
+	Run.upstream(seen, Players:GetPlayers(), bots, bytesIn, nil, samples)
 
 	-- Disconnected as the window closes, or by the run's removal of all it made should the window throw
 	local beats: RBXScriptConnection = RunService.Heartbeat:Connect(function (delta: number)
@@ -978,6 +1018,8 @@ local function window(
 
 		Run.counts(stats, rates)
 		Run.clocks(stats, samples)
+		Run.upstream(seen, real, bots, bytesIn, stats, samples)
+		Run.stuck(stuck, stats.reports)
 
 		local kept: number, boxRays: number = AntiEsp.memory()
 		Run.memory(memory, kept, boxRays, stats.ticks, rates)
@@ -1038,6 +1080,7 @@ local function window(
 		rates = rates,
 		skipped = skipped,
 		walked = walked,
+		stuck = stuck,
 	}
 
 	for _, line: string in Run.lines(label, taken) do
@@ -1047,10 +1090,26 @@ local function window(
 	return `{label} summary over {second} reads, p50/p95/p99: {summary(samples)}`, samples, Run.figures(taken)
 end
 
--- A bot group's line: its bots' counts and motion, the holds, and its reports. A moderator's need not hear or send
-local function botsDrove(group: Group, made: Made, problems: { string }): string
+-- Adds one bot's ends of a kind of fault into its group's
+local function addRecovery(into: Bot.Recovery, from: Bot.Recovery)
+	into.ended += from.ended
+	into.recovered += from.recovered
+	into.worst = math.max(into.worst, from.worst)
+end
+
+--[[
+    A bot group's line: its bots' counts and motion, the holds, for a
+    crouched group the ticks its bodies stood up on a crouch, for a frozen
+    group its freezes' ends and in a stalled load the stall's, then its
+    reports. A moderator's need not hear or send
+--]]
+
+local function botsDrove(group: Group, made: Made, problems: { string }, stalled: boolean): string
 	local bots: number, heard: number, sent: number, dropped: number, held: number = 0, 0, 0, 0, 0
 	local silent: number, moved: number, fastest: number, holds: number, farthest: number = 0, 0, 0, 0, 0
+	local uncrouched: number = 0
+	local freeze: Bot.Recovery = { ended = 0, recovered = 0, worst = 0 }
+	local stall: Bot.Recovery = { ended = 0, recovered = 0, worst = 0 }
 
 	for _, entry: Fleet.Entry in Fleet.entries() do
 		if entry.group ~= group.name then
@@ -1081,6 +1140,10 @@ local function botsDrove(group: Group, made: Made, problems: { string }): string
 			holds += 1
 			farthest = math.max(farthest, hold.moved)
 		end
+
+		uncrouched += measure.uncrouched
+		addRecovery(freeze, measure.freeze)
+		addRecovery(stall, measure.stall)
 	end
 
 	local average: number = 0
@@ -1099,8 +1162,25 @@ local function botsDrove(group: Group, made: Made, problems: { string }): string
 	local motion: string = string.format("moved %.2f studs on average, fastest %.2f studs/s", average, fastest)
 	local holding: string = string.format("%d holds, the body moving %.2f studs at most in one", holds, farthest)
 	local reports: string = HttpService:JSONEncode(made.reports[group.name] or {})
+	local parts: { string } = { counts, motion, holding }
+	local _, shared: Tread.Shared = Game.get()
+	local rate: number = shared.rates.simulation
 
-	return `{counts}, {motion}, {holding}, reports {reports}`
+	if group.crouch then
+		table.insert(parts, `{uncrouched} ticks uncrouched on a command that held crouch`)
+	end
+
+	if group.cheat == "freeze" then
+		table.insert(parts, Run.recovery("freeze", freeze, rate))
+	end
+
+	if stalled then
+		table.insert(parts, Run.recovery("stall", stall, rate))
+	end
+
+	table.insert(parts, `reports {reports}`)
+
+	return table.concat(parts, ", ")
 end
 
 -- An NPC group's line: how many, how many awake and how far they moved on average, which an awake roaming group must
@@ -1164,7 +1244,7 @@ local function drove(label: string, scenario: Scenario, made: Made, problems: { 
 		elseif group.kind == "sleeper" then
 			line = sleepersLaid(group, made, problems)
 		else
-			line = botsDrove(group, made, problems)
+			line = botsDrove(group, made, problems, scenario.stall ~= nil)
 		end
 
 		print(`{label} group {group.name}: {line}`)
@@ -1226,9 +1306,10 @@ end
 --[[
     One seeded run: the relay's mode set for the views its bots make, the
     layout with every viewer at any render distance given, the warm-up, the
-    window with any probe beside it, and then the removal of everything it
-    made, checked against what the handle lists, the real players put back
-    and the mode off again. A probe that started is stopped whatever happened.
+    window with any probe beside it, a check that no bot's view missed the
+    workers it asked for, and then the removal of everything it made,
+    checked against what the handle lists, the real players put back and
+    the mode off again. A probe that started is stopped whatever happened.
     A fixed run, a step benchmark half, stands on the plaza's spawn and
     tracks the real player from it. It gives the figures its window's lines
     carry too, nil when none ran
@@ -1241,7 +1322,7 @@ local function runSeed(
 	timing: Timing,
 	probe: Probe?,
 	distance: number?,
-	asked: boolean?,
+	asked: boolean,
 	fixed: boolean
 ): (boolean, string, Figures?)
 	local label: string = `Bots {name} seed {seed}`
@@ -1267,6 +1348,7 @@ local function runSeed(
 	local made: Made = {
 		floors = nil,
 		groups = {},
+		bots = {},
 		npcs = {},
 		sleepers = {},
 		reports = {},
@@ -1291,6 +1373,14 @@ local function runSeed(
 			made.reports[group] = kinds
 			kinds[kind] = (kinds[kind] or 0) + 1
 		end
+
+		-- A bot's body's state can't tell a stand-in from its own command, so its read takes this report's word
+		if kind == "standIn" then
+			local bot: Bot.Bot? = made.bots[player :: Volt.Bot]
+			if bot then
+				bot:stoodIn()
+			end
+		end
 	end)
 
 	-- Each NPC under its own xpcall, so one whose program throws stops none after it
@@ -1305,7 +1395,7 @@ local function runSeed(
 
 	local ran: boolean, result: any, figures: any = pcall(function (): (string, Figures)
 		if workers > 0 then
-			Relay.useWorkers(asked == true)
+			Relay.useWorkers(asked)
 		end
 
 		local folder: Folder, floored: number = layFloors(scenario, offset, testContent, params)
@@ -1333,6 +1423,14 @@ local function runSeed(
 		end
 
 		local line: string, samples: Samples, carried: Figures = window(label, scenario, timing, made, asked, point)
+
+		-- Every view the load made is homed by now, a join storm's included, and none has gone yet
+		local inProcess: number = Relay.homes()
+		local missed: string? = Run.missed(asked, workers, inProcess, #Players:GetPlayers())
+		if missed then
+			table.insert(problems, missed)
+		end
+
 		drove(label, scenario, made, problems)
 
 		if probe then
@@ -1397,11 +1495,11 @@ end
 
 --[[
     A scenario's seeds in turn after the server's speed calibration, with
-    its probe, render distance, relay mode and any step benchmark half, nil
-    leaving its bots' views in process and its name unmarked, and a half
-    standing on the fixed ground, and whether every run drove and cleaned
-    up, with a line for each, and the figures the last seed's lines carry
-    with the calibration's loop beside them
+    its probe, render distance, the relay mode its name is marked with, nil
+    leaving it unmarked, any step benchmark half, which stands on the fixed
+    ground, and whether its bots' views go on the relay's workers, and
+    whether every run drove and cleaned up, with a line for each, and the
+    figures the last seed's lines carry, the calibration's loop beside them
 --]]
 
 local function runAll(
@@ -1410,7 +1508,8 @@ local function runAll(
 	probe: Probe?,
 	distance: number?,
 	workers: boolean?,
-	half: string?
+	half: string?,
+	asked: boolean
 ): (boolean, string, Figures?)
 	local scenario: Scenario? = SCENARIOS[name]
 	if not scenario then
@@ -1434,7 +1533,7 @@ local function runAll(
 
 	for _, seed: number in timing.seeds do
 		local ok: boolean, line: string, carried: Figures? =
-			runSeed(run, scenario, seed, timing, probe, distance, workers, half ~= nil)
+			runSeed(run, scenario, seed, timing, probe, distance, asked, half ~= nil)
 		passed = passed and ok
 		table.insert(lines, line)
 
@@ -1451,13 +1550,15 @@ end
 --[[
     Runs a scenario for each of the timing's seeds in turn, after the
     server's speed calibration, a probe beside each window and every viewer
-    at a render distance when given, its bots' views in process, and gives
-    whether every run drove and cleaned up, with a line for each. Every
-    read, summary and probe's line prints as it comes
+    at a render distance when given, its bots' views on the relay's workers
+    when the server started some and in process when serial is true, its
+    name unmarked either way, and gives whether every run drove and cleaned
+    up, with a line for each. Every read, summary and probe's line prints
+    as it comes
 --]]
 
-function Run.run(name: string, timing: Timing, probe: Probe?, distance: number?): (boolean, string)
-	local passed: boolean, line: string = runAll(name, timing, probe, distance, nil, nil)
+function Run.run(name: string, timing: Timing, probe: Probe?, distance: number?, serial: boolean?): (boolean, string)
+	local passed: boolean, line: string = runAll(name, timing, probe, distance, nil, nil, serial ~= true)
 
 	return passed, line
 end
@@ -1478,7 +1579,7 @@ function Run.runWorkers(
 	probe: Probe?,
 	half: string?
 ): (boolean, string, Figures?)
-	return runAll(name, timing, probe, nil, workers, half)
+	return runAll(name, timing, probe, nil, workers, half, workers)
 end
 
 --[[
@@ -1557,19 +1658,29 @@ end
 --[[
     The line naming a run's relay mode at its window's start: the workers
     the server started, whether this load has its bots' views on them, which
-    one asking for them on a server with none says it doesn't, and how many
-    views are in process and on each worker
+    one asking for them on a server with none says it doesn't, how many
+    views are in process and on each worker, and whether the split by stage
+    and the relay's clocks are on
 --]]
 
-function Run.modeLine(label: string, started: number, asked: boolean?, inProcess: number, views: { number }): string
+function Run.modeLine(
+	label: string,
+	started: number,
+	asked: boolean?,
+	inProcess: number,
+	views: { number },
+	split: boolean,
+	clocks: boolean
+): string
 	local inside: string = `views {inProcess} in process`
+	local levers: string = `split {onOff(split)}, relay clocks {onOff(clocks)}`
 	if started == 0 then
 		local mode: string = "no relay workers started"
 		if asked then
 			mode = `{mode}, so this load, which asked for them, runs serial`
 		end
 
-		return `{label} mode: {mode}; {inside}`
+		return `{label} mode: {mode}; {inside}; {levers}`
 	end
 
 	local on: string = "off"
@@ -1579,7 +1690,49 @@ function Run.modeLine(label: string, started: number, asked: boolean?, inProcess
 
 	local homes: string = `{table.concat(views, VIEWS)} on the workers`
 
-	return `{label} mode: {started} relay workers started, {on} for this load; {inside}, {homes}`
+	return `{label} mode: {started} relay workers started, {on} for this load; {inside}, {homes}; {levers}`
+end
+
+--[[
+    The mode line of a run or a harness as the running server stands: the
+    relay workers it started, the views in process and on each worker, and
+    the split by stage and the relay's clocks as the server has them
+--]]
+
+function Run.mode(label: string, asked: boolean): string
+	local _, _, settings: Tread.ServerSettings = Game.get()
+	local relay: { read clocks: boolean? }? = settings.relay
+	local clocks: boolean = relay ~= nil and relay.clocks == true
+	local inProcess: number, views: { number } = Relay.homes()
+
+	return Run.modeLine(label, Run.workers(), asked, inProcess, views, Tick.splitOn(), clocks)
+end
+
+--[[
+    Why a load whose bots' views asked for the relay's workers, on a server
+    that started some, failed: the views in process past the real players',
+    each a bot's that missed them. Nil when none did, or when the load asked
+    for none or the server started none
+--]]
+
+function Run.missed(asked: boolean, started: number, inProcess: number, real: number): string?
+	if not asked or started == 0 or inProcess <= real then
+		return nil
+	end
+
+	return `{inProcess - real} of its bots' views stayed in process, though it asked for the {started} relay workers`
+end
+
+--[[
+    A group line's figure for one kind of fault's ends: how many its bots
+    saw, after how many each body moved on a command of its own, and the
+    most ticks from an end to that move, beside 1 s in ticks at the rate
+--]]
+
+function Run.recovery(kind: string, recovery: Bot.Recovery, rate: number): string
+	local slowest: string = `the slowest moving on its own command {recovery.worst} ticks after its end`
+
+	return `{recovery.ended} {kind} ends, {recovery.recovered} recovered, {slowest}, 1 s being {rate} ticks`
 end
 
 -- Adds each time a ring holds onto the total of the tick it ran on, newest first, from newest back to the oldest
@@ -1714,6 +1867,16 @@ function Run.takeBeats(readout: Readout, beats: Tick.Heartbeats, bots: Tick.Stag
 	end
 
 	readout.through = newest
+end
+
+-- Tread's time less the bots' stage in every Heartbeat a readout took, oldest first, in milliseconds
+function Run.pooled(readout: Readout): { number }
+	local times: { number } = table.create(#readout.times, 0)
+	for index: number, time: number in readout.times do
+		times[index] = (time - readout.bots[index]) * MILLISECONDS
+	end
+
+	return times
 end
 
 --[[
@@ -1929,19 +2092,142 @@ function Run.clocksLine(label: string, samples: Samples): string?
 	return `{head}, {across}: {table.concat(parts, SEPARATOR)}`
 end
 
+-- A key's bytes in since its last read, nil for one first seen, and its total kept for the next
+local function bytesSince(seen: { [any]: number }, key: any, bytesIn: (key: any) -> number): number?
+	local now: number = bytesIn(key)
+	local last: number? = seen[key]
+	seen[key] = now
+
+	if last == nil then
+		return nil
+	end
+
+	return now - last
+end
+
+--[[
+    A read of the bytes each real player and bot sent on Tread's scope, as
+    Volt counts them in, pushed onto samples a second over the read's own
+    seconds: each real player's change since its last read as
+    upstreamBytes, and the largest bot's as botUpstreamBytes. A key first
+    seen, or a read with no seconds, as no stats gives, only keeps totals
+--]]
+
+function Run.upstream(
+	seen: { [any]: number },
+	players: { any },
+	bots: { any },
+	bytesIn: (key: any) -> number,
+	stats: { [string]: any }?,
+	samples: Samples
+)
+	local seconds: any = stats and stats.seconds
+	local timed: boolean = type(seconds) == "number" and seconds > 0
+
+	for _, player: any in players do
+		local sent: number? = bytesSince(seen, player, bytesIn)
+		if sent and timed then
+			push(samples, "upstreamBytes", sent / seconds)
+		end
+	end
+
+	local largest: number? = nil
+	for _, bot: any in bots do
+		local sent: number? = bytesSince(seen, bot, bytesIn)
+		if sent and timed then
+			largest = math.max(largest or sent, sent)
+		end
+	end
+
+	if largest then
+		push(samples, "botUpstreamBytes", largest / seconds)
+	end
+end
+
+--[[
+    A read of the stats' reports added to the window's stuck reports, the
+    read counted from 1: its stuck reports, which Tread raises for every
+    body, real players' and NPCs' too, into the sum, and a read holding
+    any as the last, the first too while none came before, and one more
+--]]
+
+function Run.stuck(stuck: Stuck, reports: any)
+	stuck.reads += 1
+
+	local count: any = type(reports) == "table" and reports.stuck
+	if type(count) ~= "number" or count <= 0 then
+		return
+	end
+
+	stuck.total += count
+	stuck.seconds += 1
+	stuck.last = stuck.reads
+
+	if stuck.first == 0 then
+		stuck.first = stuck.reads
+	end
+end
+
+-- A list's sum, 0 for none
+local function sum(values: { number }?): number
+	local summed: number = 0
+	for _, value: number in values or {} do
+		summed += value
+	end
+
+	return summed
+end
+
+--[[
+    G4's line over the window: the totals, never percentiles, of the records
+    the relay cut, floors and fills together, so an upper bound on floor
+    violations exact at 0, the viewer turns it left, the relay ticks it
+    skipped, its far halvings and the rounds dropped, then the upstream at
+    p50, p95 and largest, and the stuck reports with the reads that held any
+--]]
+
+function Run.g4Line(label: string, taken: Taken): string
+	local samples: Samples = taken.samples
+	local cut: number = sum(samples.recordsCut)
+	local records: string = `{cut} records cut over the window, floors and fills together`
+	local bound: string = `{records}, so at most {cut} floor violations`
+	local left: string = `{sum(samples.relayLeft)} viewer turns the relay left`
+	local skipped: string = `{sum(samples.relaySkipped)} relay ticks skipped`
+	local caps: string =
+		`{left}, {skipped}, {sum(samples.farHalved)} far halvings, {taken.roundsDropped} rounds dropped`
+	local players: string = `real players {spread(samples.upstreamBytes or {}, FIGURE, UPSTREAM)}`
+	local bots: string = `the largest bot each read {spread(samples.botUpstreamBytes or {}, FIGURE, UPSTREAM)}`
+	local upstream: string = `upstream B a second p50/p95/largest, {players}, {bots}`
+
+	-- A group line counts only its bots' reports, so this sum can pass a load's group totals
+	local stuck: Stuck = taken.stuck
+	local held: string = ""
+	if stuck.seconds > 0 then
+		held = ` in {stuck.seconds} seconds, the first second {stuck.first} and the last {stuck.last}`
+	end
+
+	local whose: string = "stuck reports of every body, real players and NPCs too"
+	local reports: string = `{whose}, where a group line counts its bots' alone: {stuck.total} over the window{held}`
+	local parts: string = table.concat({ bound, caps, upstream, reports }, SEPARATOR)
+
+	return `{label} floors, upstream and stuck: {parts}`
+end
+
 --[[
     The lines a window prints as it closes, in order: the server's, Tread's
-    time a Heartbeat by its place in the tick, the tick stages', the counts',
-    a step half's real player's while it had one and, while any read carried
-    them, the relay clocks'
+    time a Heartbeat by its place in the tick and over every Heartbeat, the
+    tick stages', the counts', G4's, a step half's real player's while it
+    had one and, while any read carried them, the relay clocks'
 --]]
 
 function Run.lines(label: string, taken: Taken): { string }
 	local lines: { string } = {
 		serverLine(label, taken.sampled, taken.elapsed),
 		heartbeatLine(label, taken.readout),
+		pooledLine(label, taken.readout),
 		tickLine(label, taken.totals, taken.samples, taken.finishes, taken.roundsDropped),
 		countsLine(label, taken.rates),
+		Run.g4Line(label, taken),
 	}
 
 	local walked: Walked? = taken.walked
@@ -1967,16 +2253,9 @@ end
 
 -- Puts a list's sum under a name, unless there is no list
 local function total(figures: Figures, name: string, values: { number }?)
-	if not values then
-		return
+	if values then
+		figures[name] = sum(values)
 	end
-
-	local sum: number = 0
-	for _, value: number in values do
-		sum += value
-	end
-
-	figures[name] = sum
 end
 
 --[[

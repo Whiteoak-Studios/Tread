@@ -77,6 +77,14 @@ export type Hold = {
 	moved: number,
 }
 
+-- One kind of fault's ends: how many, after how many the body moved on a command of the bot's own, never a stand-in,
+-- and the most ticks from an end to that move
+export type Recovery = {
+	ended: number,
+	recovered: number,
+	worst: number,
+}
+
 -- What a bot saw and did, which the harness reads for its run's lines
 export type Measure = {
 	heard: number, -- OwnerStates heard, acknowledgments among them
@@ -88,6 +96,9 @@ export type Measure = {
 	position: vector?, -- Where the newest put it
 	fastest: number, -- The fastest the body crossed the ground, studs a second, by its OwnerStates
 	holds: { Hold },
+	uncrouched: number, -- Ticks the server's body was not crouched on a command of the bot's that held crouch
+	freeze: Recovery, -- Its freezes' ends
+	stall: Recovery, -- The server's stalls' ends
 }
 
 -- A Move held back, and the tick it goes on, or nil for one a hold keeps until the hold ends
@@ -124,6 +135,10 @@ type Fields = {
 	_stops: { () -> () }, -- Each listener's disconnect
 	_live: boolean,
 	_measure: Measure,
+	_stoodIn: boolean, -- Whether the server stepped its body on a stand-in since its last tick, by its standIn report
+	_recovering: Recovery?, -- The fault whose end it waits to see its body move after, nil for none
+	_since: number, -- The tick that fault ended on
+	_at: vector, -- Where its body stood at its last tick since
 }
 
 -- What the scope's other events are heard with, so none of them ever queues for a listener
@@ -214,7 +229,14 @@ function Bot.new(
 			position = nil :: vector?,
 			fastest = 0,
 			holds = {} :: { Hold },
+			uncrouched = 0,
+			freeze = { ended = 0, recovered = 0, worst = 0 },
+			stall = { ended = 0, recovered = 0, worst = 0 },
 		},
+		_stoodIn = false,
+		_recovering = nil :: Recovery?,
+		_since = 0,
+		_at = vector.zero,
 	}, Bot)
 
 	for name: string, handle: any in network.events do
@@ -285,9 +307,10 @@ end
 
 --[[
     One simulation tick, from the stage after the server's relay: the
-    Moves due go out, the cheat's window opens or closes, the program makes
-    the command for the tick its clock is on, and on a relay tick the Move
-    is sent, lost or held as the faults have it
+    Moves due go out, its body is read as the server stepped it, the
+    cheat's window opens or closes, the program makes the command for the
+    tick its clock is on, and on a relay tick the Move is sent, lost or
+    held as the faults have it
 --]]
 
 function Bot.tick(self: Self, tick: number)
@@ -296,6 +319,14 @@ function Bot.tick(self: Self, tick: number)
 	end
 
 	self:_release(tick)
+
+	local stoodIn: boolean = self._stoodIn
+	self._stoodIn = false
+
+	local body: State.State? = self._body
+	if body then
+		self:_read(body, tick, stoodIn)
+	end
 
 	local cheat: Cheat? = self._faults.cheat
 	if cheat then
@@ -358,6 +389,20 @@ end
 -- What the bot saw and did so far, its own table, which it goes on writing
 function Bot.measure(self: Self): Measure
 	return self._measure
+end
+
+-- Hears that the server stepped its body on a stand-in this tick, as the server's standIn report for it says
+function Bot.stoodIn(self: Self)
+	self._stoodIn = true
+end
+
+-- Hears that the server stood still for a stall on a tick, from which it waits to see its body move on its own command
+function Bot.stalled(self: Self, tick: number)
+	if not self._live then
+		error("bot:stalled ran on a bot already destroyed", 2)
+	end
+
+	self:_begin(self._measure.stall, tick)
 end
 
 --[[
@@ -499,6 +544,10 @@ function Bot._window(self: Self, cheat: Cheat, tick: number)
 
 	self._open = false
 
+	if cheat.kind == "freeze" then
+		self:_begin(self._measure.freeze, tick)
+	end
+
 	if cheat.kind ~= "lagSwitch" and cheat.kind ~= "relabel" then
 		return
 	end
@@ -544,6 +593,55 @@ function Bot._window(self: Self, cheat: Cheat, tick: number)
 	self:_encode(self._move, relabeled, #recent)
 	self:_fire(self._move)
 	self._network.flush()
+end
+
+--[[
+    Reads its body as the server stepped it this tick: a tick it was not
+    crouched on a command of the bot's own that held crouch, and the end of
+    a wait for it to move across the ground on a command of the bot's own
+    after a fault. The body's state numbers a stand-in as the command made
+    for its tick, so only the stand-in's report keeps its move from ending it
+--]]
+
+function Bot._read(self: Self, body: State.State, tick: number, stoodIn: boolean)
+	local recent: { State.Command } = self._recent
+	local newest: State.Command? = recent[1]
+
+	if newest and body.posture ~= "Crouch" then
+		local ran: State.Command? = recent[Sequence.difference(newest.number, body.command) + 1]
+		if ran and ran.number == body.command and ran.crouch then
+			self._measure.uncrouched += 1
+		end
+	end
+
+	local recovery: Recovery? = self._recovering
+	if not recovery then
+		return
+	end
+
+	local position: vector = body.position
+	if not stoodIn and across(self._at, position) > 0 then
+		recovery.recovered += 1
+		recovery.worst = math.max(recovery.worst, tick - self._since)
+		self._recovering = nil
+
+		return
+	end
+
+	self._at = position
+end
+
+-- Waits from a fault's end on a tick for its body to move on its own command, the wait before it left unrecovered
+function Bot._begin(self: Self, recovery: Recovery, tick: number)
+	local body: State.State? = self._body
+	if not body then
+		return
+	end
+
+	recovery.ended += 1
+	self._recovering = recovery
+	self._since = tick
+	self._at = body.position
 end
 
 --[[

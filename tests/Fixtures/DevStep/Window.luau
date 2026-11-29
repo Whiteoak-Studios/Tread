@@ -1,7 +1,7 @@
 --[[
     A bot run's window as its cases take it: four frames, eight Heartbeats
     over two ticks with each place in the tick filled, two reads of stats,
-    counts, caps and two relay clocks, and a run with the bot harness's Run
+    counts, caps, upstream, stuck and relay clocks, and the bot harness's Run
 --]]
 
 --!strict
@@ -55,9 +55,12 @@ function Window.taken(): any
 			crowdRest = { 27, 45 },
 			antiEspCut = { 1, 2 },
 			npcsWaited = { 10, 0 },
+			recordsCut = { 0, 40 }, -- The rates' 0 and 2 over the reads' 18 and 20 relay runs
 			relayLeft = { 0, 6 },
 			relayOver = { 0, 4 },
 			farHalved = { 2, 0 },
+			upstreamBytes = { 150, 250 }, -- B a second, the one real player's each read
+			botUpstreamBytes = { 400, 600 }, -- And the largest bot's
 			relaySend = { 0.0365, 0.02 }, -- Seconds, each read's smoothed level
 			decodeMs = { 0.25, 0.75 },
 			simulateMs = { 1, 2 },
@@ -80,6 +83,9 @@ function Window.taken(): any
 		},
 
 		skipped = 120,
+
+		-- Two reads of 40 and 20 stuck reports
+		stuck = { total = 60, reads = 2, first = 1, last = 2, seconds = 2 },
 	}
 end
 

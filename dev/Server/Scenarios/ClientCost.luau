@@ -65,7 +65,7 @@ return function (): (boolean, string | nil)
 	local window: ClientLines.Window = ClientLines.new(ATTRIBUTE, WAIT)
 	local stop: () -> () = ClientLines.listen(window, RATE)
 	local probe: Run.Probe = ClientLines.probe(window, setDown)
-	local ran: boolean, passed: any, line: any = pcall(Run.run, LOAD, FULL, probe, nil)
+	local ran: boolean, passed: any, line: any = pcall(Run.run, LOAD, FULL, probe, nil, nil)
 
 	-- Everything it set goes, whatever the run did
 	stop()

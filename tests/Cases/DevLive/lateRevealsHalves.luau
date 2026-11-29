@@ -48,17 +48,19 @@ local CALIBRATION: string = "native loop µs a pass of 1024 B p50/p95 10.879/12.
 local SIZES = {
 	calibration = 178,
 	start = 149,
-	mode = 109,
+	mode = 138, -- The Studio line's 109 and "; split off, relay clocks off", the longest its split and clocks print
 	server = { 283, 282, 284 },
 	heartbeat = { 444, 444, 443 },
+	pooled = 175, -- At its most: three-digit ms, 36,000 Heartbeats, 12,000 deferred and 6,000 fallbacks
 	tick = 303,
 	counts = 240,
+	floors = 558, -- G4's line at its most, worked from its format: 7-digit cuts, all 150 viewers left 2,400 times
 	clocks = { 995, 996, 996 },
 	city = 235,
 	map = 236,
 	byPoint = { 747, 754, 750 },
-	probe = { 872, 872, 870 },
-	summary = 3008,
+	probe = { 901, 901, 899 }, -- The Studio lines and "; sent set 5400 of 5400 apart", 9 viewers' 600 checks each
+	summary = 3095, -- The live 3,008 and the 87 B of upstreamBytes and botUpstreamBytes at four-digit rates
 	byDistance = 1000, -- The line by distance, at the most the probe may print it
 	timing = 1400, -- The reveal timing line at its most with the always-sent samples
 	bare = 1100, -- And without them, as the widened half prints it
@@ -404,7 +406,7 @@ end
     name adds to G8, with the line by distance and the reveal timing at
     their most, the widened half's without the always-sent samples. A plain
     run prints no real player's line, and its per-second and per-episode
-    lines are left out of every report
+    lines and its G4 line are left out of every report
 --]]
 
 local function runLines(name: string, seeds: { number }): { Line }
@@ -428,8 +430,10 @@ local function runLines(name: string, seeds: { number }): { Line }
 				false,
 				true
 			),
+			line(fill(`{label} Tread ms a Heartbeat over every Heartbeat, `, SIZES.pooled + grow), false, false, true),
 			line(fill(`{label} Tread tick stages a tick, `, SIZES.tick + grow), true, true, true),
 			line(fill(`{label} counts, `, SIZES.counts + grow), true, false, true),
+			line(fill(`{label} floors, upstream and stuck: `, SIZES.floors + grow), false, false, false),
 			line(`{label} real player: {walked}`, true, true, false),
 			line(fill(`{label} relay clocks, `, SIZES.clocks[seed] + grow), false, false, true),
 			line(fill(`{label} group city: `, SIZES.city + grow), false, false, true),
@@ -655,8 +659,9 @@ return function (): (boolean, string | nil)
 
 	local whole: string = LiveRuns.text(report)
 	local due: string = table.concat(kept, "\n")
+	local bytes: number = #due + 1 -- What the head would hold: each kept line with its newline, the last's included
 	if report.full then
-		return false, `{NAME}'s report passed its {config.reportBytes} B and was cut`
+		return false, `{NAME}'s report came to {bytes} B, past its {config.reportBytes} B, and was cut`
 	elseif whole ~= due then
 		return false, `{NAME}'s report, {report.bytes} B: {firstDifference(whole, due)}`
 	end
@@ -676,6 +681,18 @@ return function (): (boolean, string | nil)
 	local plainDue: string = table.concat(plainKept, "\n")
 	if plainReport.full or plainText ~= plainDue then
 		return false, `{BEFORE}'s report, {plainReport.bytes} B: {firstDifference(plainText, plainDue)}`
+	end
+
+	-- 7) And a plain G8 run's G4 line left out too, which would put that report past what the server keeps
+	local floors: any = LiveRuns.report(BEFORE, config.reportBytes, config.dropped)
+	for _, each: Line in runLines(LOAD, full.seeds) do
+		if string.find(each.text, " floors, upstream and stuck: ", 1, true) then
+			LiveRuns.collect(floors, each.text)
+		end
+	end
+
+	if LiveRuns.text(floors) ~= "" then
+		return false, `{BEFORE}'s report kept its G4 lines:\n{LiveRuns.text(floors)}`
 	end
 
 	return true, nil

@@ -40,6 +40,8 @@ local MILLISECONDS: number = 1000
 local MEDIAN: number = 0.5
 local PERCENT: number = 100
 local FOLDER: string = "HitAgreement" -- The folder the run lays its floor in
+local LOAD: string = "HitAgreement" -- What its mode line calls the run
+local WORKERS: boolean = false -- Whether its targets' views go on the relay's workers, as the shooter's never does
 local GROUP: string = "hits" -- What the fleet's entries call the run's targets
 local SEPARATOR: string = "; " -- Between the parts of one line
 
@@ -419,6 +421,10 @@ function Hits.run(cases: { Case }): (boolean, string)
 	if not testContent then
 		return false, "Workspace.TestContent is missing, so the dev game's casts take no floor laid"
 	end
+
+	-- Required past the refusals, whose cases stand in for the dev game and its fleet, which Run's own requires load
+	local Run: any = require(ServerScriptService.Server.Bots.Run)
+	print(Run.mode(LOAD, WORKERS))
 
 	local folder: Folder = Instance.new("Folder")
 	folder.Name = FOLDER

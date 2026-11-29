@@ -171,6 +171,8 @@ return function (): (boolean, string | nil)
 				return false, `{named} kept a half's summary or relay clocks`
 			elseif string.find(text, "seed 1 mode: ", 1, true) then
 				return false, `{named} kept a half's mode`
+			elseif string.find(text, " floors, upstream and stuck: ", 1, true) then
+				return false, `{named} kept a half's G4 line`
 			elseif string.sub(text, -#verdict) ~= verdict then
 				return false, `{named} does not end with the Runner's verdict`
 			end

@@ -161,9 +161,10 @@ return {
 	live = {
 		key = Enum.KeyCode.L, -- Bound to nothing else in the dev place
 		wait = 10, -- Seconds the panel waits at boot for the player's PlayerGui
-		size = Vector2.new(760, 400), -- Pixels across and down the panel
+		size = Vector2.new(940, 454), -- Pixels across and down the panel
 		list = 170, -- Pixels across the column of run buttons
-		row = 24, -- Pixels down the status line and each button
+		row = 24, -- Pixels down the status line, each of the queue's rows and each button
+		queueRows = 2, -- Rows down the queue's line: one over the status line, one for a line wrapped past the width
 		gap = 6, -- Pixels between the panel's parts
 		bar = 8, -- Pixels across each scroll bar
 		textSize = 14, -- The report's, at which its height is measured

@@ -19,6 +19,7 @@ local LOADS: { string } = require(ServerScriptService.Server.Config.Parallel).bo
 local TIMING: Config.Timing = require(ServerScriptService.Server.Config.Parallel).bounds.timing
 local CAP: number = require(ServerScriptService.Server.Config.Parallel).bounds.cap
 local PARALLEL_BOXES: number = require(ServerScriptService.Server.Config.Parallel).bounds.parallelBoxes
+local SERIAL: boolean = true -- Each load's bots' views stay in process, off the relay's workers
 local SEPARATOR: string = "; " -- Between the failed loads' lines and the problems
 
 return function (): (boolean, string | nil)
@@ -28,7 +29,7 @@ return function (): (boolean, string | nil)
 	-- A load whose run failed still hands on what it recorded, so the rest of the probe runs
 	for _, name: string in LOADS do
 		local sampler: Settles.Sampler = Settles.new(name, CAP, Shared.step)
-		local passed: boolean, line: string = Run.run(name, TIMING, Settles.probe(sampler))
+		local passed: boolean, line: string = Run.run(name, TIMING, Settles.probe(sampler), nil, SERIAL)
 		print(line)
 
 		if not passed then

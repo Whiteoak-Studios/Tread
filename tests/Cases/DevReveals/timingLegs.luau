@@ -150,7 +150,7 @@ return function (): (boolean, string | nil)
 	end
 
 	-- 2) Seen at 65,600 and drawn at render 63.4, its whole tick 64 by the low 16 bits: 30 ms early, and its draw
-	-- after the ring's newest tick counted past the ring
+	-- after the ring's newest tick waiting for a later tick, which the line counts past the ring while it waits
 	drive(Reveals, timing, viewing, WRAPPED_SLOT, WRAPPED)
 	local wrapped: any = timing.reveals[2]
 	local _, newest: number = clocks(65601)
@@ -158,13 +158,17 @@ return function (): (boolean, string | nil)
 	Reveals.heard(timing, viewing, report, newest + AWAY + SEND, nil)
 
 	local wrappedLegs: any = Reveals.legs(wrapped, INTERVAL)
+	local line: string = Reveals.timingLine(timing)
 	failure = off("Across the wrap, on-screen late", wrappedLegs.late, LATE)
 	if failure then
 		return false, failure
 	elseif wrapped.seen ~= 65600 then
 		return false, `The reveal across the wrap was seen at {wrapped.seen}, not 65600`
-	elseif timing.past ~= 1 or wrappedLegs.atDraw ~= nil then
-		return false, `A draw past the ring counted {timing.past} past it and gave {wrappedLegs.atDraw} studs`
+	elseif timing.past ~= 0 or #timing.waiting ~= 1 or wrappedLegs.atDraw ~= nil then
+		local counts: string = `{timing.past} past the ring and {#timing.waiting} waiting`
+		return false, `A draw after the ring's newest tick counted {counts}, giving {wrappedLegs.atDraw} studs`
+	elseif not string.find(line, ", 1 past the ring;", 1, true) then
+		return false, `With one draw waiting the line read "{line}", which does not count it past the ring`
 	end
 
 	return true, nil

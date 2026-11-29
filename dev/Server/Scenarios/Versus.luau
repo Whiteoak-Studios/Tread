@@ -17,6 +17,7 @@ local TIMING: Config.Timing = require(ServerScriptService.Server.Bots.Config).ve
 local ATTRIBUTE: string = require(ServerScriptService.Server.Config.Versus).attribute
 local RATE: { perSecond: number, burst: number } = require(ServerScriptService.Server.Config.Versus).rate
 local WAIT: number = require(ServerScriptService.Server.Config.Versus).wait
+local SERIAL: boolean = true -- Each load's views stay in process, as the Humanoid arm it is matched with has no relay
 local SEPARATOR: string = "; " -- Between the parts of one line
 
 -- Runs each load in turn with the probe beside its window, giving whether every one drove and cleaned up, a line each
@@ -25,7 +26,7 @@ local function runAll(probe: Run.Probe): (boolean, string)
 	local lines: { string } = {}
 
 	for _, name: string in SCENARIOS do
-		local ok: boolean, line: string = Run.run(name, TIMING, probe, nil)
+		local ok: boolean, line: string = Run.run(name, TIMING, probe, nil, SERIAL)
 		passed = passed and ok
 		table.insert(lines, line)
 	end

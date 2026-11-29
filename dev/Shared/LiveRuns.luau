@@ -1,7 +1,7 @@
 --[[
-    The dev place's live runs: the scenarios its panel starts and the queue
-    Run all takes, why the server refuses one, a run's report and its pieces
-    over the dev scope, and what the panel shows of each
+    The dev place's live runs: the scenarios its panel starts and the two
+    queues its Run all and Run All + Gates take, why the server refuses one,
+    a run's report and its pieces over the dev scope, and what the panel shows
 --]]
 
 --!strict
@@ -19,7 +19,7 @@ export type Run = {
 	minutes: number,
 }
 
--- What the dev scope's runReport says of a run, the Run all queue's state, its kept reports' list, or one of them
+-- What the dev scope's runReport says of a run, a queue's state, its kept reports' list, or one of them
 export type State = "Refused" | "Running" | "Piece" | "Passed" | "Failed" | "Queue" | "Kept" | "Report"
 
 -- What the panel shows: its status line, the queue's own while one has run, and the report so far
@@ -89,6 +89,9 @@ local LiveRuns = {
 		{ name = "BenchStepNpcs", minutes = 2.5 }, -- S4Npcs with the NPCs' budget off then on, 10 s and 50 s
 		{ name = "BenchStepLevers", minutes = 5 }, -- Session 2's levers each alone, S4 and Spread300, 10 s and 50 s
 		{ name = "ClientParallel", minutes = 3 }, -- P6 then P8 on every real client, each beside G5, 10 s and 60 s
+
+		-- 10,000 walks of 20 steps of the real step over the island copy, a calibration before and after
+		{ name = "G1Walks", minutes = 2 },
 	} :: { Run },
 
 	-- What Run all runs one after another on one server, each a listed run needing neither a player's hands nor a server
@@ -117,7 +120,46 @@ local LiveRuns = {
 		"ParallelProbe",
 	},
 
-	ALL = "Run all", -- The ask that starts the queue, which no run is named
+	-- What Run All + Gates runs one after another on one server, the live runs the gates are read from: G1's walks
+	-- first, so the step is timed before any bot load has run on the server, then the smokes, the late reveals' halves,
+	-- G3's two loads once before Run all's queue, that queue but its probe, ClientCost once more as G5's own, and the
+	-- probe's Actors last so they run nothing before it. Corrections needs a player's play, HitAgreement a delay tool
+	-- set on the player's device for each of its pings and GoA0 sends every player to another server, so none is here,
+	-- and the spikes are other places
+	gates = {
+		"G1Walks",
+		"BotsSmoke",
+		"GatesSmoke",
+		"HarnessesSmoke",
+		"LateRevealsHalves",
+		"BenchS3Npcs",
+		"BenchS4Npcs",
+		"BenchS0",
+		"BenchS1",
+		"BenchS2",
+		"BenchS3",
+		"BenchS4",
+		"BenchS5",
+		"BenchS6",
+		"BenchS7",
+		"BenchS3Npcs",
+		"BenchS4Npcs",
+		"BenchS9",
+		"BenchS10",
+		"BenchRelevancy",
+		"BenchG10",
+		"BenchG10Rung2",
+		"LateReveals",
+		"Openings",
+		"ClientCost",
+		"RelayWorkers",
+		"BenchWorkers",
+		"ClientCost",
+		"ParallelProbe",
+	},
+
+	ALL = "Run all", -- The ask that starts Run all's queue and the queue's title, which no run is named
+	GATES = "Run All + Gates", -- The ask that starts the gates' queue and the queue's title, which no run is named
 }
 
 -- The listed run of that name, nil for one not listed
@@ -131,16 +173,27 @@ local function find(name: string): Run?
 	return nil
 end
 
+-- The names a queue's ask runs in their order, Run all's or Run All + Gates', nil for an ask that starts no queue
+function LiveRuns.queued(ask: string): { string }?
+	if ask == LiveRuns.ALL then
+		return LiveRuns.queue
+	elseif ask == LiveRuns.GATES then
+		return LiveRuns.gates
+	end
+
+	return nil
+end
+
 --[[
     Why the server refuses a player's ask to start a run, nil when it
-    doesn't: any ask while another run is going first, the queue's among
-    them, then a name the list doesn't have, Run all aside
+    doesn't: any ask while another run is going first, a queue's among
+    them, then a name the list doesn't have, the queues' asks aside
 --]]
 
 function LiveRuns.refusal(running: string?, name: string): string?
 	if running then
 		return `{running} is still running`
-	elseif name ~= LiveRuns.ALL and not find(name) then
+	elseif not LiveRuns.queued(name) and not find(name) then
 		return `no live run is named {name}`
 	end
 
@@ -163,14 +216,22 @@ function LiveRuns.keptIndex(name: string): number?
 end
 
 --[[
-    The queue's status line: the run going, about how long it runs and how
-    many follow it, or once the queue is done, how many it kept and failed
+    A queue's status line under its title: the run going, about how long
+    it runs, how many of the queue's names follow it and about how many
+    whole minutes they take, or once it is done, how many it kept and failed
 --]]
 
-function LiveRuns.queueStatus(going: string?, left: number, kept: number, failed: number): string
+function LiveRuns.queueStatus(
+	title: string,
+	names: { string },
+	going: string?,
+	left: number,
+	kept: number,
+	failed: number
+): string
 	local tally: string = `{kept} kept, {failed} failed`
 	if not going then
-		return `Run all done: {tally}`
+		return `{title} done: {tally}`
 	end
 
 	local run: Run? = find(going)
@@ -179,7 +240,16 @@ function LiveRuns.queueStatus(going: string?, left: number, kept: number, failed
 		length = `, about {run.minutes} min`
 	end
 
-	return `Run all: {going} running{length}, {left} left after it, {tally}`
+	-- The runs left are the queue's last ones, since a name it holds twice is run twice
+	local minutes: number = 0
+	for index: number = #names - left + 1, #names do
+		local after: Run? = find(names[index])
+		if after then
+			minutes += after.minutes
+		end
+	end
+
+	return `{title}: {going} running{length}, {left} left after it, about {math.round(minutes)} min, {tally}`
 end
 
 --[[

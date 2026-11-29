@@ -20,10 +20,13 @@ local Math = require(Packages.Tread.Step.Math)
 local Sequence = require(Packages.Tread.Codec.Sequence)
 local Programs = require(ServerScriptService.Server.Bots.Programs)
 
--- Requiring it finds the module the running server started, whose verdicts each episode names
+-- Requiring each finds the module the running server started: anti-ESP's verdicts each episode names, and the
+-- relay's sent sets the probe checks its own against
 local AntiEsp = require(Packages.Tread.Server.AntiEsp)
+local Relay = require(Packages.Tread.Server.Relay)
 
 local VIEWERS: number = require(ServerScriptService.Server.Config.Reveals).viewers
+local CHECK: number = require(ServerScriptService.Server.Config.Reveals).check
 local GROUP: string = require(ServerScriptService.Server.Config.Reveals).group
 local BODY: { string } = require(ServerScriptService.Server.Config.Reveals).body
 local INSET: number = require(ServerScriptService.Server.Config.Reveals).inset
@@ -60,6 +63,8 @@ local LEVEL: number = 1e-6 -- Below this a marker's axis flattened onto the grou
 local SEED: number = 1 -- An idle bot draws nothing, so its seed never matters
 local FOLDER: string = "Openings" -- The folder the check lays its platforms in
 local OPENINGS_GROUP: string = "openings" -- What the fleet's entries call the check's bots
+local LABEL: string = "Openings" -- What the check's lines are headed with
+local ON_WORKERS: boolean = true -- The check's bots' views go on the relay's workers, where the server started some
 local SEPARATOR: string = "; " -- Between the parts of one line
 local CENTER: number = 1 -- The hull's center, the first of its points
 local BODY_SET: string = "body" -- The points anti-ESP aims at, which G8's line counts
@@ -193,7 +198,7 @@ export type Stamp = {
 	tick: number, -- The relay tick it holds, NO_TICK before its first
 	at: number, -- os.clock at the PreSimulation of the frame that ran it
 	shared: number, -- GetServerTimeNow then
-	sentAt: number, -- os.clock at its first sink, just after the flush that sent its blocks
+	sentAt: number, -- os.clock at its first sink, after the flush that sent its blocks or, with a round out, the finish's
 	sentShared: number, -- GetServerTimeNow then
 	x: { [number]: number },
 	z: { [number]: number },
@@ -231,7 +236,9 @@ export type Reveal = {
 	render: number,
 	x: number,
 	z: number,
-	drawX: number?, -- The server's root across the ground lerped to the draw, nil past the ring or with no Drawn report
+	-- The server's root across the ground lerped to the draw, nil past the ring, while the report waits for a tick after
+	-- its draw, or with no Drawn report
+	drawX: number?,
 	drawZ: number?,
 }
 
@@ -289,6 +296,15 @@ export type Sample = {
 	atDraw: number, -- And at its draw
 }
 
+-- A report heard while its draw, or a Steady sample's render time, was at or past the ring's newest tick, kept until
+-- a later tick's stamp, its roots in, holds it
+export type Waiting = {
+	reveal: Reveal?, -- A Drawn report's reveal, which holds its draw, nil for a Steady sample
+	viewing: Viewing, -- The real player's, whose pair puts a sample near or far
+	report: Report,
+	id: number, -- The target's
+}
+
 -- A window's reveal timing across its real players, with one ring of ticks for all of them
 export type Timing = {
 	window: number, -- The window number its reports carry, 0 while none is open
@@ -308,7 +324,8 @@ export type Timing = {
 	hi: number,
 	downs: number,
 
-	past: number, -- Draws and samples the ring held no ticks around
+	past: number, -- Draws and samples the ring held no ticks around, met against it
+	waiting: { Waiting }, -- Reports heard before the ring held a tick after them, in the order heard
 }
 
 -- A timed reveal's legs in ms, and in studs its rig against the server's root when seen and at the draw
@@ -320,7 +337,7 @@ export type Legs = {
 	total: number, -- Seen to draw, end to end
 	late: number, -- The first drawn pose's render time against the tick the target was seen
 	fromSeen: number,
-	atDraw: number?, -- nil past the ring
+	atDraw: number?, -- nil past the ring or while its report waits
 }
 
 -- One observed viewer of the G8 load
@@ -329,6 +346,8 @@ export type Watch = {
 	name: string,
 	real: boolean,
 	character: () -> Tread.Character?, -- Read each tick, since a real player's may change
+	keyframe: () -> { [string]: any }, -- The viewer's keyframe, decoded, which its hold is seeded from
+	seeded: boolean, -- Whether its sink's first call has seeded its hold
 	held: Held,
 	bodies: { [number]: Pair }, -- The body set's, by the target's id
 	hulls: { [number]: Pair }, -- The hull set's
@@ -345,7 +364,10 @@ export type Looking = {
 	body: Sighting, -- Each set's sighting, refilled for every pair
 	hull: Sighting,
 	reason: (key: Key, slot: number) -> string, -- Anti-ESP's reason for a pair
+	isSent: (key: Key, slot: number) -> boolean, -- Whether the relay holds a viewer sent a slot's current life
 	timing: Timing,
+	checked: number, -- Viewers' sent sets checked against the relay's, one a watch on every CHECK-th relay tick
+	apart: number, -- Those that stood apart from it on any target
 }
 
 -- One opening's pair in the doorway and window check
@@ -406,6 +428,59 @@ function Reveals.apply(held: Held, frame: { [string]: any })
 			held[reveal.slot] = reveal.generation
 		end
 	end
+end
+
+--[[
+    A watch of one viewer before its first relay tick: its hold empty until
+    its sink's first call seeds it from the keyframe given, and a real
+    player's reveal timing over that hold
+--]]
+
+function Reveals.watcher(
+	key: Key,
+	name: string,
+	real: boolean,
+	character: () -> Tread.Character?,
+	keyframe: () -> { [string]: any }
+): Watch
+	local held: Held = {}
+	local viewing: Viewing? = nil
+	if real then
+		viewing = Reveals.viewing(held)
+	end
+
+	return {
+		key = key,
+		name = name,
+		real = real,
+		character = character,
+		keyframe = keyframe,
+		seeded = false,
+		held = held,
+		bodies = {},
+		hulls = {},
+		viewing = viewing,
+		stop = function () end,
+	}
+end
+
+--[[
+    One relay tick's tap frame, decoded, into what a watch's viewer holds:
+    its first call seeds the hold from the keyframe taken then, once the
+    tick's relay has landed, since a view on a relay worker reads as of the
+    run before while a round is out, and a sink connected then is handed
+    none of that round's blocks a change record rode in, or none at all
+    when no sink observed anything at its dispatch. Every call applies the
+    frame
+--]]
+
+function Reveals.take(watch: Watch, frame: { [string]: any })
+	if not watch.seeded then
+		watch.seeded = true
+		Reveals.seed(watch.held, watch.keyframe())
+	end
+
+	Reveals.apply(watch.held, frame)
 end
 
 --[[
@@ -1043,6 +1118,7 @@ function Reveals.timing(near: number, interval: number, baseline: boolean): Timi
 		hi = math.huge,
 		downs = 0,
 		past = 0,
+		waiting = {},
 	}
 end
 
@@ -1051,10 +1127,96 @@ function Reveals.viewing(held: Held): Viewing
 	return { held = held, pairs = {}, pending = {} }
 end
 
+-- Whether a server time is at or past the ring's newest tick, so no tick it holds yet has one after it
+local function pastNewest(timing: Timing, shared: number): boolean
+	local newest: Stamp? = stampOf(timing.ring, timing.newest)
+	if timing.newest == NO_TICK or newest == nil then
+		return true
+	end
+
+	return shared >= newest.shared
+end
+
+--[[
+    Meets a Drawn report's reveal with the ring at its draw, unless the draw
+    is at or past the newest tick, and gives whether it did: the server's
+    root lerped there, or past the ring when no ticks it holds bracket it
+--]]
+
+local function meetDraw(timing: Timing, reveal: Reveal): boolean
+	if pastNewest(timing, reveal.drawn) then
+		return false
+	end
+
+	local held: boolean, x: number, z: number = Reveals.atShared(timing.ring, reveal.id, reveal.drawn)
+	if held then
+		reveal.drawX = x
+		reveal.drawZ = z
+	else
+		timing.past += 1
+	end
+
+	return true
+end
+
+--[[
+    Meets a Steady sample with the ring at its render time and its draw,
+    unless either is at or past the newest tick, and gives whether it did:
+    kept, near or far by its pair's newest tick, or past the ring when no
+    ticks it holds bracket both
+--]]
+
+local function meetSample(timing: Timing, viewing: Viewing, report: Report, id: number): boolean
+	if pastNewest(timing, report.drawn) or Sequence.difference(math.floor(report.render), timing.newest) >= 0 then
+		return false
+	end
+
+	local rendered: boolean, shared: number, renderX: number, renderZ: number =
+		Reveals.atRender(timing, id, report.render)
+	local held: boolean, drawX: number, drawZ: number = Reveals.atShared(timing.ring, id, report.drawn)
+	if not rendered or not held then
+		timing.past += 1
+		return true
+	end
+
+	local timed: Timed? = viewing.pairs[id]
+	table.insert(timing.samples, {
+		near = timed ~= nil and timed.distance <= timing.near,
+		lag = (report.drawn - shared) * MILLISECONDS,
+		fromRender = across(report.x, report.z, renderX, renderZ),
+		atDraw = across(report.x, report.z, drawX, drawZ),
+	})
+
+	return true
+end
+
+-- Meets each waiting report the ring now holds a tick after, and keeps the rest waiting in the order heard
+local function settle(timing: Timing)
+	local waiting: { Waiting } = timing.waiting
+	local index: number = 1
+	while index <= #waiting do
+		local entry: Waiting = waiting[index]
+		local reveal: Reveal? = entry.reveal
+		local met: boolean = false
+		if reveal then
+			met = meetDraw(timing, reveal)
+		else
+			met = meetSample(timing, entry.viewing, entry.report, entry.id)
+		end
+
+		if met then
+			table.remove(waiting, index)
+		else
+			index += 1
+		end
+	end
+end
+
 --[[
     Stamps a relay tick into the ring over its oldest entry, with the clocks
     at the PreSimulation of the frame that ran it and at its first sink, its
-    roots cleared for the tick's looks to fill, and gives the entry
+    roots cleared for the tick's looks to fill, and gives the entry. Each
+    waiting report is met first, while the newest tick's roots are all in
 --]]
 
 function Reveals.stamp(
@@ -1065,6 +1227,8 @@ function Reveals.stamp(
 	sentAt: number,
 	sentShared: number
 ): Stamp
+	settle(timing)
+
 	local stamp: Stamp = timing.ring[tick % #timing.ring + 1]
 	stamp.tick = tick
 	stamp.at = at
@@ -1295,7 +1459,12 @@ function Reveals.atRender(timing: Timing, id: number, render: number): (boolean,
 	return held, Math.lerp(from.shared, to.shared, share), x, z
 end
 
--- A Steady report sampled against the ring, unless the baseline is left out, its slot isn't held or it is a teammate
+--[[
+    A Steady report sampled against the ring, or waiting for a tick after
+    it, unless the baseline is left out, its slot isn't held or it is a
+    teammate
+--]]
+
 local function sample(timing: Timing, viewing: Viewing, report: Report, reason: string?)
 	local generation: number? = viewing.held[report.slot]
 	if not timing.baseline or generation == nil or reason == "Teammate" then
@@ -1303,21 +1472,9 @@ local function sample(timing: Timing, viewing: Viewing, report: Report, reason: 
 	end
 
 	local id: number = report.slot + generation * SLOT_IDS
-	local rendered: boolean, shared: number, renderX: number, renderZ: number =
-		Reveals.atRender(timing, id, report.render)
-	local held: boolean, drawX: number, drawZ: number = Reveals.atShared(timing.ring, id, report.drawn)
-	if not rendered or not held then
-		timing.past += 1
-		return
+	if not meetSample(timing, viewing, report, id) then
+		table.insert(timing.waiting, { reveal = nil, viewing = viewing, report = report, id = id })
 	end
-
-	local timed: Timed? = viewing.pairs[id]
-	table.insert(timing.samples, {
-		near = timed ~= nil and timed.distance <= timing.near,
-		lag = (report.drawn - shared) * MILLISECONDS,
-		fromRender = across(report.x, report.z, renderX, renderZ),
-		atDraw = across(report.x, report.z, drawX, drawZ),
-	})
 end
 
 --[[
@@ -1326,7 +1483,8 @@ end
     send against its arrival; a Drawn or Undrawn one closes its slot's
     reveal waiting and bounds the offset from above by that reveal's trip,
     a Drawn one also met with the ring at its draw; and a Steady one is
-    sampled against the ring
+    sampled against the ring. A draw or render time at or past the ring's
+    newest tick waits for a later tick's stamp
 
     @ received | the server's GetServerTimeNow as the report is heard
     @ reason | anti-ESP's reason for the slot, read for a Steady report of a held slot
@@ -1362,14 +1520,8 @@ function Reveals.heard(timing: Timing, viewing: Viewing, report: Report, receive
 	timing.hi = math.min(timing.hi, report.arrived - reveal.sentShared)
 	timing.downs += 1
 
-	if report.kind == "Drawn" then
-		local held: boolean, x: number, z: number = Reveals.atShared(timing.ring, reveal.id, report.drawn)
-		if held then
-			reveal.drawX = x
-			reveal.drawZ = z
-		else
-			timing.past += 1
-		end
+	if report.kind == "Drawn" and not meetDraw(timing, reveal) then
+		table.insert(timing.waiting, { reveal = reveal, viewing = viewing, report = report, id = reveal.id })
 	end
 end
 
@@ -1378,7 +1530,7 @@ end
     arrival, arrival to draw, seen to draw end to end, and its first drawn
     pose's render time against the tick it was seen, met across the wrap;
     and in studs its rig against the server's root on that tick and at the
-    draw, nil past the ring
+    draw, nil past the ring or while its report waits
 
     @ interval | seconds a relay tick
 --]]
@@ -1521,8 +1673,9 @@ end
     The window's reveal timing line: its reveals near and far of the radius
     root to root as each was sent, then, with the baseline kept, the
     always-sent samples near and far, then the clock offset's bracket, the
-    timed legs' p95 gap from their end to end figure and what fell past the
-    ring, headed by the name given
+    timed legs' p95 gap from their end to end figure and what never got its
+    figure, past the ring or still waiting for a tick after it, headed by
+    the name given
 --]]
 
 function Reveals.timingLine(timing: Timing, name: string?): string
@@ -1560,7 +1713,8 @@ function Reveals.timingLine(timing: Timing, name: string?): string
 	local gap: string = #gaps > 0 and ms(percentile(gaps, P95)) or "-"
 	local offset: string = `clock offset ms {lo} to {hi}{crossed} from {timing.ups} up and {timing.downs} down`
 
-	table.insert(parts, `{offset}, legs against seen to draw ms p95 {gap}, {timing.past} past the ring`)
+	local past: number = timing.past + #timing.waiting
+	table.insert(parts, `{offset}, legs against seen to draw ms p95 {gap}, {past} past the ring`)
 	table.insert(parts, `near within {timing.near} studs at the reveal`)
 
 	return `{name or NAME} reveal timing, real players {timing.players}: {table.concat(parts, SEPARATOR)}`
@@ -1583,7 +1737,8 @@ end
     relevancy it isn't sent tested on both sets from its cleared eye and
     tracked into the episodes found. For a real player each enemy's root is
     kept in the tick's stamp and its pair timed, a sent tick taking the
-    timing's own body test while a reveal seeks, which no sighting holds
+    timing's own body test while a reveal seeks, which no sighting holds.
+    On every CHECK-th relay tick its sent set is checked against the relay's
 --]]
 
 function Reveals.look(looking: Looking, watch: Watch, tick: number)
@@ -1610,6 +1765,10 @@ function Reveals.look(looking: Looking, watch: Watch, tick: number)
 	if viewing then
 		stamp = stampOf(looking.timing.ring, tick)
 	end
+
+	-- On every CHECK-th relay tick each sent reading is checked against the relay's, the viewer's set counted once
+	local checking: boolean = tick % CHECK == 0
+	local apart: boolean = false
 
 	for _, target: Tread.Target in looking.targets do
 		-- NPCs are always sent and sleepers are G9's; only a character has a player
@@ -1647,6 +1806,10 @@ function Reveals.look(looking: Looking, watch: Watch, tick: number)
 		watch.hulls[id] = hull
 
 		local sent: boolean = watch.held[slot] == generation
+		if checking and sent ~= looking.isSent(watch.key, slot) then
+			apart = true
+		end
+
 		bodySeen.tick = tick
 		bodySeen.sent = sent
 		bodySeen.visible = false
@@ -1680,6 +1843,13 @@ function Reveals.look(looking: Looking, watch: Watch, tick: number)
 			Reveals.timeTick(looking.timing, viewing, stamp, slot, id, sent, visible, reason, x, z, distance)
 		end
 	end
+
+	if checking then
+		looking.checked += 1
+		if apart then
+			looking.apart += 1
+		end
+	end
 end
 
 --[[
@@ -1689,8 +1859,10 @@ end
     prints every episode, a line of them by the point that opened each, one
     by distance, length and end, and the real players' reveal timing, its
     always-sent samples left out given baseline false, and gives each set's
-    rates, anti-ESP's frame cost and the harness's own, its lines headed by
-    the name given. Totals pool across the seeds it is started for
+    rates, anti-ESP's frame cost, the harness's own and how many sent sets
+    stood apart from the relay's, its lines headed by the name given. Each
+    viewer's hold is seeded in its sink's first call. Totals pool across
+    the seeds it is started for
 --]]
 
 function Reveals.probe(name: string?, baseline: boolean?): Probe
@@ -1715,7 +1887,10 @@ function Reveals.probe(name: string?, baseline: boolean?): Probe
 		body = Reveals.sighting(BODY_SET),
 		hull = Reveals.sighting(HULL_SET),
 		reason = AntiEsp.reason,
+		isSent = Relay.isSent,
 		timing = Reveals.timing(near, interval, kept),
+		checked = 0,
+		apart = 0,
 	}
 
 	local began: number = 0
@@ -1786,25 +1961,14 @@ function Reveals.probe(name: string?, baseline: boolean?): Probe
 	end
 
 	local function watch(key: Key, viewerName: string, real: boolean, character: () -> Tread.Character?)
-		local entry: Watch = {
-			key = key,
-			name = viewerName,
-			real = real,
-			character = character,
-			held = {},
-			bodies = {},
-			hulls = {},
-			viewing = nil,
-			stop = function () end,
-		}
+		local entry: Watch = Reveals.watcher(key, viewerName, real, character, function (): { [string]: any }
+			return Tread.decode(VERSION, "keyframe", server:keyframe(key))
+		end)
 
-		if real then
-			local viewing: Viewing = Reveals.viewing(entry.held)
-			entry.viewing = viewing
+		local viewing: Viewing? = entry.viewing
+		if viewing then
 			viewings[key] = viewing
 		end
-
-		Reveals.seed(entry.held, Tread.decode(VERSION, "keyframe", server:keyframe(key)))
 
 		-- Disconnected at stop, or by the taps when the viewer leaves
 		entry.stop = server:observe(key, function (tick: number, data: buffer)
@@ -1814,14 +1978,15 @@ function Reveals.probe(name: string?, baseline: boolean?): Probe
 				ticks += 1
 				looking.targets = server:getAll()
 
-				-- The first sink of a relay tick runs just after the flush that sent its blocks
+				-- The first sink of a relay tick runs just after the flush that sent its blocks, or with a round out on the
+				-- workers after the finish's, a Heartbeat past the dispatch's flush that sent an in-process view's
 				local at: number? = framedAt
 				if at and next(viewings) ~= nil then
 					Reveals.stamp(looking.timing, tick, at, framedShared, started, Workspace:GetServerTimeNow())
 				end
 			end
 
-			Reveals.apply(entry.held, Tread.decode(VERSION, "tap", data))
+			Reveals.take(entry, Tread.decode(VERSION, "tap", data))
 			Reveals.look(looking, entry, tick)
 			cost += os.clock() - started
 		end)
@@ -1833,6 +1998,8 @@ function Reveals.probe(name: string?, baseline: boolean?): Probe
 		table.clear(watches)
 		table.clear(viewings)
 		table.clear(looking.found)
+		looking.checked = 0
+		looking.apart = 0
 		cost = 0
 		ticks = 0
 		lastTick = nil
@@ -1903,7 +2070,8 @@ function Reveals.probe(name: string?, baseline: boolean?): Probe
 		end
 
 		-- Each report owed leaves its client within its own wait of the window's close, so this waits its deadline at
-		-- most, and the timing line counts each reveal whose report never came as unreported
+		-- most, and the timing line counts each reveal whose report never came as unreported. The sinks are gone, so no
+		-- tick is stamped after the last, and the line counts each report still waiting for one as past the ring
 		Workspace:SetAttribute(ATTRIBUTE, nil)
 		local deadline: number = os.clock() + WAIT
 		while owed() and os.clock() < deadline do
@@ -1954,6 +2122,7 @@ function Reveals.probe(name: string?, baseline: boolean?): Probe
 			frameCost,
 			failOpens,
 			harness,
+			`sent set {looking.apart} of {looking.checked} apart`,
 		}
 
 		return `{named}: {table.concat(parts, SEPARATOR)}`
@@ -2008,7 +2177,9 @@ end
 --[[
     The doorway and window check: a target bot just inside each marker and
     a viewer bot out along its opening's axis, both idle on laid platforms,
-    in batches, each viewer's sink connected as it is built. A marker fails
+    in batches, each viewer's sink connected as it is built, and every
+    bot's view on the relay's workers where the server started some, its
+    mode line printed once the first batch has settled. A marker fails
     when the body set finds its target visible at a tick of the batch's
     hold while its viewer isn't sent it, those only the hull set would fail
     count beside, and one the body set never sees is unplaced. It passes
@@ -2087,6 +2258,15 @@ function Reveals.openings(limit: number?): (boolean, string)
 			hullFailed = false,
 			failOpens = 0,
 		})
+	end
+
+	-- Required past the refusals, whose cases stand in for the dev game and its fleet, which Run's own requires load
+	local Run: any = require(ServerScriptService.Server.Bots.Run)
+	local workers: number = Run.workers()
+
+	-- Each view is homed when it is made, so the mode is set before any bot joins, and put back off once they are gone
+	if workers > 0 then
+		Relay.useWorkers(ON_WORKERS)
 	end
 
 	local blocked: Blocked = Engine.occlusion(settings.antiEsp.include)
@@ -2169,6 +2349,12 @@ function Reveals.openings(limit: number?): (boolean, string)
 			end
 
 			task.wait(SETTLE)
+
+			-- Once the first batch's views are made, so the line counts where they went
+			if first == 1 then
+				print(Run.mode(LABEL, ON_WORKERS))
+			end
+
 			holding = true
 			task.wait(HOLD)
 			holding = false
@@ -2202,6 +2388,11 @@ function Reveals.openings(limit: number?): (boolean, string)
 	end
 
 	folder:Destroy()
+
+	-- So a real player who joins after the check keeps their view in process
+	if workers > 0 then
+		Relay.useWorkers(false)
+	end
 
 	if not ran then
 		table.insert(problems, `it threw: {failure}`)
@@ -2237,7 +2428,7 @@ function Reveals.openings(limit: number?): (boolean, string)
 		table.insert(parts, problem)
 	end
 
-	local line: string = `Openings: {table.concat(parts, SEPARATOR)}`
+	local line: string = `{LABEL}: {table.concat(parts, SEPARATOR)}`
 	print(line)
 
 	return #problems == 0, line

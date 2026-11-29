@@ -21,8 +21,9 @@ local CASES: { Case } = {
 	{ entries = {}, character = true, says = "TestContent is missing" },
 }
 
--- Lune's Players has no GetPlayers, so it answers with the Players parented to it, as the engine's does
-roblox.implementMethod("Players", "GetPlayers", function (players: any): { any }
+-- Lune's Players has no GetPlayers, so it answers with the Players parented to it, as the engine's does, unless a case
+-- before it in the run registered the same answer
+pcall(roblox.implementMethod, "Players", "GetPlayers", function (players: any): { any }
 	local found: { any } = {}
 	for _, child: any in players:GetChildren() do
 		if child:IsA("Player") then

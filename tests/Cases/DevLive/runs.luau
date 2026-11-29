@@ -1,7 +1,7 @@
 --[[
     Every live run the panel lists is a scenario module the Runner finds,
     listed once, its name inside the run event's 32 bytes and its length a
-    number of minutes above 0
+    number of minutes above 0, and each queue's ask fits too, naming no run
 --]]
 
 --!strict
@@ -15,7 +15,8 @@ local NAME_BYTES: number = 32 -- The run event's name, string(1..32) in dev/Sche
 
 return function (): (boolean, string | nil)
 	local place: Harness.Game = Harness.new()
-	local runs: { any } = place.load(LIVE_RUNS).runs
+	local LiveRuns: any = place.load(LIVE_RUNS)
+	local runs: { any } = LiveRuns.runs
 	local seen: { [string]: boolean } = {}
 
 	if #runs == 0 then
@@ -35,6 +36,15 @@ return function (): (boolean, string | nil)
 		end
 
 		seen[name] = true
+	end
+
+	-- The queues' asks go out on the same event, and the server would take one that names a run for the queue
+	for _, ask: string in { LiveRuns.ALL, LiveRuns.GATES } do
+		if #ask < 1 or #ask > NAME_BYTES then
+			return false, `The queue's ask {ask} is {#ask} B, outside the run event's 1 to {NAME_BYTES}`
+		elseif seen[ask] then
+			return false, `The queue's ask {ask} is a listed run's name`
+		end
 	end
 
 	return true, nil

@@ -8,7 +8,7 @@ Tread is a public Wally package, `fadeluc-123/tread`, under the Apache-2.0 licen
 
 ## Status
 
-Tread is not released yet. Its code is built through the third step of its build plan: the shared step and collision, prediction and reconciliation, replication with anti-ESP, NPCs, sleepers and bodies, spectate, moving platforms, the teleport, the recording taps and clip playback. The benchmark gates and the runs on a live server are still to come, and no version is tagged or on the Wally index.
+Tread is not released yet. Its code is built through the third step of its build plan: the shared step and collision, prediction and reconciliation, replication with anti-ESP, NPCs, sleepers and bodies, spectate, moving platforms, the teleport, the recording taps and clip playback. Its benchmark gates are being run on a live server, and no version is tagged or on the Wally index until every one of them passes.
 
 The API this README documents is the shape the first release is built to. It may still change before that release.
 

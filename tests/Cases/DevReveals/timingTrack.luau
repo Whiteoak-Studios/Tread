@@ -218,7 +218,15 @@ local function run(Reveals: any, script: Script, timed: boolean): (any, { [strin
 		reason = function (_: any, _: number): string
 			return current.reason
 		end,
+
+		-- The relay holds the target as the step does, as each watch's hold is set
+		isSent = function (_: any, _: number): boolean
+			return current.sent
+		end,
+
 		timing = Reveals.timing(RADIUS, INTERVAL, true),
+		checked = 0,
+		apart = 0,
 	}
 
 	local watches: { any } =

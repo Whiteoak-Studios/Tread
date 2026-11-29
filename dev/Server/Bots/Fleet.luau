@@ -63,7 +63,8 @@ end
 --[[
     The stage: every bot's tick, each under its own xpcall so one that
     throws stops none after it, then each listener, then any stall asked
-    for, held by a loop that ends on its own deadline
+    for, held by a loop that ends on its own deadline, after which each bot
+    hears the tick it ended on
 --]]
 
 local function run(tick: number)
@@ -83,6 +84,10 @@ local function run(tick: number)
 
 		while os.clock() < ends do
 			continue
+		end
+
+		for _, entry: Entry in Entries do
+			entry.bot:stalled(tick)
 		end
 	end
 end

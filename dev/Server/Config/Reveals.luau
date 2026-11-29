@@ -1,7 +1,7 @@
 --[[
-    G8's late-reveal numbers: the viewers observed, the body points' names,
-    the hull test's inset, the grace and longest length, the load's timings,
-    the reveal timing's, and the doorway and window check's places and waits
+    G8's late-reveal numbers: the viewers, the body points' names, the hull
+    test's inset, the grace, longest length and sent-set check, the load's
+    timings, the reveal timing's, and the doorway and window check's
 --]]
 
 --!strict
@@ -15,6 +15,7 @@ return {
 	inset = 0.05, -- Studs each of the hull's points is pulled inside it, so a ray to a corner ends in the hull
 	grace = 1, -- Relay intervals a target may stay visible and unsent before a late reveal counts
 	longest = 4, -- Relay ticks from which the line by distance, length and end counts a lenient late reveal in one group
+	check = 20, -- Relay ticks between the probe's checks of each viewer's sent set against the relay's
 
 	-- The G8 load's runs, through the bot harness
 	full = { seeds = { 1, 2, 3 }, warmup = 30, window = 600, interval = 1 },

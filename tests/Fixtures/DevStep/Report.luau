@@ -10,6 +10,7 @@ local COMMA: string = ", " -- Between the clauses of one part
 local CLOCK: string = "0.123/0.456/0.789" -- Each relay clock's p50, p95 and p99 as a live read prints them
 local ACROSS: string = "delivery and back across a worker's clock and the main thread's"
 local BY_PLACE: string = "Tread ms a Heartbeat by its place in the tick, p50/p95, less the bots' stage"
+local POOLED: string = "Tread ms a Heartbeat over every Heartbeat, less the bots' stage"
 local SUMMED: string = "decode + simulate + npcs + history + relay + finish"
 
 -- The parts of the summary a read with no clocks gives, as the live half's printed them
@@ -58,9 +59,9 @@ local Report = {}
 
 --[[
     One half's lines in the order a run prints them, its calibration, its
-    start, mode, server, Heartbeat, tick, counts, real player and any
-    clocks lines, its group's and its summary, the clocks given by name in
-    the relay's order
+    start, mode, server, two Heartbeat, tick, counts, G4, real player and
+    any clocks lines, its group's and its summary, the clocks given by name
+    in the relay's order
 --]]
 
 function Report.half(run: string, clocks: { string }?): { string }
@@ -102,6 +103,13 @@ function Report.half(run: string, clocks: { string }?): { string }
 		"0 Heartbeats not read",
 	}
 
+	-- At the size the line by place gives its figures: its four places' 7,240 Heartbeats, and of its 2,415 ticks as
+	-- many deferred and falling back as a window can hold, every other one deferred and the next run whole
+	local pooled: { string } = {
+		`{label} {POOLED}, p50/p95/p99 3.881/13.612/14.398 over 7240 Heartbeats`,
+		"1208 ticks deferred, 1207 fallbacks",
+	}
+
 	local ticks: { string } = {
 		`{label} Tread tick stages a tick, {SUMMED}, ms p50/p95/p99 12.687/14.028/14.715`,
 		"2415 ticks",
@@ -117,6 +125,18 @@ function Report.half(run: string, clocks: { string }?): { string }
 		"antiEspTests a tick 331.950/358.350/362.650",
 	}
 
+	-- At the size the line gives the figures below their most: a quarter of the viewers left every relay run, the far
+	-- band halved on every one, upstream in four digits and stuck reports in all 49 reads
+	local floors: { string } = {
+		`{label} floors, upstream and stuck: 0 records cut over the window, floors and fills together, so at most 0`
+			.. " floor violations",
+		"37000 viewer turns the relay left, 0 relay ticks skipped, 1000 far halvings, 0 rounds dropped",
+		"upstream B a second p50/p95/largest, real players 1234.567/1345.678/1456.789, the largest bot each read"
+			.. " 1567.890/1678.901/1789.012",
+		"stuck reports of every body, real players and NPCs too, where a group line counts its bots' alone: 1000 over"
+			.. " the window in 49 seconds, the first second 1 and the last 49",
+	}
+
 	local group: { string } = {
 		`{label} group spread: 149 bots`,
 		"449845 OwnerStates heard",
@@ -130,14 +150,19 @@ function Report.half(run: string, clocks: { string }?): { string }
 		`reports \{"standIn":229,"gap":149}`,
 	}
 
+	local homes: string = "views 1 in process, 38/37/37/37 on the workers"
+	local clocked: string = clocks and "on" or "off"
+	local levers: string = `split off, relay clocks {clocked}`
 	local lines: { string } = {
 		table.concat(calibration, SEPARATOR),
 		table.concat(start, COMMA),
-		`{label} mode: 4 relay workers started, on for this load; views 1 in process, 38/37/37/37 on the workers`,
+		`{label} mode: 4 relay workers started, on for this load; {homes}; {levers}`,
 		table.concat(server, SEPARATOR),
 		table.concat(heartbeats, SEPARATOR),
+		table.concat(pooled, SEPARATOR),
 		table.concat(ticks, SEPARATOR),
 		table.concat(counts, SEPARATOR),
+		table.concat(floors, SEPARATOR),
 		`{label} real player: 12.34 studs from the load's point as the window opened, 456.78 walked in it`,
 	}
 

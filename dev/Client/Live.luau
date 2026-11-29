@@ -1,7 +1,7 @@
 --[[
-    The dev place's live-run panel, shown on its key or a touch screen's
-    button: a button for each live run and Run all, one for each report the
-    queue kept, the status, and the report in a box that selects whole
+    The dev place's live-run panel, shown on its key or a touch screen's button:
+    a button for each run and queue, one for each report a queue kept, the
+    queue's line over the status, and the report in a box that selects whole
 --]]
 
 --!strict
@@ -22,28 +22,29 @@ local WAIT: number = LiveConfig.wait
 local SIZE: Vector2 = LiveConfig.size
 local LIST: number = LiveConfig.list
 local ROW: number = LiveConfig.row
+local QUEUE_ROWS: number = LiveConfig.queueRows
 local GAP: number = LiveConfig.gap
 local BAR: number = LiveConfig.bar
 local TEXT_SIZE: number = LiveConfig.textSize
 local FONT: Enum.Font = Enum.Font.Code -- Every character the same width, so the report's columns line up
 local UNBOUNDED: number = math.huge -- The report is measured with no limit on its height
 local FRAME_LAYER: number = 1 -- The panel's frame, under its parts
-local PART_LAYER: number = 2 -- The status line, the run buttons' column and the report's frame
+local PART_LAYER: number = 2 -- The queue's line, the status line, the run buttons' column and the report's frame
 local CONTENT_LAYER: number = 3 -- The buttons and the report's box, over the frames they sit in
 local BUTTON_ORDER: number = 1 -- The touch button's screen, drawn over the panel's wherever the two meet
-local ALL_ORDER: number = 0 -- Run all's place in the column, above every run
+local QUEUES: { string } = { LiveRuns.ALL, LiveRuns.GATES } -- The queues' asks, whose buttons top the column in order
 local KEPT_COLOR: Color3 = Color3.fromRGB(40, 70, 40) -- A kept report's button, apart from the runs'
 local LINES: string = "[^\n]+" -- Each line of the kept list
-local SEPARATOR: string = " | " -- Between the queue's status line and the panel's own
 
 -- The panel's parts its listeners bring up to date
 type Gui = {
 	screen: ScreenGui,
+	queue: TextLabel, -- The queue's status line, over the panel's own
 	status: TextLabel,
 	column: ScrollingFrame,
 	report: ScrollingFrame,
 	box: TextBox,
-	buttons: { [TextButton]: string }, -- Each button's run, Run all's among them
+	buttons: { [TextButton]: string }, -- Each button's run, the queues' asks among them
 	kept: { TextButton }, -- One for each report the queue kept, in its order
 }
 
@@ -68,15 +69,33 @@ local function columnButton(column: ScrollingFrame, text: string, order: number)
 	return made
 end
 
+-- A line of text across the panel, its top that many pixels down it
+local function textRow(frame: Frame, name: string, down: number, height: number): TextLabel
+	local made: TextLabel = Instance.new("TextLabel")
+	made.Name = name
+	made.Position = UDim2.fromOffset(GAP, down)
+	made.Size = UDim2.fromOffset(SIZE.X - 2 * GAP, height)
+	made.BackgroundTransparency = 1
+	made.TextColor3 = Color3.new(1, 1, 1)
+	made.TextSize = TEXT_SIZE
+	made.TextXAlignment = Enum.TextXAlignment.Left
+	made.ZIndex = PART_LAYER
+	made.Parent = frame
+
+	return made
+end
+
 --[[
-    The panel, hidden, centered on the screen: the status line across its
-    top, a column of Run all and a button for each run beside the report's
-    frame, and in the frame the box the report shows in, editable so it
-    takes focus
+    The panel, hidden, centered on the screen: the queue's line and the
+    status line across its top, a column of the queues' buttons and one for
+    each run beside the report's frame, and in the frame the box the report
+    shows in, editable so it takes focus
 --]]
 
 local function build(playerGui: PlayerGui): Gui
-	local top: number = ROW + 2 * GAP -- Pixels from the panel's top to the column and the report, under the status
+	local queueHeight: number = QUEUE_ROWS * ROW -- Pixels down the queue's line
+	local statusTop: number = queueHeight + 2 * GAP -- Pixels from the panel's top to the status, under the queue's line
+	local top: number = statusTop + ROW + GAP -- To the column and the report, under the status
 	local body: number = SIZE.Y - top - GAP -- Pixels down the column and the report
 	local reportWidth: number = SIZE.X - LIST - 3 * GAP
 
@@ -97,22 +116,19 @@ local function build(playerGui: PlayerGui): Gui
 	frame.ZIndex = FRAME_LAYER
 	frame.Parent = screen
 
-	local status: TextLabel = Instance.new("TextLabel")
-	status.Name = "Status"
-	status.Position = UDim2.fromOffset(GAP, GAP)
-	status.Size = UDim2.fromOffset(SIZE.X - 2 * GAP, ROW)
-	status.BackgroundTransparency = 1
-	status.TextColor3 = Color3.new(1, 1, 1)
-	status.TextSize = TEXT_SIZE
-	status.TextXAlignment = Enum.TextXAlignment.Left
-	status.ZIndex = PART_LAYER
-	status.Parent = frame
+	-- A line longer than the panel is wide wraps into the row above rather than running off its edge, and one that fits
+	-- sits on the status line
+	local queue: TextLabel = textRow(frame, "Queue", GAP, queueHeight)
+	queue.TextWrapped = true
+	queue.TextYAlignment = Enum.TextYAlignment.Bottom
+
+	local status: TextLabel = textRow(frame, "Status", statusTop, ROW)
 
 	local column: ScrollingFrame = Instance.new("ScrollingFrame")
 	column.Name = "Runs"
 	column.Position = UDim2.fromOffset(GAP, top)
 	column.Size = UDim2.fromOffset(LIST, body)
-	column.CanvasSize = UDim2.fromOffset(0, (#LiveRuns.runs + 1) * (ROW + GAP))
+	column.CanvasSize = UDim2.fromOffset(0, (#QUEUES + #LiveRuns.runs) * (ROW + GAP))
 	column.ScrollBarThickness = BAR
 	column.BackgroundTransparency = 1
 	column.ZIndex = PART_LAYER
@@ -124,11 +140,12 @@ local function build(playerGui: PlayerGui): Gui
 	layout.Parent = column
 
 	local buttons: { [TextButton]: string } = {}
-	local all: TextButton = columnButton(column, LiveRuns.ALL, ALL_ORDER)
-	buttons[all] = LiveRuns.ALL
+	for index: number, ask: string in QUEUES do
+		buttons[columnButton(column, ask, index)] = ask
+	end
 
 	for index: number, run: LiveRuns.Run in LiveRuns.runs do
-		buttons[columnButton(column, run.name, index)] = run.name
+		buttons[columnButton(column, run.name, #QUEUES + index)] = run.name
 	end
 
 	local report: ScrollingFrame = Instance.new("ScrollingFrame")
@@ -161,6 +178,7 @@ local function build(playerGui: PlayerGui): Gui
 
 	return {
 		screen = screen,
+		queue = queue,
 		status = status,
 		column = column,
 		report = report,
@@ -207,7 +225,8 @@ end
 --]]
 
 local function show(gui: Gui, panel: LiveRuns.Panel)
-	gui.status.Text = panel.queue ~= "" and `{panel.queue}{SEPARATOR}{panel.status}` or panel.status
+	gui.queue.Text = panel.queue
+	gui.status.Text = panel.status
 	gui.box.Text = panel.text
 
 	local width: number = gui.box.Size.X.Offset
@@ -234,7 +253,7 @@ local function list(gui: Gui, text: string)
 
 	for line: string in string.gmatch(text, LINES) do
 		local index: number = #gui.kept + 1
-		local kept: TextButton = columnButton(gui.column, line, #LiveRuns.runs + index)
+		local kept: TextButton = columnButton(gui.column, line, #QUEUES + #LiveRuns.runs + index)
 		kept.BackgroundColor3 = KEPT_COLOR
 		kept.TextScaled = true -- A long line shrinks to its button rather than losing its verdict
 		kept.Activated:Connect(function ()
@@ -244,7 +263,7 @@ local function list(gui: Gui, text: string)
 		table.insert(gui.kept, kept)
 	end
 
-	local rows: number = #LiveRuns.runs + 1 + #gui.kept
+	local rows: number = #QUEUES + #LiveRuns.runs + #gui.kept
 	gui.column.CanvasSize = UDim2.fromOffset(0, rows * (ROW + GAP))
 end
 

@@ -34,7 +34,7 @@ pcall(roblox.implementMethod, "DataStoreService", "GetDataStore", function (_: a
 	}
 end)
 
--- Other runs' summaries, relay clocks and modes and a step half's other lines, which every report keeps
+-- Other runs' summaries, relay clocks, modes and G4 lines and a step half's other lines, which every report keeps
 local KEPT: { string } = {
 	"Bots S4/workers seed 1 summary over 119 reads, p50/p95/p99: ticks 20.000/21.000/21.000",
 	"Bots S3/serial seed 1 summary over 119 reads, p50/p95/p99: ticks 20.000/21.000/21.000",
@@ -46,10 +46,16 @@ local KEPT: { string } = {
 	"Bots S4 seed 1 relay clocks, ms p50/p95/p99 over the reads: head 0.123/0.456/0.789",
 	"Bots S4/before seed 1 group fight: 149 bots, its summary over 49 reads to come",
 	"Bots S4/before seed 1 server: 59.97 Heartbeats a second",
+	"Bots S4/workers seed 1 floors, upstream and stuck: 0 records cut over the window",
+	"Bots S4 seed 1 floors, upstream and stuck: 0 records cut over the window",
 }
 
--- The per-second lines, and a step half's summary, relay clocks and mode, which every report drops
+-- The per-second lines, and a step half's summary, relay clocks, mode and G4 line, which every report drops
 local DROPPED: { string } = {
+	"Bots S4/before seed 1 floors, upstream and stuck: 0 records cut over the window",
+	"Bots Spread150/after seed 1 floors, upstream and stuck: 0 records cut over the window",
+	"Bots Spread300/first seed 1 floors, upstream and stuck: 0 records cut over the window",
+	"Bots S4/second seed 1 floors, upstream and stuck: 0 records cut over the window",
 	"Bots S4/before seed 1 second 3: real players 1, viewers {}, stats {}",
 	"Bots Spread150/after seed 1 summary over 49 reads, p50/p95/p99: ticks 20.000/21.000/21.000",
 	"Bots Spread300/first seed 1 summary over 49 reads, p50/p95/p99: ticks 20.000/21.000/21.000",
@@ -190,6 +196,8 @@ return function (): (boolean, string | nil)
 			return false, `The step benchmark's report {kind} kept a half's summary or relay clocks`
 		elseif string.find(text, "seed 1 mode: ", 1, true) then
 			return false, `The step benchmark's report {kind} kept a half's mode`
+		elseif string.find(text, " floors, upstream and stuck: ", 1, true) then
+			return false, `The step benchmark's report {kind} kept a half's G4 line`
 		elseif string.sub(text, -#VERDICT) ~= VERDICT then
 			return false, `The step benchmark's report {kind} does not end with the Runner's verdict`
 		end

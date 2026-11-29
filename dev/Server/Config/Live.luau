@@ -13,8 +13,9 @@ return {
 	verdictWait = 5, -- Seconds after a run returns the report waits for the Runner's verdict line to reach it
 
 	-- The bot run's per-second lines and G8's per-episode lines, too many to paste, and each step benchmark half's
-	-- summary and relay clocks, whose figures its tables carry, and its mode, whose workers its header names, so the
-	-- step benchmark's report stays under the panel's limits
+	-- summary and relay clocks, whose figures its tables carry, its mode, whose workers its header names, and its
+	-- floors, upstream and stuck line, which the gate runs are read for, so the step benchmark's report stays under
+	-- the panel's limits
 	dropped = {
 		"^Bots %S+ seed %d+ second %d+: ",
 		"^G8 %a+ %a+ late reveal: ",
@@ -30,15 +31,23 @@ return {
 		"^Bots %S+/after seed %d+ mode: ",
 		"^Bots %S+/first seed %d+ mode: ",
 		"^Bots %S+/second seed %d+ mode: ",
+		"^Bots %S+/before seed %d+ floors, upstream and stuck: ",
+		"^Bots %S+/after seed %d+ floors, upstream and stuck: ",
+		"^Bots %S+/first seed %d+ floors, upstream and stuck: ",
+		"^Bots %S+/second seed %d+ floors, upstream and stuck: ",
 
 		-- Every late reveals half's relay clocks, Tread's time a Heartbeat, its group lines and its summary, since its
 		-- server, tick and probe lines carry the figures it is read for, and the widened half's mode and counts too,
 		-- since its lines by point and distance and its reveal timing hold what that half is read for, so the halves'
-		-- report stays under the panel's limits and a plain G8 run keeps every line
+		-- report stays under the panel's limits and a plain G8 run keeps every line but one
 		"^Bots G8/%a+ seed %d+ relay clocks, ",
 		"^Bots G8/%a+ seed %d+ Tread ms a Heartbeat ",
 		"^Bots G8/%a+ seed %d+ group ",
 		"^Bots G8/%a+ seed %d+ summary over ",
+
+		-- And every G8 run's floors, upstream and stuck line, a plain run's too, whose report would pass what the
+		-- server keeps with it, since G4 and the honest bots' reports are read from other loads
+		"^Bots G8%S* seed %d+ floors, upstream and stuck: ",
 		"^Bots G8/widened seed %d+ mode: ",
 		"^Bots G8/widened seed %d+ counts, ",
 	},
