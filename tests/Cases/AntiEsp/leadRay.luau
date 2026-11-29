@@ -1,7 +1,8 @@
 --[[
     The point marked lead is cast from the viewer's eye moved over the
     look-ahead to its end moved by the target's velocity, and every other
-    point from the eye to its own end, wherever in the list lead sits
+    point from the eye to its own end, wherever in the list lead sits, each
+    side pushed out by the target's speed over the look-ahead
 --]]
 
 --!strict
@@ -12,6 +13,7 @@ local LOOK_AHEAD: number = 0.2 -- The harness's bot round trip, inside the examp
 local TOLERANCE: number = 1e-6 -- Studs a ray's end or start may sit from where it should
 local DRIFT: vector = vector.create(0, 0, -5) -- The viewer's velocity, studs/s
 local VELOCITY: vector = vector.create(3, 0, 0) -- The target's, across the line
+local REACH: number = 0.6 -- Studs each side point is pushed out along its side: the target's 3 studs/s over 0.2 s
 local TORSO: number = 4 -- The example's leading point
 local SHOULDER: number = 2 -- The left shoulder, the side point the second run leads with
 
@@ -39,8 +41,9 @@ return function (): (boolean, string | nil)
 		local eye: vector = Harness.Eye.clear(harness.states[slot], harness.world)
 		local points: { any } = harness.server.antiEsp.aim.Stand
 
+		-- Each side point pushed out along its side, so the left shoulder, when it leads, ends -2.0 across led to -1.4
 		for index: number, point: any in points do
-			local finish: vector = feet + vector.create(point.side, point.up, 0)
+			local finish: vector = feet + vector.create(point.side + math.sign(point.side) * REACH, point.up, 0)
 			local origin: vector = eye
 
 			if index == leading then

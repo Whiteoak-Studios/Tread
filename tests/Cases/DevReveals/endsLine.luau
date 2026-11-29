@@ -8,7 +8,7 @@
 local Harness = require("../../Fixtures/DevServer/Harness")
 
 local RADIUS: number = 250 -- Studs, the dev place's antiEsp.nearRadius
-local HALF: string = "G8/widened" -- The longest name a run gives the probe
+local HALF: string = "G8/booted" -- The longest name a run gives the probe
 local WIDEST_BYTES: number = 1000 -- The most the line may hold at its widest
 local CELL: number = 1000 -- Episodes under each reason of each ending of each group in the widest line
 local SEVEN_DIGITS: number = 9999999 -- Each figure's reads in the widest line, as the line prints them

@@ -190,16 +190,6 @@ local Levers = {
 			set = AntiEsp.useMemory,
 		},
 
-		-- Flipped only by its name, so no session's flip widens anti-ESP's side points
-		{
-			name = "widenedAim",
-			session = 3,
-			live = true,
-			alone = true,
-			get = AntiEsp.widenedOn,
-			set = AntiEsp.useWidened,
-		},
-
 		-- Flipped only by the split run, so the frame caps' halves never mix the split into what they show
 		{ name = "stageSplit", session = 3, live = true, alone = true, get = Tick.splitOn, set = Tick.useSplit },
 

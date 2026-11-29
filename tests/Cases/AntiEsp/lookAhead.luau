@@ -1,7 +1,7 @@
 --[[
     The look-ahead is the viewer's round trip held to the settings' clamp,
     0.15 to 0.45 s in the example: a 1 s round trip moves the leading ray's
-    ends by 0.45 s and a 0.05 s one by 0.15 s, the side points where they stand
+    ends and pushes the side points out by 0.45 s and a 0.05 s one by 0.15 s
 --]]
 
 --!strict
@@ -13,15 +13,16 @@ local SPEED: number = 10 -- The target's studs/s across the line
 local SHOULDER: number = 3 -- The example's right shoulder among the standing points
 local TORSO: number = 4 -- And its torso, the point that leads
 
--- Each bot round trip and the look-ahead it gives
+-- Each bot round trip, the look-ahead it gives, and the studs across its right shoulder's ray ends, its 1.4 pushed out
+-- by the target's speed over that look-ahead
 local TRIPS: { { number } } = {
-	{ 1, 0.45 },
-	{ 0.05, 0.15 },
+	{ 1, 0.45, 5.9 },
+	{ 0.05, 0.15, 2.9 },
 }
 
 return function (): (boolean, string | nil)
 	for _, trip: { number } in TRIPS do
-		local rtt: number, lookAhead: number = trip[1], trip[2]
+		local rtt: number, lookAhead: number, width: number = trip[1], trip[2], trip[3]
 		local Harness: any = Environment.load(HARNESS)
 		local harness: any = Harness.new(function (_: any, server: any)
 			server.bots.rtt = rtt
@@ -38,7 +39,6 @@ return function (): (boolean, string | nil)
 		harness:slice(0)
 
 		local points: { any } = harness.server.antiEsp.aim.Stand
-		local width: number = points[SHOULDER].side
 		local torso: vector = feet + vector.create(SPEED * lookAhead, points[TORSO].up, 0)
 		local rays: any = harness.rays
 

@@ -12,13 +12,11 @@ local NO_CAPS: string = "false nil nil nil"
 local CAPS: string = "true 0.001 0.005 20/0.5"
 local HELD: string = "held for the run, each load's own lever off before and on after: "
 
--- The levers line as the run holds them: session 2's off, the widened aim and the split as the server starts them, and
--- the caps off
+-- The levers line as the run holds them: session 2's off, the split as the server starts it, and the caps off
 local LEVERS: string = table.concat({
 	"bands (session 2, live) off",
 	"crowdCap (session 2, live) off",
 	"verdictMemory (session 2, live) off",
-	"widenedAim (session 3, live) off",
 	"stageSplit (session 3, live) off",
 	"antiEspWhole (session 3, live) off",
 	"npcBudget (session 3, live) off",

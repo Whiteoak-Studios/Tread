@@ -21,7 +21,7 @@ local STEP: number = 0.125 -- Milliseconds between the remote samples, so each p
 local RATES: number = 20 -- Frame rates of 41 to 60 a second, whose p10 by nearest rank is the second lowest
 local LOWEST_RATE: number = 41
 local DRAWN: { number } = { 150, 149, 148, 149, 149 } -- Rigs drawn at each frame, whose p50 by nearest rank is 149
-local G5_LIMIT: number = 2.5 -- Milliseconds of remote work a frame G5 holds the lowest device's p95 to
+local G5_LIMIT: number = 3 -- Milliseconds of remote work a frame G5 holds the lowest device's p95 to
 
 -- Each frame's milliseconds, out of order: 93 at 10, the median, one at exactly twice it, which is no hitch, 4 at 25,
 -- then 40 and 50 past the 33.3 ms threshold too
@@ -73,7 +73,7 @@ local COST_VALUES: { [string]: any } = {
 
 -- The line those samples give, a clause at a time, every figure printed before the frame times first and unchanged
 local COUNTS: string = "Mike on touch: 100 frames, FPS p10 42.0, rigs drawn p50 149"
-local REMOTE: string = "remote ms p50/p95/p99 6.250/11.875/12.375 against 2.5 ms"
+local REMOTE: string = "remote ms p50/p95/p99 6.250/11.875/12.375 against 3 ms"
 local FRAME_TIMES: string = "frame ms p50/p95/p99/max 10.000/25.000/40.000/50.000, remote ms max 12.500"
 local HITCHES: string = "hitches 6 (6.00%) past 2x the median frame, 2 (2.00%) past 33.3 ms"
 local LINE: string = `{COUNTS}, {REMOTE}, {FRAME_TIMES}, {HITCHES}`

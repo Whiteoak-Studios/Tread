@@ -40,14 +40,14 @@ type Drive = {
 	running: () -> string?, -- The run the server holds going
 }
 
--- A gates-like list with a name held twice, its listed minutes 1.5, 7.5, 63, 7.5 and 0.2
+-- A gates-like list with a name held twice, its listed minutes 1.5, 7.5, 32, 7.5 and 0.2
 local GATES_LIKE: { string } = { "BotsSmoke", "ClientCost", "LateRevealsHalves", "ClientCost", "ParallelProbe" }
 
 -- A Run all-like list, its listed minutes 7.5, 31.5, 11 and 0.2
 local ALL_LIKE: { string } = { "BenchS0", "LateReveals", "BenchWorkers", "ParallelProbe" }
 
 local LINES: { Line } = {
-	-- All five left: 1.5 + 7.5 + 63 + 7.5 + 0.2 = 79.7
+	-- All five left: 1.5 + 7.5 + 32 + 7.5 + 0.2 = 48.7
 	{
 		title = GATES,
 		names = GATES_LIKE,
@@ -55,10 +55,10 @@ local LINES: { Line } = {
 		left = 5,
 		kept = 0,
 		failed = 0,
-		line = `{GATES}: Calibration running, 5 left after it, about 80 min, 0 kept, 0 failed`,
+		line = `{GATES}: Calibration running, 5 left after it, about 49 min, 0 kept, 0 failed`,
 	},
 
-	-- The four after BotsSmoke: 7.5 + 63 + 7.5 + 0.2 = 78.2
+	-- The four after BotsSmoke: 7.5 + 32 + 7.5 + 0.2 = 47.2
 	{
 		title = GATES,
 		names = GATES_LIKE,
@@ -66,10 +66,10 @@ local LINES: { Line } = {
 		left = 4,
 		kept = 1,
 		failed = 0,
-		line = `{GATES}: BotsSmoke running, about 1.5 min, 4 left after it, about 78 min, 1 kept, 0 failed`,
+		line = `{GATES}: BotsSmoke running, about 1.5 min, 4 left after it, about 47 min, 1 kept, 0 failed`,
 	},
 
-	-- The three after the first ClientCost: 63 + 7.5 + 0.2 = 70.7, its own 7.5 not among them
+	-- The three after the first ClientCost: 32 + 7.5 + 0.2 = 39.7, its own 7.5 not among them
 	{
 		title = GATES,
 		names = GATES_LIKE,
@@ -77,7 +77,7 @@ local LINES: { Line } = {
 		left = 3,
 		kept = 2,
 		failed = 1,
-		line = `{GATES}: ClientCost running, about 7.5 min, 3 left after it, about 71 min, 2 kept, 1 failed`,
+		line = `{GATES}: ClientCost running, about 7.5 min, 3 left after it, about 40 min, 2 kept, 1 failed`,
 	},
 
 	-- The one after the second ClientCost: 0.2, though the name stands earlier in the list too

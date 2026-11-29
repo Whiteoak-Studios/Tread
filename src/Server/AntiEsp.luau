@@ -201,10 +201,6 @@ local Ran: boolean = true -- Whether a slice ran since the relay last asked, so 
 -- Whether each slice's timers, walks and drains stop at its deadline as its tests do, and where the last cut left them
 local Whole: WholeState = { on = false, from = 1, walk = 1, drain = 1, cuts = 0 }
 
--- Whether a player pair's side points are pushed out by the target's move over the look-ahead, a dev bench's switch
--- Whiteoak TODO: this switch, its dev lever and the cases' widened passes go once a live check run has picked one aim
-local Widened: boolean = false
-
 -- The seconds this slice's longest test of each kind took, a sleeper's or body's and a player's, 0 before its first
 local LyingLongest: number = 0
 local PlayerLongest: number = 0
@@ -1375,9 +1371,8 @@ end
     its posture, a swimming body taking a crouched one's as its hull does,
     and gives how many. Each ends side studs to the viewer's right of the
     feet raised by up, pushed further out along its side by how far the
-    target moves over the look-ahead only while AntiEsp.useWidened has it
-    on, and the leading point's ray runs from the eye moved by drift to its
-    end moved by the target's velocity
+    target moves over the look-ahead, and the leading point's ray runs from
+    the eye moved by drift to its end moved by the target's velocity
 --]]
 
 local function aimRays(eye: vector, drift: vector, lookAhead: number, target: State): number
@@ -1389,7 +1384,7 @@ local function aimRays(eye: vector, drift: vector, lookAhead: number, target: St
 	local points: Aim = Aims[posture]
 	local feet: vector = target.position
 	local velocity: vector = target.velocity
-	local reach: number = vector.magnitude(velocity) * lookAhead -- How far a widened side point is pushed out
+	local reach: number = vector.magnitude(velocity) * lookAhead -- How far a side point is pushed out
 	local moved: vector = eye + drift
 
 	-- Level across the line to the target, the same to its feet as to its hull's center straight above them
@@ -1404,9 +1399,7 @@ local function aimRays(eye: vector, drift: vector, lookAhead: number, target: St
 
 	for index: number = 1, points.count do
 		local side: number = points.sides[index]
-		if Widened then
-			side += math.sign(side) * reach
-		end
+		side += math.sign(side) * reach
 
 		local finish: vector =
 			vector.create(feet.x + right.x * side, feet.y + points.ups[index], feet.z + right.z * side)
@@ -2020,26 +2013,6 @@ end
 -- Whether each slice runs whole, as AntiEsp.useWhole last set it
 function AntiEsp.wholeOn(): boolean
 	return Whole.on
-end
-
---[[
-    Sets whether a player pair's side points are pushed out along their
-    sides by how far the target moves over the look-ahead, from the next
-    test, for a dev bench's widened half. Off, as it starts, each side
-    point is cast at its true place
---]]
-
-function AntiEsp.useWidened(on: boolean)
-	if type(on) ~= "boolean" then
-		error(`AntiEsp.useWidened takes true or false, not {on}`, 2)
-	end
-
-	Widened = on
-end
-
--- Whether the side points are pushed out by the target's move over the look-ahead, as AntiEsp.useWidened last set it
-function AntiEsp.widenedOn(): boolean
-	return Widened
 end
 
 --[[

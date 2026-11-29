@@ -1014,11 +1014,13 @@ end
 
 --- Tread's aggregate numbers, with no endpoint and no signal, for the game
 --- to read once a second: each stage's last time and p95 over 10 s, the
---- anti-ESP stage's slices between ticks among them, the live characters,
---- awake NPCs and bodies, the history's bytes, the largest and p95 traffic
---- to a player over the last second, the sleeper and body pairs due and
---- waiting untested, the smoothed seconds from a relay tick's decode to the
---- flush that sent its blocks, and, as the change since the last read, the
+--- anti-ESP stage's slices between ticks among them, the last time and
+--- p95 over 10 s of Tread's work in each Heartbeat with the stages a game
+--- added left out, the live characters, awake NPCs and bodies, the
+--- history's bytes, the largest and p95 traffic to a player over the last
+--- second, the sleeper and body pairs due and waiting untested, the
+--- smoothed seconds from a relay tick's decode to the flush that sent its
+--- blocks, and, as the change since the last read, the
 --- ticks run and dropped, the relay ticks the relay skipped on catch-up
 --- Heartbeats and as spread ticks a later tick came due over, stand-ins,
 --- late commands, records sent and cut, the players held outside their
@@ -1058,6 +1060,8 @@ function Server.stats(self: Self): { [string]: any }
 		stages[stage.name] = { last = stage.last, p95 = percentile(times) }
 	end
 
+	local frameLast: number, frameTimes: { number } = Tick.frameTimes()
+
 	local traffic: { number } = {}
 	for _, key: Key in Joined do
 		local bytes: number = self._network.traffic(key)
@@ -1077,6 +1081,7 @@ function Server.stats(self: Self): { [string]: any }
 	local read: { [string]: any } = {
 		seconds = now - ReadAt,
 		stages = stages,
+		frame = { last = frameLast, p95 = percentile(frameTimes) },
 		ticks = ran - ReadTicks,
 		dropped = dropped - ReadDropped,
 		relaySkipped = RelaySkipped - ReadRelaySkipped,

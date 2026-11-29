@@ -1,6 +1,6 @@
 --[[
-    LateRevealsHalves runs G8's load with widenedAim on, then as booted
-    once every flip and restore took, a probe and levers line each, then a
+    LateRevealsHalves runs G8's load as booted, in process, its probe and
+    levers line made with every lever as the server started them, then a
     calibration, listed outside Run all, its report whole
 --]]
 
@@ -19,13 +19,9 @@ local LEVERS: string = "dev/Server/Bots/Levers.luau"
 local RUN: string = "dev/Server/Bots/Run.luau"
 local NAME_BYTES: number = 32 -- The run event's name, string(1..32) in dev/Schemas/Dev.volt
 local SECONDS_A_MINUTE: number = 60
-local HALVES: number = 2
 local LOAD: string = "G8"
-local WIDENED: string = "G8/widened" -- Each half's name, as its lines carry it
-local BOOTED: string = "G8/booted"
-local LEVER: string = "widenedAim" -- The lever the widened half turns on by its name
-local LEVER_OFF: string = "widenedAim (session 3, live) off" -- Its part of the levers line
-local LEVER_ON: string = "widenedAim (session 3, live) on"
+local HALF: string = "booted" -- The half the run asks for
+local BOOTED: string = "G8/booted" -- And its name, as its lines carry it
 local WORKERS: number = 4 -- The relay workers the stand-in server started
 local RELAY_BUDGET: number = 0.005 -- Its frame caps, the dev place's: seconds a relay run may take
 local UNDER_LOAD_RUNS: number = 20 -- Relay runs in a row over that budget before the far band halves
@@ -33,9 +29,8 @@ local UNDER_LOAD_SCALE: number = 0.5
 local UNDER_LOAD: string = "20/0.5" -- The far rate under load as runs/scale
 local FAILURE: string = "a stand-in failure"
 local THROW: string = "a stand-in throw"
-local REFUSAL: string = "a stand-in refusal"
 local STOPPED: string = "the calibration stopped: a stand-in stop" -- What the stand-in calibration gives when it can't
-local AFTER: string = `Bots {LOAD} calibration after the halves: ` -- The head of the run's last line
+local AFTER: string = `Bots {LOAD} calibration after the run: ` -- The head of the run's last line
 local HALF_EVENT: string = "^half (%S+)$" -- What the stand-in run adds to the events as a half is asked for
 local VERDICT: string = `Runner PASS {NAME}: passed`
 
@@ -63,21 +58,10 @@ local SIZES = {
 	summary = 3095, -- The live 3,008 and the 87 B of upstreamBytes and botUpstreamBytes at four-digit rates
 	byDistance = 1000, -- The line by distance, at the most the probe may print it
 	timing = 1400, -- The reveal timing line at its most with the always-sent samples
-	bare = 1100, -- And without them, as the widened half prints it
 }
 
-local FROM: string = "4096.50" -- Studs a half's real player stood from the load's point, and walked, as its line prints
+local FROM: string = "4096.50" -- Studs the half's real player stood from the load's point, and walked, as its line prints
 local WALKED: string = "10800.00"
-
--- A half the run asks for, by its half's name, with whether its probe keeps the always-sent samples and whether the
--- lever reads on as the probe is made
-type Due = { half: string, baseline: boolean, on: boolean }
-
--- The halves in the order the run asks for them
-local ORDER: { Due } = {
-	{ half = "widened", baseline = false, on = true },
-	{ half = "booted", baseline = true, on = false },
-}
 
 -- A call the stand-in run was asked for: its member, the load, timing, mode, probe and half, with relay.budget and the
 -- far rate under load as they stood then
@@ -98,6 +82,7 @@ type Answer = (half: string?) -> (boolean, string)
 type Mounted = {
 	scenario: any,
 	Levers: any,
+	started: string, -- The levers' line as the stand-in server booted them, before the run
 	asked: { Asked },
 	events: { string }, -- Each line the scenario printed and each half asked for, as half <name>, in order
 	require: (target: any) -> any,
@@ -105,17 +90,14 @@ type Mounted = {
 	shared: any,
 }
 
--- One line a run prints and whether each half's report and a plain G8 run's keep it, by the run's name
+-- One line a run prints and whether the half's report and a plain G8 run's keep it, by the run's name
 type Line = { text: string, kept: { [string]: boolean } }
 
--- One case of the run going wrong: what the run answers, what refuses before the run, the result it reads and the
--- halves it runs
+-- One case of the run going wrong: what the run answers and the result it reads
 type Variant = {
 	kind: string,
 	answer: Answer,
-	refuse: ((mounted: Mounted) -> ())?,
 	said: string,
-	halves: number,
 }
 
 -- The far rate under load as runs/scale, nil while off
@@ -159,48 +141,6 @@ local function throwing(thrown: string): Answer
 	end
 end
 
--- The lever's own entry in the levers' list
-local function leverOf(Levers: any): any
-	for _, lever: any in Levers.list do
-		if lever.name == LEVER then
-			return lever
-		end
-	end
-
-	error(`The levers' list has no {LEVER}`, 0)
-end
-
--- The lever's state as its own getter reads it
-local function widenedOf(Levers: any): boolean
-	return leverOf(Levers).get()
-end
-
--- The lever's setter refusing to turn on, as a setter that throws before it sets would
-local function refuseOn(mounted: Mounted)
-	local lever: any = leverOf(mounted.Levers)
-	local set: (on: boolean) -> () = lever.set
-	lever.set = function (on: boolean)
-		if on then
-			error(REFUSAL, 0)
-		end
-
-		set(on)
-	end
-end
-
--- The lever's setter refusing once it has turned off, as a setter that throws after it sets would
-local function refuseOff(mounted: Mounted)
-	local lever: any = leverOf(mounted.Levers)
-	local set: (on: boolean) -> () = lever.set
-	lever.set = function (on: boolean)
-		set(on)
-
-		if not on then
-			error(REFUSAL, 0)
-		end
-	end
-end
-
 -- The real Run's name for a run, from a game of its own whose dev game and fleet stand in, since requiring them starts
 -- the dev game's server
 local function runNamer(): (name: string, distance: number?, workers: boolean?, half: string?) -> string
@@ -216,8 +156,8 @@ end
     the real levers on a started relay with the dev place's frame caps on,
     a stand-in dev game whose server started 4 relay workers, a stand-in
     Reveals whose probe is a fresh table naming its half, its baseline and
-    the lever's state as it was made, a stand-in calibration that times
-    the server when calibrated and stops otherwise, and a stand-in bot run,
+    the levers' line as it was made, a stand-in calibration that times the
+    server when calibrated and stops otherwise, and a stand-in bot run,
     which keeps each call and answers it as the answer given says
 --]]
 
@@ -311,7 +251,7 @@ local function mount(
 			return {
 				name = name,
 				baseline = baseline,
-				widened = widenedOf(load(server.Bots.Levers)),
+				levers = load(server.Bots.Levers).line(),
 				start = function () end,
 				stop = function (): string
 					return ""
@@ -335,9 +275,13 @@ local function mount(
 	Relay.setBudget(settings.relay.budget)
 	Relay.setUnderLoad(settings.tiers.underLoad)
 
+	local Levers: any = load(server.Bots.Levers)
+	local started: string = Levers.line()
+
 	return {
 		scenario = luau.load(fs.readFile(SCENARIO), { debugName = SCENARIO, environment = scope })(),
-		Levers = load(server.Bots.Levers),
+		Levers = Levers,
+		started = started,
 		asked = asked,
 		events = events,
 		require = loaded.require,
@@ -347,44 +291,35 @@ local function mount(
 end
 
 --[[
-    Why the halves a run asked for read wrong, nil when they read right:
-    each through runWorkers of G8 in process in the order above, with a
-    probe of its own named by its half, kept its always-sent samples and
-    made with the lever as the order says, the frame caps on as booted,
-    and the lever off once the run is over
+    Why the half a run asked for reads wrong, nil when it reads right: one
+    call, through runWorkers of G8 in process, with a probe of its own
+    named by its half, kept its always-sent samples and made with every
+    lever as the server booted them, the frame caps on as booted, and the
+    levers as they started once the run is over
 --]]
 
 local function wrongHalves(mounted: Mounted): string?
 	local full: any = mounted.require(mounted.server.Config.Reveals).full
-	local probes: { [any]: boolean } = {}
 
 	for index: number, call: Asked in mounted.asked do
-		local due: Due? = ORDER[index]
-		if due == nil then
-			return `it asked for {#mounted.asked} halves, past the {#ORDER} it has`
-		end
-
-		local named: string = `{LOAD}/{due.half}`
-		local kept: boolean = call.probe.baseline ~= false
-		if call.member ~= "runWorkers" or call.load ~= LOAD or call.timing ~= full or call.workers ~= false then
+		if index > 1 then
+			return `it asked for {#mounted.asked} halves, past its one`
+		elseif call.member ~= "runWorkers" or call.load ~= LOAD or call.timing ~= full or call.workers ~= false then
 			return `half {index} was {call.member} of {call.load} with workers {call.workers}`
-		elseif probes[call.probe] then
-			return `half {index} shared a probe with a half before it`
-		elseif call.half ~= due.half or call.probe.name ~= named then
-			return `half {index} was named {call.half} with a probe named {call.probe.name}, not {named}`
-		elseif kept ~= due.baseline then
-			return `{named}'s probe kept the always-sent samples {kept}, not {due.baseline}`
-		elseif call.probe.widened ~= due.on then
-			return `{named}'s probe was made with {LEVER} {call.probe.widened}, not {due.on}`
+		elseif call.half ~= HALF or call.probe.name ~= BOOTED then
+			return `half {index} was named {call.half} with a probe named {call.probe.name}, not {BOOTED}`
+		elseif call.probe.baseline == false then
+			return `{BOOTED}'s probe left out the always-sent samples`
+		elseif call.probe.levers ~= mounted.started then
+			return `{BOOTED}'s probe was made with the levers {call.probe.levers}, not {mounted.started}`
 		elseif call.budget ~= RELAY_BUDGET or call.underLoad ~= UNDER_LOAD then
-			return `{named} ran with relay.budget {call.budget} and the far rate {call.underLoad}`
+			return `{BOOTED} ran with relay.budget {call.budget} and the far rate {call.underLoad}`
 		end
-
-		probes[call.probe] = true
 	end
 
-	if widenedOf(mounted.Levers) then
-		return `it left {LEVER} on`
+	local after: string = mounted.Levers.line()
+	if after ~= mounted.started then
+		return `it left the levers {after}, not {mounted.started}`
 	end
 
 	return nil
@@ -395,24 +330,23 @@ local function fill(head: string, size: number): string
 	return `{head}{string.rep("x", size - #head)}`
 end
 
--- A line and whether the booted half's report, the widened half's and a plain G8 run's keep it
-local function line(text: string, booted: boolean, widened: boolean, plain: boolean): Line
-	return { text = text, kept = { [BOOTED] = booted, [WIDENED] = widened, [LOAD] = plain } }
+-- A line and whether the half's report and a plain G8 run's keep it
+local function line(text: string, booted: boolean, plain: boolean): Line
+	return { text = text, kept = { [BOOTED] = booted, [LOAD] = plain } }
 end
 
 --[[
     Every line a G8 run of that name prints, its calibration then each
-    seed's in the order they arrive, at the halves' sizes grown by what the
+    seed's in the order they arrive, at the half's sizes grown by what the
     name adds to G8, with the line by distance and the reveal timing at
-    their most, the widened half's without the always-sent samples. A plain
-    run prints no real player's line, and its per-second and per-episode
-    lines and its G4 line are left out of every report
+    their most. A plain run prints no real player's line, and its
+    per-second and per-episode lines and its G4 line are left out of every
+    report
 --]]
 
 local function runLines(name: string, seeds: { number }): { Line }
 	local grow: number = #name - #LOAD
-	local timing: number = name == WIDENED and SIZES.bare or SIZES.timing
-	local lines: { Line } = { line(fill(`Bots {name} calibration: `, SIZES.calibration + grow), true, true, true) }
+	local lines: { Line } = { line(fill(`Bots {name} calibration: `, SIZES.calibration + grow), true, true) }
 
 	for _, seed: number in seeds do
 		local label: string = `Bots {name} seed {seed}`
@@ -420,40 +354,29 @@ local function runLines(name: string, seeds: { number }): { Line }
 		local probe: string = `{label} probe: {name}: `
 
 		local seedLines: { Line } = {
-			line(fill(`{label}: starting with 1 real players in, `, SIZES.start + grow), true, true, true),
-			line(fill(`{label} mode: `, SIZES.mode + grow), true, false, true),
-			line(`{label} second 1: real players 1, viewers \{}, stats \{}`, false, false, false),
-			line(fill(`{label} server: `, SIZES.server[seed] + grow), true, true, true),
+			line(fill(`{label}: starting with 1 real players in, `, SIZES.start + grow), true, true),
+			line(fill(`{label} mode: `, SIZES.mode + grow), true, true),
+			line(`{label} second 1: real players 1, viewers \{}, stats \{}`, false, false),
+			line(fill(`{label} server: `, SIZES.server[seed] + grow), true, true),
 			line(
 				fill(`{label} Tread ms a Heartbeat by its place in the tick, `, SIZES.heartbeat[seed] + grow),
 				false,
-				false,
 				true
 			),
-			line(fill(`{label} Tread ms a Heartbeat over every Heartbeat, `, SIZES.pooled + grow), false, false, true),
-			line(fill(`{label} Tread tick stages a tick, `, SIZES.tick + grow), true, true, true),
-			line(fill(`{label} counts, `, SIZES.counts + grow), true, false, true),
-			line(fill(`{label} floors, upstream and stuck: `, SIZES.floors + grow), false, false, false),
-			line(`{label} real player: {walked}`, true, true, false),
-			line(fill(`{label} relay clocks, `, SIZES.clocks[seed] + grow), false, false, true),
-			line(fill(`{label} group city: `, SIZES.city + grow), false, false, true),
-			line(fill(`{label} group map: `, SIZES.map + grow), false, false, true),
-			line("G8 body lenient late reveal: Bot1 sees Bot2 412.5 studs away for 2 relay ticks", false, false, false),
-			line(
-				fill(`{name} late reveals by the point that opened them: `, SIZES.byPoint[seed] + grow),
-				true,
-				true,
-				true
-			),
-			line(
-				fill(`{name} body lenient late reveals by distance, length and end: `, SIZES.byDistance),
-				true,
-				true,
-				true
-			),
-			line(fill(`{name} reveal timing, real players 1: `, timing), true, true, true),
-			line(fill(probe, SIZES.probe[seed] + 2 * grow), true, true, true),
-			line(fill(`{label} summary over `, SIZES.summary + grow), false, false, true),
+			line(fill(`{label} Tread ms a Heartbeat over every Heartbeat, `, SIZES.pooled + grow), false, true),
+			line(fill(`{label} Tread tick stages a tick, `, SIZES.tick + grow), true, true),
+			line(fill(`{label} counts, `, SIZES.counts + grow), true, true),
+			line(fill(`{label} floors, upstream and stuck: `, SIZES.floors + grow), false, false),
+			line(`{label} real player: {walked}`, true, false),
+			line(fill(`{label} relay clocks, `, SIZES.clocks[seed] + grow), false, true),
+			line(fill(`{label} group city: `, SIZES.city + grow), false, true),
+			line(fill(`{label} group map: `, SIZES.map + grow), false, true),
+			line("G8 body lenient late reveal: Bot1 sees Bot2 412.5 studs away for 2 relay ticks", false, false),
+			line(fill(`{name} late reveals by the point that opened them: `, SIZES.byPoint[seed] + grow), true, true),
+			line(fill(`{name} body lenient late reveals by distance, length and end: `, SIZES.byDistance), true, true),
+			line(fill(`{name} reveal timing, real players 1: `, SIZES.timing), true, true),
+			line(fill(probe, SIZES.probe[seed] + 2 * grow), true, true),
+			line(fill(`{label} summary over `, SIZES.summary + grow), false, true),
 		}
 
 		table.move(seedLines, 1, #seedLines, #lines + 1, lines)
@@ -484,8 +407,8 @@ return function (): (boolean, string | nil)
 	local full: any = happy.require(happy.server.Config.Reveals).full
 
 	-- 1) Listed just after LateReveals, which keeps its minutes and its place in the queue, out of Run all's queue, for
-	-- the two halves' seeds, its name inside the run event's bytes, saved as a single run, and its module a scenario's
-	-- function
+	-- its seeds in whole minutes, so the gates queue's line fits the panel, its name inside the run event's bytes,
+	-- saved as a single run, and its module a scenario's function
 	local listed: any = nil
 	local plain: any = nil
 	local at: number = 0
@@ -506,13 +429,13 @@ return function (): (boolean, string | nil)
 	elseif at ~= before + 1 then
 		return false, `The panel lists {NAME} at {at}, not just after {BEFORE} at {before}`
 	elseif table.find(LiveRuns.queue, NAME) then
-		return false, `Run all's queue runs {NAME}, which turns anti-ESP's widened aim on`
+		return false, `Run all's queue runs {NAME}, which only the gates' queue runs`
 	elseif not table.find(LiveRuns.queue, BEFORE) then
 		return false, `Run all's queue no longer runs {BEFORE}`
 	elseif #NAME > NAME_BYTES then
 		return false, `{NAME} is {#NAME} B, past the run event's {NAME_BYTES}`
-	elseif listed.minutes ~= HALVES * seedMinutes then
-		return false, `The panel lists {NAME} as {listed.minutes} minutes, not {HALVES * seedMinutes}`
+	elseif listed.minutes ~= math.ceil(seedMinutes) then
+		return false, `The panel lists {NAME} as {listed.minutes} minutes, not its {seedMinutes} rounded up`
 	elseif plain.minutes ~= seedMinutes then
 		return false, `The panel lists {BEFORE} as {plain.minutes} minutes, not {seedMinutes}`
 	elseif not table.find(config.saved, NAME) then
@@ -521,30 +444,21 @@ return function (): (boolean, string | nil)
 		return false, `{NAME}'s module gives a {type(happy.scenario)}, not a scenario's function`
 	end
 
-	-- 2) The widened half with the lever on and no always-sent samples, then the booted half with it off, each with
-	-- its own probe and the levers' line before it, then the calibration after the halves, and the lever off after
+	-- 2) The booted half with every lever as the server started them and its own probe, the levers' line before it,
+	-- then the calibration after the run, and the levers as they started after
 	local passed: boolean, text: string? = happy.scenario()
-	local two: string = `{drove("widened")}; {drove("booted")}`
+	local one: string = drove(HALF)
 	local wrong: string? = wrongHalves(happy)
-	if passed ~= true or text ~= two then
+	if passed ~= true or text ~= one then
 		return false, `The run gave {passed}, {text}`
-	elseif #happy.asked ~= HALVES then
+	elseif #happy.asked ~= 1 then
 		return false, `The run asked for {#happy.asked} halves`
 	elseif wrong then
-		return false, `The run's halves read wrong: {wrong}`
+		return false, `The run's half read wrong: {wrong}`
 	end
 
-	local levers: string = happy.Levers.line()
-	local found: number? = string.find(levers, LEVER_OFF, 1, true)
-	if found == nil then
-		return false, `The levers read {levers} after the run`
-	end
-
-	local on: string = `{string.sub(levers, 1, found - 1)}{LEVER_ON}{string.sub(levers, found + #LEVER_OFF)}`
 	local events: { string } = {
-		`Bots {WIDENED} levers: {on}`,
-		`half {WIDENED}`,
-		`Bots {BOOTED} levers: {levers}`,
+		`Bots {BOOTED} levers: {happy.started}`,
 		`half {BOOTED}`,
 		`{AFTER}{CALIBRATION}`,
 	}
@@ -553,88 +467,40 @@ return function (): (boolean, string | nil)
 		return false, `The run printed and asked for:\n{table.concat(happy.events, "\n")}`
 	end
 
-	-- 3) Each way it goes wrong fails the run, naming what did, the booted half run only after every flip and
-	-- restore took, the lever off after, and the calibration still last
-	local notRun: string = `Bots {BOOTED}: not run, since {WIDENED}'s levers refused`
-	local refused: string = `Bots {WIDENED}'s levers refused: {LEVER} refused`
-
+	-- 3) Each way it goes wrong fails the run, naming what did, the levers as they started after, and the calibration
+	-- still last
 	local variants: { Variant } = {
-		{
-			kind = "widened failing",
-			answer = failing("widened"),
-			refuse = nil,
-			said = `Bots {WIDENED}: {FAILURE}; {drove("booted")}`,
-			halves = HALVES,
-		},
-		{
-			kind = "widened throwing",
-			answer = throwing("widened"),
-			refuse = nil,
-			said = `Bots {WIDENED}: it threw: {THROW}; {drove("booted")}`,
-			halves = HALVES,
-		},
-		{
-			kind = "booted failing",
-			answer = failing("booted"),
-			refuse = nil,
-			said = `{drove("widened")}; Bots {BOOTED}: {FAILURE}`,
-			halves = HALVES,
-		},
-		{
-			kind = "booted throwing",
-			answer = throwing("booted"),
-			refuse = nil,
-			said = `{drove("widened")}; Bots {BOOTED}: it threw: {THROW}`,
-			halves = HALVES,
-		},
-		{
-			kind = "a flip refused",
-			answer = driving,
-			refuse = refuseOn,
-			said = `Bots {WIDENED}: not run, since its levers refused; {refused} on: {REFUSAL}; {notRun}`,
-			halves = 0,
-		},
-		{
-			kind = "a restore refused",
-			answer = driving,
-			refuse = refuseOff,
-			said = `{drove("widened")}; {refused} off: {REFUSAL}; {notRun}`,
-			halves = 1,
-		},
+		{ kind = "booted failing", answer = failing(HALF), said = `Bots {BOOTED}: {FAILURE}` },
+		{ kind = "booted throwing", answer = throwing(HALF), said = `Bots {BOOTED}: it threw: {THROW}` },
 	}
 
 	for _, variant: Variant in variants do
 		local mounted: Mounted = mount(variant.answer, runName, true)
-		local refuse: ((mounted: Mounted) -> ())? = variant.refuse
-		if refuse then
-			refuse(mounted)
-		end
-
 		local ok: boolean, result: string? = mounted.scenario()
 		local halvesWrong: string? = wrongHalves(mounted)
 		local last: string? = mounted.events[#mounted.events]
 		if ok ~= false or result ~= variant.said then
 			return false, `With {variant.kind}, the run gave {ok}, {result}`
-		elseif #mounted.asked ~= variant.halves then
-			return false, `With {variant.kind}, the run asked for {#mounted.asked} halves, not {variant.halves}`
+		elseif #mounted.asked ~= 1 then
+			return false, `With {variant.kind}, the run asked for {#mounted.asked} halves, not 1`
 		elseif halvesWrong then
-			return false, `With {variant.kind}, the run's halves read wrong: {halvesWrong}`
+			return false, `With {variant.kind}, the run's half read wrong: {halvesWrong}`
 		elseif last ~= `{AFTER}{CALIBRATION}` then
 			return false, `With {variant.kind}, the run's last line read {last}`
 		end
 	end
 
-	-- 4) A calibration after the halves that stops still prints and fails nothing
+	-- 4) A calibration after the run that stops still prints and fails nothing
 	local stopping: Mounted = mount(driving, runName, false)
 	local stoppedPassed: boolean, stoppedText: string? = stopping.scenario()
 	local stoppedLast: string? = stopping.events[#stopping.events]
-	if stoppedPassed ~= true or stoppedText ~= two then
-		return false, `With the calibration after the halves stopping, the run gave {stoppedPassed}, {stoppedText}`
+	if stoppedPassed ~= true or stoppedText ~= one then
+		return false, `With the calibration after the run stopping, the run gave {stoppedPassed}, {stoppedText}`
 	elseif stoppedLast ~= `{AFTER}{STOPPED}` then
-		return false, `With the calibration after the halves stopping, the run's last line read {stoppedLast}`
+		return false, `With the calibration after the run stopping, the run's last line read {stoppedLast}`
 	end
 
-	-- 5) The whole report, each half's lines where it ran them: under the size, every line its half keeps there in
+	-- 5) The whole report, the half's lines where it ran them: under the size, every line the half keeps there in
 	-- order and none it drops, then the verdict
 	local report: any = LiveRuns.report(NAME, config.reportBytes, config.dropped)
 	local kept: { string } = {}

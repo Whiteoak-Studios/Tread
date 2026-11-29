@@ -37,9 +37,8 @@ return {
 		"^Bots %S+/second seed %d+ floors, upstream and stuck: ",
 
 		-- Every late reveals half's relay clocks, Tread's time a Heartbeat, its group lines and its summary, since its
-		-- server, tick and probe lines carry the figures it is read for, and the widened half's mode and counts too,
-		-- since its lines by point and distance and its reveal timing hold what that half is read for, so the halves'
-		-- report stays under the panel's limits and a plain G8 run keeps every line but one
+		-- server, tick and probe lines carry the figures it is read for, so the half's report stays under the panel's
+		-- limits and a plain G8 run keeps every line but one
 		"^Bots G8/%a+ seed %d+ relay clocks, ",
 		"^Bots G8/%a+ seed %d+ Tread ms a Heartbeat ",
 		"^Bots G8/%a+ seed %d+ group ",
@@ -48,8 +47,6 @@ return {
 		-- And every G8 run's floors, upstream and stuck line, a plain run's too, whose report would pass what the
 		-- server keeps with it, since G4 and the honest bots' reports are read from other loads
 		"^Bots G8%S* seed %d+ floors, upstream and stuck: ",
-		"^Bots G8/widened seed %d+ mode: ",
-		"^Bots G8/widened seed %d+ counts, ",
 	},
 
 	-- The single runs whose report is saved too, as each of Run all's is, under the run's start time and its name

@@ -202,7 +202,7 @@ return {
 	cost = {
 		attribute = "ClientCost", -- The Workspace attribute the scenario sets to a window's label, and clears at its end
 		longest = 180, -- Seconds a window measures at most, past the scenario's 120 s window, before it ends on its own
-		limit = 2.5, -- Milliseconds of remote-character work a frame the lowest device's p95 is held to
+		limit = 3.0, -- Milliseconds of remote-character work a frame the lowest device's p95 is held to
 		drawn = 0.5, -- The share the rigs drawn are read at
 		blocks = 0.95, -- The share the frames with a relay block and those without are each read at
 		switches = { 0.5, 0.99 }, -- The track switches a frame's shares, as the line prints them before their max

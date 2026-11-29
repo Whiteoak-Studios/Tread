@@ -1,15 +1,15 @@
 --[[
-    Step 3's levers: the widened aim and the split, each alone, and the four
-    frame caps, each through its seam, set on forwards and off backwards so
-    the far rate never stands without the relay's budget, each to its setting
+    Step 3's levers: the split, alone, and the four frame caps, each through
+    its seam, set on forwards and off backwards so the far rate never stands
+    without the relay's budget, each to its setting
 --]]
 
 --!strict
 local Step = require("../../Fixtures/DevStep/Step")
 
 -- Step 3's levers in the list's order, after verdict memory, and whether each is marked alone
-local ORDER: string = "verdictMemory,widenedAim,stageSplit,antiEspWhole,npcBudget,relayBudget,farUnderLoad"
-local ALONE: { [string]: boolean } = { widenedAim = true, stageSplit = true }
+local ORDER: string = "verdictMemory,stageSplit,antiEspWhole,npcBudget,relayBudget,farUnderLoad"
+local ALONE: { [string]: boolean } = { stageSplit = true }
 
 -- The caps as the fixture boots them, with each off, and with the settings' values changed below
 local CAPS: string = "true 0.001 0.005 20/0.5"
@@ -56,8 +56,8 @@ return function (): (boolean, string | nil)
 	local Tick: any = mounted.Tick
 	local AntiEsp: any = mounted.AntiEsp
 
-	-- 1) The fixture boots the caps on as the dev server does, the split off, and the six levers follow verdict
-	-- memory in the design's order, live and of session 3, the widened aim and the split alone and the caps not
+	-- 1) The fixture boots the caps on as the dev server does, the split off, and the five levers follow verdict
+	-- memory in the design's order, live and of session 3, the split alone and the caps not
 	local names: { string } = {}
 	local from: boolean = false
 	for _, lever: any in Levers.list do

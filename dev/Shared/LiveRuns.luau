@@ -74,7 +74,11 @@ local LiveRuns = {
 		{ name = "Openings", minutes = 1 }, -- The city block's markers 20 at a time, 3 s a batch
 		{ name = "GapCrossing", minutes = 2 }, -- Four passes of three sprints across the 2-stud gap, the player still
 		{ name = "LateReveals", minutes = 31.5 }, -- 3 seeds of a 30 s warm-up and a 600 s window
-		{ name = "LateRevealsHalves", minutes = 63 }, -- G8's load with widenedAim on, then as booted, 3 seeds each
+
+		-- G8's load as booted, in process, 3 seeds of a 30 s warm-up and a 600 s window, and two calibrations, in
+		-- whole minutes so the gates queue's line fits the panel
+		{ name = "LateRevealsHalves", minutes = 32 },
+
 		{ name = "Corrections", minutes = 0.1 }, -- Prints the counts kept since each player joined
 		{ name = "HitAgreement", minutes = 8.4 }, -- A 3 s settle, then 4 cases of a 3 s warm-up, 120 s firing, 2 s drain
 		{ name = "Versus", minutes = 4 }, -- S3, S4 and both at 300 players, a 10 s warm-up and a 40 s window each
@@ -121,7 +125,7 @@ local LiveRuns = {
 	},
 
 	-- What Run All + Gates runs one after another on one server, the live runs the gates are read from: G1's walks
-	-- first, so the step is timed before any bot load has run on the server, then the smokes, the late reveals' halves,
+	-- first, so the step is timed before any bot load has run on the server, then the smokes, the late reveals' half,
 	-- G3's two loads once before Run all's queue, that queue but its probe, ClientCost once more as G5's own, and the
 	-- probe's Actors last so they run nothing before it. Corrections needs a player's play, HitAgreement a delay tool
 	-- set on the player's device for each of its pings and GoA0 sends every player to another server, so none is here,

@@ -1,7 +1,7 @@
 --[[
     With verdict memory off, never on or flipped on and off, a seeded scene
-    gives every reason, count and ray, bit for bit, pinned by their digest
-    with the side points widened or not, and no ray asks what it met
+    gives every reason, count and ray, bit for bit, pinned by their digest,
+    and no ray asks what it met
 --]]
 
 --!strict
@@ -29,10 +29,8 @@ local OFF: boolean = false
 local NEVER_ON: boolean = false -- A scene whose memory is never turned on
 local FLIPPED: boolean = true -- And one whose memory is turned on and off before it starts
 
--- The scene's reasons, counts and ray bits with the side points at their true places, and widened as anti-ESP with no
--- verdict memory gave them
-local PLACED: string = "94e4c9e0"
-local WIDENED: string = "4a4a84ac"
+-- The scene's reasons, counts and ray bits as anti-ESP with no verdict memory gave them
+local DIGEST: string = "4a4a84ac"
 
 local BODIES: { { name: string, kind: string, at: vector, sees: boolean } } = {
 	{ name = "North", kind = "Player", at = vector.create(0, 0, 0), sees = true },
@@ -53,8 +51,8 @@ local function fold(hash: number, text: string): number
 	return hash
 end
 
--- The scene's digest with the side points widened or not, and how many of its rays asked the occluder what they met
-local function scene(toggle: boolean, widened: boolean): (string, number)
+-- The scene's digest, and how many of its rays asked the occluder what they met
+local function scene(toggle: boolean): (string, number)
 	local seed: number = SEED
 	local function roll(count: number): number
 		seed = seed * MULTIPLIER % MODULUS
@@ -67,7 +65,6 @@ local function scene(toggle: boolean, widened: boolean): (string, number)
 		server.antiEsp.lyingShare = SLICE
 	end)
 	local AntiEsp: any = Harness.AntiEsp
-	AntiEsp.useWidened(widened)
 
 	-- Turned on and off again before anything is asked, as a dev bench's flip leaves it
 	if toggle then
@@ -188,19 +185,14 @@ local function scene(toggle: boolean, widened: boolean): (string, number)
 end
 
 return function (): (boolean, string | nil)
-	for _, widened: boolean in { true, false } do
-		local expected: string = widened and WIDENED or PLACED
-		local aim: string = widened and "widened" or "placed"
+	for _, toggle: boolean in { NEVER_ON, FLIPPED } do
+		local how: string = toggle and "turned on and off" or "never on"
+		local digest: string, occluded: number = scene(toggle)
 
-		for _, toggle: boolean in { NEVER_ON, FLIPPED } do
-			local how: string = toggle and "turned on and off" or "never on"
-			local digest: string, occluded: number = scene(toggle, widened)
-
-			if digest ~= expected then
-				return false, `With memory {how} and the aim {aim} the scene's digest was {digest}, not {expected}`
-			elseif occluded ~= 0 then
-				return false, `With memory {how} and the aim {aim} the scene asked the occluder {occluded} times`
-			end
+		if digest ~= DIGEST then
+			return false, `With memory {how} the scene's digest was {digest}, not {DIGEST}`
+		elseif occluded ~= 0 then
+			return false, `With memory {how} the scene asked the occluder {occluded} times`
 		end
 	end
 

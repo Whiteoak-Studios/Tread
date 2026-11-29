@@ -14,7 +14,6 @@ local LIVE: { [string]: number } = {
 	bands = 2,
 	crowdCap = 2,
 	verdictMemory = 2,
-	widenedAim = 3,
 	stageSplit = 3,
 	antiEspWhole = 3,
 	npcBudget = 3,
@@ -23,7 +22,7 @@ local LIVE: { [string]: number } = {
 }
 local NAMES: string = table.concat({
 	"lazyDecode,ownerChecks,relayWorkers,relayClocks,outOfView,changes",
-	"bands,crowdCap,verdictMemory,widenedAim",
+	"bands,crowdCap,verdictMemory",
 	"stageSplit,antiEspWhole,npcBudget,relayBudget,farUnderLoad",
 }, ",")
 
@@ -38,7 +37,6 @@ local LINE: string = table.concat({
 	"bands (session 2, live) on",
 	"crowdCap (session 2, live) on",
 	"verdictMemory (session 2, live) off",
-	"widenedAim (session 3, live) off",
 	"stageSplit (session 3, live) off",
 	"antiEspWhole (session 3, live) on",
 	"npcBudget (session 3, live) on",
@@ -186,8 +184,7 @@ return function (): (boolean, string | nil)
 		return false, `After session 2's flip on was restored, {problem}`
 	end
 
-	-- A flip of session 3 off clears its four caps and finds each on, leaving the split and the widened aim, which it
-	-- leaves alone
+	-- A flip of session 3 off clears its four caps and finds each on, leaving the split, which it leaves alone
 	states, refused = Levers.flip(3, false)
 	if Step.caps(mounted) ~= NO_CAPS or #refused > 0 then
 		return false, `Session 3's flip off left the caps {Step.caps(mounted)}, refusing {table.concat(refused, ", ")}`

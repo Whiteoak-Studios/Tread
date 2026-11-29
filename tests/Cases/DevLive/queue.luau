@@ -41,7 +41,8 @@ local ORDER: { string } = {
 	"ParallelProbe",
 }
 
--- G1's walks, the smokes, the halves, G3's loads once, Run all's queue but its probe, G5's ClientCost, then the probe
+-- G1's walks, the smokes, the late reveals' half, G3's loads once, Run all's queue but its probe, G5's ClientCost, then
+-- the probe
 local GATES_ORDER: { string } = {
 	"G1Walks",
 	"BotsSmoke",

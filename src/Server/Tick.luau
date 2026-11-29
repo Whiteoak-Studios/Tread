@@ -11,6 +11,10 @@ local RunService = game:GetService("RunService")
 local Reports = require(script.Parent.Reports)
 
 local WINDOW_SECONDS: number = 10 -- How far back each stage's times are kept, the span stats reads its p95 over
+
+-- Whiteoak TODO: the frame times walk back WINDOW_SECONDS of Heartbeats inside this ring, so above 240 Heartbeats a
+-- second they span the newest HEARTBEATS_KEPT alone; a ring sized from the Heartbeat rate would hold the whole window,
+-- once a server runs that fast
 local HEARTBEATS_KEPT: number = 2400 -- Heartbeats the per-Heartbeat ring holds, so a reader once a second misses none
 local LABEL_PREFIX: string = "Tread" -- Before each stage's name in its profiler label
 local FINISH_LABEL: string = `{LABEL_PREFIX} finish` -- The profiler label of a hold's poll
@@ -53,6 +57,7 @@ export type Stage = {
 	between: boolean, -- Whether it runs once each Heartbeat, in its first tick or alone when none is due
 	latest: Latest?, -- With one, it runs only on the last of a Heartbeat's or a release's ticks this gives true for
 	early: Run?, -- With one, a tick that defers runs it in the stage's place and the stage's run at the next Heartbeat
+	added: boolean, -- Whether Tick.addStage added it, a game's own stage, whose runs the frame times leave out
 	label: string, -- Its profiler label
 	times: { number }, -- A ring of seconds, a run's time each, made at its full size
 	ticks: { number }, -- The tick each time's run was handed, at the time's own index in a ring of the same size
@@ -66,6 +71,8 @@ export type Stage = {
 export type Heartbeats = {
 	times: { number }, -- A ring of seconds, one a Heartbeat, made at its full size
 	flags: { number }, -- What the loop did in each, at the time's own index: the sum of its flags, TICKED to DEFERRED
+	own: { number }, -- Each one's time less the runs of the stages Tick.addStage added, at the time's own index
+	deltas: { number }, -- Each one's delta, the seconds since the Heartbeat before, at the time's own index
 	held: number, -- The Heartbeats the ring holds, up to its size
 	head: number, -- The ring index the next Heartbeat goes at
 	count: number, -- The Heartbeats since start, the one running's number while it runs
@@ -105,6 +112,7 @@ local Holder: string = "" -- The stage that last held the tick, which a poll tha
 local Flags: number = 0 -- What the Heartbeat running has done so far, as its entry's flags
 local SplitOn: boolean = false -- Whether a calm tick may defer the stage with an early part, as Tick.useSplit set it
 local Carried: number = 0 -- Seconds the waiting rest's early part took, which its stage's one entry for the tick adds
+local Added: number = 0 -- Seconds the stages Tick.addStage added have run in the Heartbeat running
 local HeldLast: boolean = false -- Whether the stage with an early part still held the tick as its last run returned
 local Calm: number = 0 -- The calm ticks in a row before the newest one
 local LastAlone: boolean = false -- Whether the newest tick ran alone, the one tick of a Heartbeat that ran nothing else
@@ -117,6 +125,8 @@ local Finishes: Ring = { times = {}, ticks = {}, beats = {}, held = 0, head = 0,
 local Beats: Heartbeats = {
 	times = table.create(HEARTBEATS_KEPT, 0),
 	flags = table.create(HEARTBEATS_KEPT, 0),
+	own = table.create(HEARTBEATS_KEPT, 0),
+	deltas = table.create(HEARTBEATS_KEPT, 0),
 	held = 0,
 	head = 0,
 	count = 0,
@@ -145,6 +155,7 @@ local function checkStage(name: string, run: Run, member: string)
 	end
 end
 
+-- A stage of Tread's own with an empty ring, which Tick.addStage marks added
 local function newStage(name: string, run: Run, between: boolean, latest: Latest?, early: Run?): Stage
 	return {
 		name = name,
@@ -152,6 +163,7 @@ local function newStage(name: string, run: Run, between: boolean, latest: Latest
 		between = between,
 		latest = latest,
 		early = early,
+		added = false,
 		label = `{LABEL_PREFIX} {name}`,
 		times = table.create(Capacity, 0),
 		ticks = table.create(Capacity, 0),
@@ -211,7 +223,8 @@ end
     One stage's run, timed into its ring and under its own xpcall, so one
     that throws loses the rest of its own work, is reported as stage with
     its name, and stops nothing after it. A deferred tick's rest adds its
-    early part's time, so the tick's one entry holds both
+    early part's time, so the tick's one entry holds both, and an added
+    stage's time is kept apart for the frame times to leave out
 --]]
 
 local function runStage(stage: Stage, tick: number)
@@ -223,6 +236,10 @@ local function runStage(stage: Stage, tick: number)
 	end
 
 	record(stage, tick, took)
+
+	if stage.added then
+		Added += took
+	end
 
 	if not ran then
 		Reports.fire(nil, "stage", stage.name)
@@ -446,7 +463,8 @@ end
     held, when every stage, the between ones included, waits for the
     release, and a hold's poll is the Heartbeat's first work, or a deferred
     tick's rest waits, which is then its first work. All of it is timed
-    into the per-Heartbeat ring with what it did
+    into the per-Heartbeat ring with what it did, that time less the added
+    stages' runs, and the Heartbeat's delta
 --]]
 
 local function frame(delta: number)
@@ -454,6 +472,7 @@ local function frame(delta: number)
 	local before: number = Ran
 	Beats.count += 1
 	Flags = 0
+	Added = 0
 	Pending += delta * Rate
 	Fresh = true
 
@@ -481,7 +500,11 @@ local function frame(delta: number)
 	Beats.flags[at] = Flags
 	Beats.head = at % HEARTBEATS_KEPT
 	Beats.held = math.min(Beats.held + 1, HEARTBEATS_KEPT)
-	Beats.times[at] = os.clock() - began
+	Beats.deltas[at] = delta
+
+	local took: number = os.clock() - began
+	Beats.times[at] = took
+	Beats.own[at] = took - Added
 end
 
 --[[
@@ -582,9 +605,12 @@ function Tick.addStage(name: string, after: string, stageRun: Run)
 		error(`server:addStage takes the name of a stage to run after, and {after} is none of {known}`, 2)
 	end
 
+	local stage: Stage = newStage(name, stageRun, false)
+	stage.added = true
+
 	-- A copy, so a tick running now finishes on the list it started with
 	local stages: { Stage } = table.clone(Stages)
-	table.insert(stages, at + 1, newStage(name, stageRun, false))
+	table.insert(stages, at + 1, stage)
 	Stages = stages
 end
 
@@ -669,6 +695,31 @@ end
 
 function Tick.heartbeats(): Heartbeats
 	return Beats
+end
+
+--[[
+    The newest Heartbeat's time less the added stages' runs, 0 before the
+    first, and a fresh list of that time for each Heartbeat from the newest
+    back while their deltas summed stay within WINDOW_SECONDS, the newest
+    always in it, which a reader may sort
+--]]
+
+function Tick.frameTimes(): (number, { number })
+	local times: { number } = {}
+	local span: number = 0
+
+	for back: number = 1, Beats.held do
+		local index: number = (Beats.head - back) % HEARTBEATS_KEPT + 1
+		span += Beats.deltas[index]
+
+		if span > WINDOW_SECONDS and back > 1 then
+			break
+		end
+
+		table.insert(times, Beats.own[index])
+	end
+
+	return times[1] or 0, times
 end
 
 -- Whether a stage has held the tick and nothing has released it yet, or a deferred tick's rest waits for the next

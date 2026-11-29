@@ -29,9 +29,7 @@ local STEP_2: string = table.concat({
 	"verdictMemory (session 2, live) off",
 }, ", ")
 
--- Step 3's: the widened aim, which no step benchmark run sets, the split left off by every run but its own, and the
--- four caps off before and on after
-local WIDENED: string = "widenedAim (session 3, live) off"
+-- Step 3's: the split left off by every run but its own, and the four caps off before and on after
 local SPLIT_OFF: string = "stageSplit (session 3, live) off"
 local CAPS_OFF: string = table.concat({
 	"antiEspWhole (session 3, live) off",
@@ -48,9 +46,9 @@ local CAPS_ON: string = table.concat({
 
 -- The levers each half's header part names: session 3's caps off before and on after, and on in both halves of a
 -- noise run, beside step 1's as they stood
-local BEFORE: string = `{STEP_1}, {BOOT}, {STEP_2}, {WIDENED}, {SPLIT_OFF}, {CAPS_OFF}`
-local AFTER: string = `{STEP_1}, {BOOT}, {STEP_2}, {WIDENED}, {SPLIT_OFF}, {CAPS_ON}`
-local NOISE_LEVERS: string = `{STEP_1_OFF}, {BOOT}, {STEP_2}, {WIDENED}, {SPLIT_OFF}, {CAPS_ON}`
+local BEFORE: string = `{STEP_1}, {BOOT}, {STEP_2}, {SPLIT_OFF}, {CAPS_OFF}`
+local AFTER: string = `{STEP_1}, {BOOT}, {STEP_2}, {SPLIT_OFF}, {CAPS_ON}`
+local NOISE_LEVERS: string = `{STEP_1_OFF}, {BOOT}, {STEP_2}, {SPLIT_OFF}, {CAPS_ON}`
 
 -- What the header says of step 3's build in every run, between its workers and its levers
 local NOTES: string = table.concat({

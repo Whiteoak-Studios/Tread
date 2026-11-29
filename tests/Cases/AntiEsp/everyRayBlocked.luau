@@ -1,8 +1,8 @@
 --[[
     A new enemy pair starts hidden, and its test casts all six rays from
     the viewer's cleared eye, leaning, to the standing target's six aim
-    points, the torso's between the two moved, staying hidden with all
-    blocked
+    points, its sides pushed out and the torso's between the two moved,
+    staying hidden with all blocked
 --]]
 
 --!strict
@@ -12,6 +12,7 @@ local HARNESS: string = "tests/Fixtures/AntiEsp/Harness.luau"
 local LOOK_AHEAD: number = 0.2 -- The harness's bot round trip, inside the example's clamp
 local LEAN: number = 12 -- Degrees, so the eye sits off the head's center
 local TOLERANCE: number = 1e-6 -- Studs a ray's end may sit from where it should
+local REACH: number = 2 -- Studs each side point is pushed out along its side: the target's 10 studs/s over 0.2 s
 
 return function (): (boolean, string | nil)
 	local Harness: any = Environment.load(HARNESS)
@@ -46,7 +47,9 @@ return function (): (boolean, string | nil)
 	local moved: vector = eye + vector.create(0, 0, -5) * LOOK_AHEAD
 
 	for index: number, point: any in points do
-		local finish: vector = feet + vector.create(0, point.up, 0) + right * point.side
+		local finish: vector = feet
+			+ vector.create(0, point.up, 0)
+			+ right * (point.side + math.sign(point.side) * REACH)
 		local origin: vector = eye
 
 		if point.lead then
