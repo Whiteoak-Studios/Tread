@@ -1,7 +1,7 @@
 --[[
     The dev place's server bootstrap: starts the dev game with Tread's
-    server, G7's shot telemetry, the clips' played reports, the live panel,
-    the bot panel, the split's switch, the ghosts, then each scenario asked for
+    server, G7's shot telemetry, the clips' reports, the live and bot panels,
+    the split's switch, the ghosts, the hold a test asks for, then its scenario
 --]]
 
 --!strict
@@ -17,6 +17,7 @@ local Clips = require(ServerScriptService.Server.Clips)
 local Game = require(ServerScriptService.Server.Game)
 local Ghost = require(ServerScriptService.Server.Ghost)
 local Hits = require(ServerScriptService.Server.Hits)
+local Limiter = require(ServerScriptService.Server.Limiter)
 local Live = require(ServerScriptService.Server.Live)
 local Run = require(ServerScriptService.Server.Bots.Run)
 local Runner = require(ServerScriptService.Server.Runner)
@@ -47,6 +48,12 @@ local read: boolean, args: any = false, nil
 
 if found then
 	read, args = pcall(studioTestService.GetTestArgs, studioTestService)
+end
+
+-- Only a test's args start the hold, which a live server has none of, and it starts before the test's scenario so it
+-- holds every frame the scenario runs
+if read and type(args) == "table" and args.limiter == true then
+	Limiter.start(Live.running)
 end
 
 -- A Play session, or a test Mike starts, names no scenario, and nothing ends it. The Runner ends a test that names one
