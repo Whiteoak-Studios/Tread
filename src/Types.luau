@@ -31,6 +31,7 @@ export type CharacterFields = {
 -- The character's state as a game reads it and the setters it changes it with, which Characters/Setters.luau defines
 export type CharacterSetters = {
 	getState: (self: Character) -> PublicState,
+	getQueued: (self: Character) -> number,
 	setMode: (self: Character, mode: MoveMode) -> (),
 	teleport: (self: Character, at: CFrame) -> (),
 	setDowned: (self: Character, downed: boolean) -> (),

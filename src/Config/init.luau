@@ -32,7 +32,7 @@ type Held = Values
 
 export type Shape = Types.Shape
 
--- A posture's hit shapes: the body capsule, the zones by name, and the height a lean tilts the upper body about
+-- A posture's hit shapes: the body capsule, the zones by name, and the height the upper body tilts about
 type PostureShapes = {
 	body: Shape,
 	zones: { [string]: Shape },
@@ -94,6 +94,15 @@ type JointLimit = {
 
 -- A key one of these tables leaves optional is read only, as Tread only reads it, so a table a game builds in its own
 -- module fits with the key given. One built there without the key fits once the game types it by its name here
+
+-- Each posture's hit shapes, and how far from level, in degrees, the aim pitch bends the upper body at most, the shapes
+-- and the drawn Waist alike; with none, they bend the whole pitch
+export type HitShapes = {
+	Stand: PostureShapes,
+	Crouch: PostureShapes,
+	Downed: PostureShapes,
+	read bend: number?,
+}
 
 -- The distance bands, and each optional limit on their rates
 export type Tiers = {
@@ -177,7 +186,7 @@ export type Shared = {
 
 	step: Settings,
 	tolerances: { Ground: number, Air: number, Swim: number, Ladder: number, Rider: number, Mantle: number }, -- Quanta
-	hitShapes: { Stand: PostureShapes, Crouch: PostureShapes, Downed: PostureShapes },
+	hitShapes: HitShapes,
 	collision: GameCollision,
 	water: Water?,
 	rules: Rules,
@@ -263,7 +272,6 @@ export type ClientSettings = {
 	drawDistance: { desktop: number, console: number, phone: number, tablet: number }, -- Studs
 	lod: { full: number, footIk: number, aim: number },
 	firstPerson: { back: number }, -- Studs the first-person copy is drawn behind the world rig, along its facing
-	read bend: number?, -- Degrees from level the drawn Waist bends at most; with none, it takes the whole aim pitch
 	read rigFolder: Instance?, -- The Workspace or a folder in it rigs draw in; with none, the pool's own TreadRigs
 	read perFrame: PerFrame?, -- With none, every kind starts all of its work at once
 	read pool: { read spare: number }?, -- The rigs the pool keeps built outside the Workspace; with none, it keeps none

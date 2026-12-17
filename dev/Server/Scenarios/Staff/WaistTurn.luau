@@ -116,18 +116,19 @@ return function (testbed: Types.Testbed, shared: Tread.Shared, lean: number, pro
 	local pivot: number = root.CFrame:PointToObjectSpace(attachment.WorldPosition).Y - bottom
 	local rest: Vector3 = root.CFrame:PointToObjectSpace(head.Position) - feet
 
-	joint.Transform = CFrame.Angles(PITCH, 0, -math.rad(lean))
+	local waist: number = shared.hitShapes.Stand.waist
+	local point: Tread.Shape = { from = rest, to = rest, radius = 0 }
+	local from: Shapes.Shapes = Shapes.cross({ body = point, zones = {}, waist = waist }, shared.hitShapes.bend)
+	local into: Shapes.Shapes = Shapes.cross({ body = point, zones = {}, waist = waist })
+
+	-- The layer holds the pitch to the bend, as Shapes.place does
+	joint.Transform = CFrame.Angles(math.min(PITCH, from.bend), 0, -math.rad(lean))
 
 	if not beats(testbed, problems) then
 		return
 	end
 
 	local turned: Vector3 = root.CFrame:PointToObjectSpace(head.Position) - feet
-
-	local waist: number = shared.hitShapes.Stand.waist
-	local point: Tread.Shape = { from = rest, to = rest, radius = 0 }
-	local from: Shapes.Shapes = Shapes.cross({ body = point, zones = {}, waist = waist })
-	local into: Shapes.Shapes = Shapes.cross({ body = point, zones = {}, waist = waist })
 	Shapes.place(from, into, vector.zero, AHEAD, lean, PITCH)
 
 	local gap: number = (turned - Engine.toVector3(into.body.from)).Magnitude

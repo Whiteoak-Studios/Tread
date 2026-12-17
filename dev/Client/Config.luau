@@ -85,8 +85,6 @@ return {
 		aim = 600, -- Remote aim pitch shows inside this, and lean wherever a character is drawn
 	},
 
-	bend = 40, -- Degrees from level the drawn torso bends at most, the pitch past it on the neck
-
 	-- Standing in where Frontier Zero tunes its own with its rig and field of view
 	firstPerson = {
 		back = 1, -- Studs the first-person copy is drawn behind the world rig, so its torso sits behind the camera

@@ -74,10 +74,10 @@ end
 --[[
     Poses a slot's rig from a step state at its distance from the viewer:
     out of Workspace past the draw distance, and inside it placed by its
-    root, playing the state's track, with its lean, its aim held to bend
-    and the recoil kicks still easing on it within lod.aim, full detail,
-    its head offset and the pitch past bend on its neck within lod.full
-    and its feet planted within lod.footIk. Its root
+    root, playing the state's track, with its lean, its aim held to the
+    hit shapes' bend, the pitch past it dropped, and the recoil kicks still
+    easing on it within lod.aim, full detail and its head offset on its
+    neck within lod.full, and its feet planted within lod.footIk. Its root
     moves at the frame's end, with every other, and one standing still
     that isn't lying down is moved too, the nudge above its target and back
     on alternate frames, while under perFrame a draw into the Workspace or
@@ -221,29 +221,21 @@ function Draw._draw(
 		collision = world.collision
 	end
 
-	-- The aim, held to bend with the kicks still easing on top, shows within lod.aim, and within lod.full the head
-	-- offset and the pitch past bend, so the head still points along the look
+	-- The aim, held to the bend the hit shapes stop at with the kicks still easing on top, shows within lod.aim, and
+	-- the head offset within lod.full
 	local aimPitch: number = 0
 	local aimYaw: number = 0
-	local past: number = 0
 	if distance <= lod.aim then
-		local bend: number? = self._settings.bend
-		local held: number = pitch
-		if bend then
-			held = math.clamp(pitch, -math.rad(bend), math.rad(bend))
-		end
-
 		local kickPitch: number, kickYaw: number = recoil(entry.kicks)
-		aimPitch = held + kickPitch
+		aimPitch = math.clamp(pitch, -self._bend, self._bend) + kickPitch
 		aimYaw = kickYaw
-		past = pitch - held
 	end
 
 	local turnYaw: number = 0
 	local turnPitch: number = 0
 	if full then
 		turnYaw = entry.headYaw
-		turnPitch = entry.headPitch + past
+		turnPitch = entry.headPitch
 	end
 
 	Animate.detail(animated, full)

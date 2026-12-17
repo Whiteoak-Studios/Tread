@@ -272,7 +272,7 @@ function Shots.start(client: Tread.Client, shared: Tread.Shared)
 		{ Stand = hitShapes.Stand, Crouch = hitShapes.Crouch, Downed = hitShapes.Downed }
 
 	for posture: Posture, shapes: GameShapes in given do
-		Postures[posture] = Shapes.cross(shapes)
+		Postures[posture] = Shapes.cross(shapes, hitShapes.bend)
 		Placings[posture] = Shapes.cross(shapes)
 
 		local zones: { [string]: Tread.Shape } = {}

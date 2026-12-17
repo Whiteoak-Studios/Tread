@@ -9,7 +9,7 @@ return {
 	center = Vector3.new(-300, 1010, 1000), -- The floor's top, beside the staff scenarios' and inside the 1,024-stud window
 	rig = Vector3.new(12, 4, 0), -- Where the DevRig's pivot stands from the center, clear of the NPC and over the floor
 
-	pitch = math.pi / 3, -- Radians the NPC aims up by, and the DevRig's Waist is turned by
+	pitch = math.pi / 3, -- Radians the NPC aims up by, past the dev table's bend, which its shapes and the DevRig's Waist stop at
 	yaw = 0.6, -- Radians the NPC faces
 	lean = 10, -- Degrees it leans right by
 

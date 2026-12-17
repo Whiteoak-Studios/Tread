@@ -100,7 +100,7 @@ local SHARED: Specs = {
 		Mantle = "whole",
 	},
 
-	hitShapes = { Stand = POSTURE, Crouch = POSTURE, Downed = POSTURE },
+	hitShapes = { Stand = POSTURE, Crouch = POSTURE, Downed = POSTURE, ["bend?"] = "bend" },
 
 	collision = {
 		["ray?"] = "function",
@@ -243,7 +243,6 @@ local CLIENT: Specs = {
 	drawDistance = { desktop = "positive", console = "positive", phone = "positive", tablet = "positive" },
 	lod = { full = "nonNegative", footIk = "nonNegative", aim = "nonNegative" },
 	firstPerson = { back = "nonNegative" },
-	["bend?"] = "bend",
 	["rigFolder?"] = "instance", -- The rig pool checks that it is the Workspace or inside it
 	["perFrame?"] = { ["switches?"] = "count", ["draws?"] = "count", ["ragdolls?"] = "count", ["builds?"] = "count" },
 	["pool?"] = { spare = "count" },

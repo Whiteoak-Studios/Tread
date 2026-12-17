@@ -21,6 +21,7 @@ export type ClientSettings = Config.ClientSettings
 -- module
 export type Step = State.Settings
 export type Collision = State.GameCollision
+export type HitShapes = Config.HitShapes
 export type Tiers = Config.Tiers
 export type Relay = Config.Relay
 export type Owner = Config.Owner

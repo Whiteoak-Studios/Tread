@@ -11,6 +11,7 @@ local Setters = {}
 local AntiEsp = require(script.Parent.Parent.AntiEsp)
 local CharacterTypes = require(script.Parent.Parent.Config.Types.Characters)
 local Collide = require(script.Parent.Parent.Parent.Step.Collide)
+local Commands = require(script.Parent.Parent.Commands)
 local Connections = require(script.Parent.Parent.Connections)
 local Constants = require(script.Parent.Parent.Parent.Constants)
 local Fields = require(script.Parent.Parent.Parent.Codec.Fields)
@@ -58,6 +59,20 @@ function Setters.getState(self: Character): PublicState
 	Guards.live(self, "character:getState")
 
 	return Steps.fill(self._slot, Guards.running("character:getState"))
+end
+
+--- How many of the player's commands wait for ticks after the newest one
+--- stepped, from 0 to ticks.ahead, and 0 for a Volt bot, which sends no
+--- commands of its own. The client picks how far ahead it runs inside
+--- ticks.ahead, so a game that grants anything by the count caps it
+--- @method getQueued
+--- @within Character
+--- @return number
+
+function Setters.getQueued(self: Character): number
+	Guards.live(self, "character:getQueued")
+
+	return Commands.depth(Links[self._slot])
 end
 
 --- Sets the character's move mode, after the game's own authority check:

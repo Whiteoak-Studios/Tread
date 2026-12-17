@@ -1,7 +1,7 @@
 --[[
-    With bend set, the Waist takes the aim pitch held to bend either way
-    with a recoil kick added after the hold, and within lod.full the Neck
-    takes the pitch past it, while with no bend the Waist takes it whole
+    Under the world's hitShapes.bend the Waist takes the aim pitch held to it
+    either way, a recoil kick added after the hold, and the Neck its head
+    offset alone, while with no limit the Waist takes the whole pitch
 --]]
 
 --!strict
@@ -20,7 +20,7 @@ local BEND: number = 40 -- Degrees, Frontier Zero's
 local LOOK: number = 85 -- Degrees of aim pitch, past the bend
 local KICK_PITCH: number = 0.1 -- Radians
 local KICK_DURATION: number = 1 -- Seconds, which the stand-in clock never moves into
-local CLOSE: number = 1e-12 -- Radians a difference of two rad() may round by
+local HEAD_PITCH: number = -0.3 -- Radians of head offset, which the Neck takes whatever the aim
 
 -- What the layer was last handed for one rig: the Waist's pitch and the Neck's
 type Aimed = { pitch: number, headPitch: number }
@@ -93,31 +93,30 @@ return function (): (boolean, string | nil)
 		local got: Aimed? = aimed[rig]
 		if got == nil then
 			return "its layer was handed nothing"
-		elseif math.abs(got.pitch - pitch) > CLOSE or math.abs(got.headPitch - headPitch) > CLOSE then
+		elseif got.pitch ~= pitch or got.headPitch ~= headPitch then
 			return `the Waist took {got.pitch} and the Neck {got.headPitch}, not {pitch} and {headPitch}`
 		end
 
 		return nil
 	end
 
-	local settings: any = Rig.settings({})
-	settings.bend = BEND
-	local rigs = Rigs.new(settings, Rig.drawDistance, Rig.collision())
+	local world: any = { collision = Rig.collision(), hitShapes = { bend = BEND } }
+	local rigs = Rigs.new(Rig.settings({}), Rig.drawDistance, Rig.collision(), world)
 	local rig: any = rigs:checkout(SLOT, {})
 	local kicked: any = rigs:checkout(KICKED, {})
-	local past: number = math.rad(LOOK) - math.rad(BEND)
 
-	-- 1) Up and down, the Waist bends to the limit and the Neck takes the rest
+	-- 1) Up and down, the Waist bends to the limit and the pitch past it is dropped, the Neck at its head offset
 	rigs:pose(SLOT, state, near, math.rad(LOOK))
-	local problem: string? = took(rig, math.rad(BEND), past)
+	local problem: string? = took(rig, math.rad(BEND), 0)
 	if problem then
 		return false, `Looking {LOOK}° up within lod.full, {problem}`
 	end
 
+	rigs:turn(SLOT, 0, HEAD_PITCH)
 	rigs:pose(SLOT, state, near, -math.rad(LOOK))
-	problem = took(rig, -math.rad(BEND), -past)
+	problem = took(rig, -math.rad(BEND), HEAD_PITCH)
 	if problem then
-		return false, `Looking {LOOK}° down within lod.full, {problem}`
+		return false, `Looking {LOOK}° down within lod.full with its head offset, {problem}`
 	end
 
 	-- 2) Past lod.full the Neck takes nothing, and the Waist still holds to the limit
@@ -131,23 +130,31 @@ return function (): (boolean, string | nil)
 	rigs:pose(KICKED, state, near, math.rad(LOOK))
 	rigs:kick(KICKED, KICK_PITCH, 0, KICK_DURATION)
 	rigs:pose(KICKED, state, near, math.rad(LOOK))
-	problem = took(kicked, math.rad(BEND) + KICK_PITCH, past)
+	problem = took(kicked, math.rad(BEND) + KICK_PITCH, 0)
 	if problem then
 		return false, `Kicked while looking {LOOK}° up, {problem}`
 	end
 
 	rigs:destroy()
 
-	-- 4) With no bend the Waist takes the whole pitch and the Neck none
-	local whole = Rigs.new(Rig.settings({}), Rig.drawDistance, Rig.collision())
-	local wholeRig: any = whole:checkout(SLOT, {})
-	whole:pose(SLOT, state, near, math.rad(LOOK))
-	problem = took(wholeRig, math.rad(LOOK), 0)
-	if problem then
-		return false, `With no bend, looking {LOOK}° up, {problem}`
-	end
+	-- 4) With no world, no hit shapes or no bend in them, the Waist takes the whole pitch and the Neck none
+	local unlimited: { [string]: any } = {
+		["no world"] = false,
+		["no hit shapes"] = { collision = Rig.collision() },
+		["no bend"] = { collision = Rig.collision(), hitShapes = {} },
+	}
 
-	whole:destroy()
+	for name: string, given: any in unlimited do
+		local whole = Rigs.new(Rig.settings({}), Rig.drawDistance, Rig.collision(), given or nil)
+		local wholeRig: any = whole:checkout(SLOT, {})
+		whole:pose(SLOT, state, near, math.rad(LOOK))
+		problem = took(wholeRig, math.rad(LOOK), 0)
+		if problem then
+			return false, `With {name}, looking {LOOK}° up, {problem}`
+		end
+
+		whole:destroy()
+	end
 
 	return true, nil
 end

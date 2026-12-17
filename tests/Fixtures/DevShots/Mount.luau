@@ -37,10 +37,12 @@ export type Mounted = {
 	sampled: { Sampled },
 }
 
--- Options for a mount: the shooter's config in place of the dev client's, and the input sample run before it
+-- Options for a mount: the shooter's config in place of the dev client's, the input sample run before it, and the shared
+-- table's hitShapes.bend, degrees
 export type Options = {
 	shots: { [string]: any }?,
 	input: ((command: { [string]: any }) -> ())?,
+	bend: number?,
 }
 
 -- A stand-in for Roblox's Random over Park and Miller's generator, drawing a number between two
@@ -164,6 +166,7 @@ function Mount.new(options: Options?): Mounted
 		})
 	end
 
+	rig.shared.hitShapes.bend = given.bend
 	rig.start()
 	Shots.start(rig.handle, rig.shared)
 

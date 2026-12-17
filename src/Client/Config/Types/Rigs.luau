@@ -44,7 +44,6 @@ export type Settings = {
 	read spectate: Spectate?, -- Read the first time a rig is outlined, which errors without it
 	read perFrame: PerFrame?, -- Read once, by new
 	read pool: index<ClientSettings, "pool">,
-	read bend: index<ClientSettings, "bend">, -- The aim pitch past it goes on the Neck
 	read rigFolder: index<ClientSettings, "rigFolder">, -- Read once, by new
 	read smoothing: { read turn: number? }?, -- The owner's drawn turn's ease a second, read at each pose; 0 or none off
 }
@@ -106,6 +105,7 @@ export type Fields = {
 	_drawDistance: number,
 	_collision: Collision,
 	_world: World?, -- The world whose casts each plant reads as they stand then, nil to plant through _collision
+	_bend: number, -- The most radians of aim pitch either way a Waist takes, math.huge for no limit
 	_rootHeight: number, -- The template's root above its lowest point, so a rig's feet stand on a state's position
 	_places: { Place },
 	_folder: Instance, -- Where rigs are drawn, the settings' rigFolder or the pool's own

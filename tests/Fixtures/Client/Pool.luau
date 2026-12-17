@@ -192,11 +192,12 @@ function Pool.new(): Pool
 
 	-- The Rigs module the handle requires, whose new hands back this pool's rigs
 	pool.module = {
-		new = function (settings: any, drawDistance: number, collision: any): any
+		new = function (settings: any, drawDistance: number, collision: any, world: any): any
 			pool.made += 1
 			pool.settings = settings
 			pool.drawDistance = drawDistance
 			pool.collision = collision
+			pool.world = world
 
 			return rigs
 		end,

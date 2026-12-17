@@ -42,14 +42,14 @@ local function standing(sample: Tread.Sample): CFrame
 end
 
 -- The frame the upper body turns in, at the waist above the feet, by the lean first and the pitch second
-local function tilted(sample: Tread.Sample, waist: number, lean: number): CFrame
-	return standing(sample) * CFrame.new(0, waist, 0) * CFrame.Angles(PITCH, 0, -math.rad(lean))
+local function tilted(sample: Tread.Sample, waist: number, lean: number, pitch: number): CFrame
+	return standing(sample) * CFrame.new(0, waist, 0) * CFrame.Angles(pitch, 0, -math.rad(lean))
 end
 
 -- Where Roblox's own CFrames put an own-space point of the sample's shapes: tilted at the waist only above it
-local function composed(sample: Tread.Sample, at: Vector3, waist: number, lean: number): Vector3
+local function composed(sample: Tread.Sample, at: Vector3, waist: number, lean: number, pitch: number): Vector3
 	if at.Y > waist then
-		return tilted(sample, waist, lean) * Vector3.new(at.X, at.Y - waist, at.Z)
+		return tilted(sample, waist, lean, pitch) * Vector3.new(at.X, at.Y - waist, at.Z)
 	end
 
 	return standing(sample) * at
@@ -116,9 +116,10 @@ local function aim(testbed: Types.Testbed, problems: { string }): Tread.Sample?
 end
 
 --[[
-    The sample's shapes against Roblox's own composition, the points at or
-    below the waist untilted, the head back along the facing, and a ray down
-    the tilted axis striking the head where one down the upright line does not
+    The sample's shapes against Roblox's own composition at the aim held to
+    the shared table's bend, the points at or below the waist untilted, the
+    head back along the facing, and a ray down the tilted axis striking the
+    head where one down the upright line does not
 --]]
 
 local function history(
@@ -130,6 +131,8 @@ local function history(
 )
 	local stand = shared.hitShapes.Stand
 	local waist: number = stand.waist
+	local bend: number? = shared.hitShapes.bend
+	local pitch: number = bend and math.min(PITCH, math.rad(bend)) or PITCH
 
 	if sample.posture ~= POSTURE then
 		table.insert(problems, `the NPC's sample was placed {sample.posture}, not {POSTURE}`)
@@ -143,7 +146,7 @@ local function history(
 	local points: number = 0
 
 	local function compare(name: string, got: Vector3, at: Vector3)
-		local gap: number = (got - composed(sample, at, waist, lean)).Magnitude
+		local gap: number = (got - composed(sample, at, waist, lean, pitch)).Magnitude
 		points += 1
 
 		if at.Y > waist then
@@ -200,7 +203,7 @@ local function history(
 
 	-- 3) A ray down the tilted axis strikes the head; one down the upright line through its old place does not
 	local reach: number = given.to.Y - waist + ABOVE
-	local axis: Vector3 = tilted(sample, waist, lean).UpVector
+	local axis: Vector3 = tilted(sample, waist, lean, pitch).UpVector
 	local pivot: Vector3 = standing(sample) * Vector3.new(0, waist, 0)
 	local over: Vector3 = standing(sample) * Vector3.new(0, given.to.Y + ABOVE, 0)
 
@@ -224,7 +227,7 @@ end
 --[[
     Everything once the floor stands: the lean in the history's whole steps,
     the NPC's sample judged against Roblox's own composition, then the
-    DevRig's Waist turned by the same lean and pitch
+    DevRig's Waist turned by the same lean and held pitch
 --]]
 
 local function run(testbed: Types.Testbed, problems: { string }, figures: { string })

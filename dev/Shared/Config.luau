@@ -179,8 +179,11 @@ local Shared: Tread.Shared = {
 
 	-- Each posture's capsules in the character's own space, and the height the lean and aim pitch tilt the upper body
 	-- about, the DevRig's Waist joint above its lowest point. Each body's radius is the smallest tenth of a stud that
-	-- holds every zone at any pitch and lean, since the dev hit test reads zones only for a shot that meets the body
+	-- holds every zone at any lean and any pitch to straight up or down, so at every pitch bend lets through, since the
+	-- dev hit test reads zones only for a shot that meets the body
 	hitShapes = {
+		bend = 40, -- Degrees from level the aim pitch bends the shapes and the drawn torso at most
+
 		Stand = {
 			body = { from = Vector3.new(0, 1, 0), to = Vector3.new(0, 4, 0), radius = 1.7 },
 			zones = {

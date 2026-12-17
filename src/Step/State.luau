@@ -198,11 +198,13 @@ export type Grid = {
 	found: { number }, -- The places a test's cells hold, reused by every test
 }
 
--- The shared table's hit shapes as the world reads them: each posture's waist, which a lean tilts the upper body about
+-- The shared table's hit shapes as a world's readers read them: each posture's waist, which a lean tilts the upper body
+-- about, and the most degrees from level the aim pitch bends it, nil for no limit
 export type HitShapes = {
 	read Stand: { read waist: number },
 	read Crouch: { read waist: number },
 	read Downed: { read waist: number },
+	read bend: number?,
 }
 
 -- The read-only context the step reads, which World.new builds

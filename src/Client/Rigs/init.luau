@@ -150,7 +150,8 @@ end
     @ drawDistance | this device class's character draw distance
     @ collision | the step's own casts, which feet are planted with
     @ world | the world whose casts feet are planted with in place of
-    collision, read at each plant, since a platform wraps them later
+    collision, read at each plant, since a platform wraps them later, and
+    whose hit shapes' bend, read once here, holds every Waist's aim pitch
 --]]
 
 function Rigs.new(settings: Settings, drawDistance: number, collision: Collision, world: World?): Self
@@ -205,6 +206,8 @@ function Rigs.new(settings: Settings, drawDistance: number, collision: Collision
 
 	local perFrame: PerFrame = settings.perFrame or UNCAPPED
 	local pool: index<Settings, "pool"> = settings.pool
+	local hitShapes: State.HitShapes? = world and world.hitShapes
+	local bend: number? = hitShapes and hitShapes.bend
 
 	local fields: Fields = {
 		_settings = settings,
@@ -212,6 +215,7 @@ function Rigs.new(settings: Settings, drawDistance: number, collision: Collision
 		_drawDistance = drawDistance,
 		_collision = collision,
 		_world = world,
+		_bend = bend and math.rad(bend) or math.huge,
 		_rootHeight = rootHeight,
 		_places = places,
 		_folder = folder,

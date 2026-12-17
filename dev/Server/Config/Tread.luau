@@ -5,7 +5,11 @@
 --]]
 
 --!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+local Packages = ReplicatedStorage.Packages
+
+local Tread = require(Packages.Tread)
 
 -- The city block's and the monuments' occluder-only parts, set inside their walls, which the server has from the
 -- place's load
@@ -28,6 +32,35 @@ local FOOTSTEP_RANGE: { [string]: number } = { walk = 40, sprint = 60, jump = 60
 
 -- What anti-ESP's rays may hit, the occluders and solid terrain, typed as the list the setting takes
 local OCCLUSION: { Instance } = { Occluders, MonumentOccluders, Workspace.Terrain }
+
+-- Anti-ESP's aim points, studs above the feet and across the line from the viewer, for the DevRig in its 5-stud hull;
+-- the torso's ray leads with both bodies' movement. Typed, since the points that don't lead leave lead out
+local AIM: Tread.Aim = {
+	Stand = {
+		{ up = 5, side = 0 }, -- The head's top
+		{ up = 4, side = -1.4 }, -- The shoulders
+		{ up = 4, side = 1.4 },
+		{ up = 3, side = 0, lead = true }, -- The torso's center
+		{ up = 1, side = -0.5 }, -- The lower legs
+		{ up = 1, side = 0.5 },
+	},
+	Crouch = {
+		{ up = 3, side = 0 },
+		{ up = 2.4, side = -1.4 },
+		{ up = 2.4, side = 1.4 },
+		{ up = 1.9, side = 0, lead = true },
+		{ up = 0.6, side = -0.5 },
+		{ up = 0.6, side = 0.5 },
+	},
+	Downed = {
+		{ up = 1.2, side = 0 },
+		{ up = 0.8, side = -1.4 },
+		{ up = 0.8, side = 1.4 },
+		{ up = 0.6, side = 0, lead = true },
+		{ up = 0.4, side = -0.5 },
+		{ up = 0.4, side = 0.5 },
+	},
+}
 
 -- Set true on Workspace before the server starts to boot it with the out-of-view rate, records as changes, the
 -- past a reveal carries and the owner's checks off, since the server reads all four levers at its start
@@ -111,34 +144,7 @@ return {
 	budget = { soft = 64, hard = 96 }, -- KB/s a viewer gets across every Volt stream
 
 	antiEsp = {
-		-- Studs above the feet and across the line from the viewer, for the DevRig in its 5-stud hull; the torso's
-		-- ray leads with both bodies' movement
-		aim = {
-			Stand = {
-				{ up = 5, side = 0 }, -- The head's top
-				{ up = 4, side = -1.4 }, -- The shoulders
-				{ up = 4, side = 1.4 },
-				{ up = 3, side = 0, lead = true }, -- The torso's center
-				{ up = 1, side = -0.5 }, -- The lower legs
-				{ up = 1, side = 0.5 },
-			},
-			Crouch = {
-				{ up = 3, side = 0 },
-				{ up = 2.4, side = -1.4 },
-				{ up = 2.4, side = 1.4 },
-				{ up = 1.9, side = 0, lead = true },
-				{ up = 0.6, side = -0.5 },
-				{ up = 0.6, side = 0.5 },
-			},
-			Downed = {
-				{ up = 1.2, side = 0 },
-				{ up = 0.8, side = -1.4 },
-				{ up = 0.8, side = 1.4 },
-				{ up = 0.6, side = 0, lead = true },
-				{ up = 0.4, side = -0.5 },
-				{ up = 0.4, side = 0.5 },
-			},
-		},
+		aim = AIM,
 		lookAheadMin = 0.15,
 		lookAheadMax = 0.45,
 		slice = 0.002, -- Seconds anti-ESP may take a Heartbeat

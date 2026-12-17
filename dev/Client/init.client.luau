@@ -218,7 +218,6 @@ local clientSettings: Tread.ClientSettings = {
 	drawDistance = Config.drawDistance,
 	lod = Config.lod,
 	firstPerson = Config.firstPerson,
-	bend = Config.bend,
 	spectate = Config.spectate,
 	perFrame = Config.perFrame,
 	pool = Config.pool,

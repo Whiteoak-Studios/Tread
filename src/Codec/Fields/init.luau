@@ -271,7 +271,7 @@ function readEntry(entry: Entry, into: Values): number?
 		return entry.index
 	end
 
-	local list: { Value } = into[name]
+	local list: { Value? } = into[name] -- Optional, since a shorter list clears the tail with nil
 	if type(list) ~= "table" then
 		list = {}
 		into[name] = list

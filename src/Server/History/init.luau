@@ -76,9 +76,10 @@ function History.start(shared: Shared, server: ServerSettings)
 	BandSigmas = server.rewind.bandSigmas
 	BandMax = server.rewind.bandMax
 
-	Postures.Stand = Shapes.cross(shared.hitShapes.Stand)
-	Postures.Crouch = Shapes.cross(shared.hitShapes.Crouch)
-	Postures.Downed = Shapes.cross(shared.hitShapes.Downed)
+	local bend: number? = shared.hitShapes.bend
+	Postures.Stand = Shapes.cross(shared.hitShapes.Stand, bend)
+	Postures.Crouch = Shapes.cross(shared.hitShapes.Crouch, bend)
+	Postures.Downed = Shapes.cross(shared.hitShapes.Downed, bend)
 
 	Store.startedAt = os.clock()
 	Store.started = true
