@@ -269,8 +269,7 @@ Tread holds no game values and ships no default for any setting. Every gameplay 
 | `step.eyeEase` | How fast the eye eases to a new height, per second. |
 | `step.clearance` | The eye's distance from walls and ceilings, studs. |
 | `step.clearanceStart` | How far below the hull's top the clearance cast starts, above `clearance`. |
-| `step.lean` | The lean limit either way, degrees. |
-| `step.leanShift` | The eye's shift at full lean, a `Vector3`: sideways, then down. |
+| `step.lean` | The lean limit either way, degrees. The eye's shift at full lean is worked out from each posture's `hitShapes` waist and eye height. |
 | `step.leanRate` | The fastest lean the server accepts, degrees a second. |
 | `step.headCone` | The head offset's cone either side of facing, degrees. |
 | `step.ladderDrop` | How far below level, in degrees, a climber's look may point before forward input on a ladder loses its up part, and before a body on the ground stops mounting one. Above 0 and below 90. |
@@ -365,6 +364,7 @@ Tread holds no game values and ships no default for any setting. Every gameplay 
 | `sample` | The per-tick input sample. |
 | `look` | The per-frame look. |
 | `rig` | The rig template, a Model. |
+| `rigFolder` | Optional. The folder rigs draw in, which must be the Workspace or inside it. Given, Tread makes no `Workspace.TreadRigs`, and the folder is the game's to keep or destroy. Left out, rigs draw in `Workspace.TreadRigs`, which Tread makes. |
 | `joints` | Each logical joint's AnimationConstraint name in the rig. |
 | `animations` | One Animation per state Tread plays, by the state's name, `slide` among them only when the shared table gives `step.slide`, and any others the game keeps beside them. |
 | `dress`, `undress`, `hold` | The hooks that put a look and a held item on a rig and take them off. |
@@ -376,8 +376,10 @@ Tread holds no game values and ships no default for any setting. Every gameplay 
 | `bodies.jointLimits` | Each logical joint's ragdoll limits in degrees, `{ tilt, twistLower, twistUpper }`, a BallSocketConstraint's own three, for every joint but `Root`. |
 | `spectate.outline` | The outline a spectating moderator's client draws every other player with, through walls: `{ fill: Color3, fillTransparency: number, outline: Color3, outlineTransparency: number }`, transparencies 0 to 1. |
 | `smoothing.decay`, `smoothing.snap` | How fast the visual error offset after a correction shrinks, per second, and the correction size, in studs, that snaps. |
+| `smoothing.turn` | Optional. How fast, per second, the local player's own world rig and first-person copy ease toward their facing on the shortest arc, 0 or more. It is cosmetic: facing, the hit shapes, the eye and shots never read it. Left out or 0, the turn isn't eased. |
 | `drawDistance.desktop`, `console`, `phone`, `tablet` | The character draw distance per device class, studs. Tread reads the class once at start: console on a ten-foot interface, desktop with no touch or with a keyboard, phone on a small touch display, tablet otherwise. It is also the render distance the client starts with and sends the server, until the game calls `client:setRenderDistance`. |
 | `lod.full`, `lod.footIk`, `lod.aim` | The distances, in studs, inside which a rig animates in full, plants its feet, and shows aim pitch. Lean shows wherever a character is drawn. |
+| `bend` | Optional. The drawn torso's bend limit from level, degrees above 0 and at most 90. The Waist takes the aim pitch up to it, with a recoil kick added after, and the pitch past it goes onto the Neck within `lod.full`. The hit shapes keep the whole pitch. Left out, the Waist takes the whole pitch. |
 | `firstPerson.back` | How far behind the world rig, in studs along its facing, the local player's first-person copy is drawn, 0 or more, so its torso stays behind a camera at the eye. The camera, the eye and everything the server reads stay where they are. Tune it to your rig, field of view and near plane: on Roblox's stock R15 rig at a 70° view, 1 stud kept the walking body clear of a 0.1-stud near plane, and a 0.5-stud near plane needed 1.55 looking straight down. While a rig is the copy, its model is named `FirstPersonCopy`. |
 | `perFrame.switches` | Optional, a whole number of 1 or more: the most track switches, from one track to another, the client's rigs make a frame. Given, a switch waits for the frame's end with its rig's track still playing, and the frame's end plays up to the cap: the switches that waited from frames before first, in the order they came, then the frame's new ones nearest first. A rig's first track plays at once, outside the cap. The frame's end is the end of the client's frame and of each `playback:render`. Left out, every switch plays at once. |
 | `perFrame.draws` | Optional, a whole number of 1 or more: the most rigs the client puts into the Workspace a frame, a rig's first draw for its slot and its return from past the draw distance alike. Given, such a draw waits out of the Workspace for the frame's end, which draws up to the cap in the same order as `perFrame.switches`. Left out, every rig is drawn at once. |
@@ -402,13 +404,23 @@ Each entry point checks its tables before it does anything else, and errors nami
 
 #### Type-checking a game's tables
 
-Under luau-lsp's new type checker:
+A settings table built in a game's own module often needs a type there to fit Tread's under luau-lsp's new type checker. The rules below hold in luau-lsp 1.70.0 and 1.71.0.
 
-- `collision`'s five keys are read-only in the type, so a game's own module of its four functions fits as a whole.
-- `tiers.outOfView`, `tiers.crowd`, `tiers.underLoad`, `relay`, `relay.changes`, `relay.workers`, `relay.timeout`, `relay.clocks`, `relay.budget`, `relay.split`, `relay.past`, `owner`, `owner.checks`, `antiEsp.whole`, `npcs.budget` and `bots.agree` are read-only in the type too, so a `tiers`, `relay`, `owner`, `antiEsp`, `npcs` or `bots` table built in a game's own module fits whether it gives the key or not.
+- Type each table that leaves out an optional key, since 1.71.0 refuses it untyped. Every settings table with an optional key inside it has a type named for its key: `Tread.Step`, `Tread.Collision`, `Tread.Tiers`, `Tread.Relay`, `Tread.Owner`, `Tread.AntiEsp`, `Tread.Aim` for `antiEsp.aim`, `Tread.Npcs`, `Tread.Bots`, `Tread.Smoothing` and `Tread.PerFrame`. A table typed this way fits with or without its optional keys:
+
+  ```lua
+  local tiers: Tread.Tiers = {
+      bands = { { aim = 20, floor = 15 }, { aim = 10, floor = 10 } },
+      edges = { { enter = 350, leave = 385 } },
+  }
+  ```
+
+- Type the local, as above. A cast, `{ ... } :: Tread.Tiers`, fits too, but it lets a misspelled required key through.
+- A table that gives every one of its optional keys, `lead` on each aim point included, fits untyped.
+- A module of the four collision functions, passed whole as `collision`, gives no `include`, so it returns itself cast: `return Cast :: Tread.Collision`. A literal that names the four functions, as in the shared table above, needs no cast.
 - A table that names its keys, built in another module, fits no map type. Type each map built outside the start call's literal as the map: `hitShapes.*.zones`, `footsteps.range`, `joints`, `animations` and `bodies.jointLimits`.
-- The strings in a field declaration are singletons in `Tread.Field`, so a `fields` table built in its own module needs a cast, `:: Tread.Fields`, or they widen to `string`.
-- A whole settings table built in another module and passed as it is gets none of its optional keys, such as `bots`. Build the table in a literal where it is passed, as the examples above do.
+- The strings in a field declaration are singletons in `Tread.Field`, so a `fields` table built in its own module needs its type, `local fields: Tread.Fields` or a `:: Tread.Fields` cast, or they widen to `string`.
+- A whole settings table built in another module and passed as it is needs its type there too: `Tread.Shared`, `Tread.ServerSettings` or `Tread.ClientSettings`.
 
 ## The API
 
@@ -459,7 +471,7 @@ The recording taps on the server handle are under [Recording taps and clip playb
 Every member errors on a handle that has ended, but for the `destroy` that follows a character's `die` or `sleep`, or an NPC's `die`.
 
 - `character.player: Player | Bot` is who the character belongs to.
-- `character:getState(): State` gives the state the last tick produced, the same table until the next tick refills it.
+- `character:getState(): State` gives the state the last tick produced, the same table until the next tick refills it. A read after a teleport's landing, `setMode` or `setDowned` refills it without waiting for a tick, so it shows the change.
 - `character:setMode(mode: MoveMode)` sets `"Walk"`, `"Noclip"`, which flies through everything, or `"Parked"`, which holds the body still and sends it to no other player. The game makes its own authority check first. Coming back to Walk runs depenetration, and a body no spot frees is reported as `stuck`.
 - `character:teleport(at: CFrame)` is the one teleport function. It returns at once. Once the destination is ready or `teleport.timeout` passes, it sets the feet at `at`'s position, facing along its look, with velocity zeroed, the epoch moved on and queued commands dropped, then raises `onTeleported`, and a player's own client hears the landed facing through `client:onTeleported`. A second teleport replaces the first, and a death, a sleep or a destroy cancels it.
 - `character:setDowned(downed: boolean)` puts the character in the Downed posture or takes it out. Out of it, the character crouches, and the step stands it up through its ceiling check.
@@ -525,10 +537,10 @@ The client runs `dress`, `undress` and `hold` each under its own `xpcall`, so a 
 
 The root re-exports every public type under its own name.
 
-- `Shared`, `ServerSettings` and `ClientSettings` are the three tables under [Configuration](#configuration).
+- `Shared`, `ServerSettings` and `ClientSettings` are the three tables under [Configuration](#configuration). `Step`, `Collision`, `Tiers`, `Relay`, `Owner`, `AntiEsp`, `Aim`, `Npcs`, `Bots`, `Smoothing` and `PerFrame` are the tables inside them with an optional key, each named for its key ([Type-checking a game's tables](#type-checking-a-games-tables)).
 - `Server`, `Client` and `Playback` are the handles. `Character`, `Npc`, `Sleeper` and `Body` are the server's handles for each kind of body, and `Target` is `Character | Npc | Sleeper`.
 - `Bot` is Volt's bot, `{ Name: string }`.
-- `State` is a body's public state: `root: Vector3` (the feet, the hull's bottom center), `facing: number` (radians, along -Z at 0), `velocity: Vector3`, `grounded: boolean`, `groundNormal: Vector3` (zero off the ground), `groundMaterial: Enum.Material`, `mode: Mode`, `posture: Posture`, `moveMode: MoveMode`, `eye: Vector3` (the cleared eye), `look: Vector3`, `hullCenter: Vector3`, `standingBox: Box`, `lyingBox: Box`, `apex: number`, `platform: number` (the ridden platform's id, 0 for none) and `epoch: number`.
+- `State` is a body's public state: `root: Vector3` (the feet, the hull's bottom center), `facing: number` (radians, along -Z at 0), `velocity: Vector3`, `grounded: boolean`, `groundNormal: Vector3` (zero off the ground), `groundMaterial: Enum.Material`, `mode: Mode`, `posture: Posture`, `moveMode: MoveMode`, `eye: Vector3` (the cleared eye), `look: Vector3`, `hullCenter: Vector3`, `standingBox: Box`, `lyingBox: Box`, `apex: number`, `platform: number` (the ridden platform's id, 0 for none), `epoch: number`, `sprint: boolean`, and `jumps: number` and `lands: number`, the 2-bit jump and land counters, which wrap at 4, so compare each read with the last.
 - `Box` is `{ cframe: CFrame, size: Vector3 }`. `standingBox` is the hull as it stands, crouched for a crouched, downed or swimming body, and `lyingBox` is `step.lyingBox` along the facing. Both are filled at every posture.
 - `Mode` is `"Ground" | "Air" | "Swim" | "Ladder" | "Mantle" | "Slide"`, `Posture` is `"Stand" | "Crouch" | "Downed"`, and `MoveMode` is `"Walk" | "Noclip" | "Parked"`. `"Slide"` is the crouch slide's mode, which only a game that gives `step.slide` ever sees.
 - `Command` is `number` (a u16), `forward` and `right` (each -1 to 1), `jump`, `crouch`, `sprint` and `aim` (the button levels), `pressed` (`{ jump, crouch, sprint, aim }`, the presses Tread derives from the levels), `yaw` and `pitch` (the base look, radians), `lean` (degrees), `headYaw` and `headPitch` (the head offset, degrees), and `fields`, the game's declared command fields by name.
@@ -837,7 +849,7 @@ Tread keeps no cheat score and punishes nothing. It reports each event through `
 | `stuck` | Depenetration finds no clear spot for a body. | The depth in studs. |
 | `sleep` | A sleep or a boot rebuild is refused past the sleeper limit. | The sleepers held. |
 | `stage` | A stage, a game stage or one body's step errors. | The stage's name. |
-| `packet`, `handshake`, `listener`, `handler`, `outgoing`, `queue`, `departed` | Volt's other failures on Tread's scope, under Volt's own kind names. | Volt's detail. |
+| `packet`, `handshake`, `listener`, `handler`, `outgoing`, `queue`, `budget`, `departed` | Volt's other failures on Tread's scope, under Volt's own kind names. | Volt's detail. |
 
 A create that finds no slot free errors instead, naming the held-back count.
 

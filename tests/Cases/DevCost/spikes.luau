@@ -155,11 +155,11 @@ return function (): (boolean, string | nil)
 
 	-- 2) Each set of slow frames counts what lay in their deltas
 	local _, line: string = Cost.summary(window, "Mike", "mouse")
-	if not line:find(HITCHES, 1, true) then
+	if not string.find(line, HITCHES, 1, true) then
 		return false, `The line "{line}" holds no "{HITCHES}"`
-	elseif not line:find(PAST_MEDIAN, 1, true) then
+	elseif not string.find(line, PAST_MEDIAN, 1, true) then
 		return false, `The line "{line}" holds no "{PAST_MEDIAN}"`
-	elseif not line:find(PAST_HITCH, 1, true) then
+	elseif not string.find(line, PAST_HITCH, 1, true) then
 		return false, `The line "{line}" holds no "{PAST_HITCH}"`
 	end
 

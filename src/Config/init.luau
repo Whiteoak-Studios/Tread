@@ -52,9 +52,11 @@ export type AimPoint = {
 	read lead: boolean?, -- Cast from the eye moved over the look-ahead to the point moved by the target's velocity
 }
 
--- A posture's aim points in the order their rays are cast. Read only, as Tread only reads them, so a list a game builds
--- in its own module fits whichever of its points lead
+-- A posture's aim points in the order their rays are cast
 export type AimPoints = { read [number]: AimPoint }
+
+-- Every posture's, 1 to PLAYER_RAYS each
+export type Aim = { read Stand: AimPoints, read Crouch: AimPoints, read Downed: AimPoints }
 
 -- A distance band's send rates in Hz: the rate it aims for, and the floor a viewer past its soft budget may cut it to
 export type Band = {
@@ -90,9 +92,67 @@ type JointLimit = {
 	twistUpper: number,
 }
 
+-- A key one of these tables leaves optional is read only, as Tread only reads it, so a table a game builds in its own
+-- module fits with the key given. One built there without the key fits once the game types it by its name here
+
+-- The distance bands, and each optional limit on their rates
+export type Tiers = {
+	bands: { Band }, -- Nearest first, 1 to MAX_BANDS of them
+	edges: { Edge }, -- One fewer than the bands, the nearest first, each between the band it follows and the next
+
+	-- The aim and floor a player outside a viewer's view cone is held to, Hz, the cone's half-angle in degrees, and the
+	-- studs inside which no player is held to it; with none, no player is
+	read outOfView: { rate: number, cone: number, radius: number }?,
+
+	read crowd: Crowd?, -- With none, every player a viewer is sent goes at its band's rates
+	read underLoad: UnderLoad?, -- Needs relay.budget; with none, no band's rates change under load
+}
+
+-- The relay's optional behaviors, each flag left out or false off
+export type Relay = {
+	read changes: boolean?, -- Each record goes as its change since what the viewer last acknowledged, not whole
+	read workers: number?, -- The Actor workers that take the viewers' turns, left out or 0 none
+	read timeout: number?, -- Seconds a round out on the workers may take before it is given up, which workers need
+	read clocks: boolean?, -- The relay times each part of its runs for stats
+	read budget: number?, -- Seconds of the server's own script a run may take before the viewers left wait for the next
+	read split: boolean?, -- A calm tick sends its blocks a Heartbeat later, to spread its work over its frames
+	read past: boolean?, -- A reveal of a player anti-ESP had hidden carries its last few records, which needs changes
+}
+
+-- Whether a player whose check agrees with the server's state is sent an acknowledgment in place of its OwnerState,
+-- left out or false not
+export type Owner = { read checks: boolean? }
+
+export type AntiEsp = {
+	read aim: Aim,
+	lookAheadMin: number, -- Seconds
+	lookAheadMax: number,
+	slice: number, -- Seconds it may take a Heartbeat
+	hiddenRate: number, -- Hz
+	nearRadius: number, -- Studs from the viewer's eye inside which a hidden pair is rechecked every server tick instead
+	visibleRate: number, -- Hz
+	hold: number, -- Seconds
+	failOpen: number,
+	lyingShare: number, -- Seconds of each slice, at most slice, kept for sleeper and body pairs while any wait
+	include: { Instance }, -- What its rays may hit, CanCollide on or off: the occluder folder, and Terrain
+	-- Whether the slice's timers, walks and queue drains stop at its deadline as its tests do, left out or false not
+	read whole: boolean?,
+}
+
+-- Studs inside which an NPC is sent every relay tick, Hz beyond, and studs past which none is, and the seconds a tick's
+-- NPC steps may take before the NPCs left wait a tick, left out no limit
+export type Npcs = { near: number, farRate: number, range: number, read budget: number? }
+
+-- Seconds a bot's connection reports, and whether every bot is taken as agreeing with its OwnerState, left out or false
+-- not
+export type Bots = { rtt: number, read agree: boolean? }
+
+-- How fast the visual error offset shrinks a second, the studs past which a correction snaps, and how fast, a second,
+-- the local player's own drawn turn eases toward their facing, left out or 0 not at all
+export type Smoothing = { decay: number, snap: number, read turn: number? }
+
 -- The most of each costly kind of rig work the client starts a frame, each left out to start all of it at once: track
--- switches, rigs put into the Workspace, ragdolls, and spare rigs built toward pool.spare. Read only, so a table a game
--- builds in its own module fits with any of them
+-- switches, rigs put into the Workspace, ragdolls, and spare rigs built toward pool.spare
 export type PerFrame = {
 	read switches: number?,
 	read draws: number?,
@@ -131,66 +191,14 @@ export type ServerSettings = {
 	slots: { reserve: number }, -- The slots sleepers may never take
 	relevancy: { enter: number, leave: number }, -- Studs
 
-	tiers: {
-		bands: { Band }, -- Nearest first, 1 to MAX_BANDS of them
-		edges: { Edge }, -- One fewer than the bands, the nearest first, each between the band it follows and the next
-
-		-- The aim and floor a player outside a viewer's view cone is held to, Hz, the cone's half-angle in degrees,
-		-- and the studs inside which no player is held to it; with none, no player is. Tread only reads it, so a
-		-- tiers table a game builds in its own module fits with it or without it
-		read outOfView: { rate: number, cone: number, radius: number }?,
-
-		-- The crowd cap; with none, every player a viewer is sent goes at its band's rates. Read only, as outOfView is
-		read crowd: Crowd?,
-
-		-- The far rate under load, which needs relay.budget; with none, no band's rates change under load. Read only,
-		-- as outOfView is
-		read underLoad: UnderLoad?,
-	},
-
-	-- Whether each record goes as its change since what the viewer last acknowledged, left out or false whole, how
-	-- many Actor workers take the viewers' turns, left out or 0 none, the seconds a round out on them may take before
-	-- it is given up, which workers need, whether the relay times each part of its runs for stats, left out or false
-	-- not, the seconds of the server's own script a run may take before the viewers left wait for the next, left
-	-- out no limit, whether a calm tick sends its blocks a Heartbeat later to spread its work over its frames, left
-	-- out or false not, and whether a reveal of a player anti-ESP had hidden carries its last few records, which needs
-	-- changes, left out or false not. Read only, as tiers.outOfView is, so a game's own relay table fits
-	read relay: {
-		read changes: boolean?,
-		read workers: number?,
-		read timeout: number?,
-		read clocks: boolean?,
-		read budget: number?,
-		read split: boolean?,
-		read past: boolean?,
-	}?,
-
-	-- Whether a player whose check agrees with the server's state is sent an acknowledgment in place of its OwnerState,
-	-- left out or false not. Read only, as relay is, so a game's own owner table fits
-	read owner: { read checks: boolean? }?,
-
+	tiers: Tiers,
+	read relay: Relay?,
+	read owner: Owner?,
 	weights: { near: number, far: number, shooter: number, cone: number }, -- The allocator's priorities
 	shotNear: { rate: number, seconds: number },
 	budget: { soft: number, hard: number }, -- KB/s a viewer gets across every Volt stream
 
-	antiEsp: {
-		read aim: { read Stand: AimPoints, read Crouch: AimPoints, read Downed: AimPoints }, -- 1 to PLAYER_RAYS each
-		lookAheadMin: number, -- Seconds
-		lookAheadMax: number,
-		slice: number, -- Seconds it may take a Heartbeat
-		hiddenRate: number, -- Hz
-		-- Studs from the viewer's eye inside which a hidden pair is rechecked once every server tick, in place of
-		-- hiddenRate
-		nearRadius: number,
-		visibleRate: number, -- Hz
-		hold: number, -- Seconds
-		failOpen: number,
-		lyingShare: number, -- Seconds of each slice, at most slice, kept for sleeper and body pairs while any wait
-		include: { Instance }, -- What its rays may hit, CanCollide on or off: the occluder folder, and Terrain
-		-- Whether the slice's timers, walks and queue drains stop at its deadline as its tests do, left out or false
-		-- not. Read only, so a game's own antiEsp table fits with it or without it
-		read whole: boolean?,
-	},
+	antiEsp: AntiEsp,
 
 	footsteps: {
 		-- Studs each kind of step is heard at, keyed walk, sprint, jump and land; a kind with none is silent. A map,
@@ -200,10 +208,7 @@ export type ServerSettings = {
 	},
 
 	sleepers: { radius: number, rays: number, retest: number, rate: number, hold: number },
-	-- Studs inside which an NPC is sent every relay tick, Hz beyond, and studs past which none is, and the seconds a
-	-- tick's NPC steps may take before the NPCs left wait a tick, left out no limit. Read only, so a game's own npcs
-	-- table fits with it or without it
-	npcs: { near: number, farRate: number, range: number, read budget: number? },
+	npcs: Npcs,
 	history: { seconds: number },
 
 	rewind: {
@@ -222,9 +227,7 @@ export type ServerSettings = {
 
 	beforeCommand: (character: Character, command: Command) -> (),
 	prestream: ((player: Player, at: CFrame) -> any)?, -- Returns a Promise that resolves once the destination is ready
-	-- Seconds a bot's connection reports, which only a server that creates bots sets, and whether every bot is taken
-	-- as agreeing with its OwnerState, left out or false not
-	bots: { rtt: number, read agree: boolean? }?,
+	bots: Bots?, -- Only a server that creates bots sets it
 }
 
 -- The client entry point's own settings
@@ -256,10 +259,12 @@ export type ClientSettings = {
 		outline: { fill: Color3, fillTransparency: number, outline: Color3, outlineTransparency: number },
 	},
 
-	smoothing: { decay: number, snap: number },
+	smoothing: Smoothing,
 	drawDistance: { desktop: number, console: number, phone: number, tablet: number }, -- Studs
 	lod: { full: number, footIk: number, aim: number },
 	firstPerson: { back: number }, -- Studs the first-person copy is drawn behind the world rig, along its facing
+	read bend: number?, -- Degrees from level the drawn Waist bends at most; with none, it takes the whole aim pitch
+	read rigFolder: Instance?, -- The Workspace or a folder in it rigs draw in; with none, the pool's own TreadRigs
 	read perFrame: PerFrame?, -- With none, every kind starts all of its work at once
 	read pool: { read spare: number }?, -- The rigs the pool keeps built outside the Workspace; with none, it keeps none
 }

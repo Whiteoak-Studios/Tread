@@ -57,7 +57,7 @@ return function (): (boolean, string | nil)
 			local ran: boolean, problem: any = pcall(refusal.call)
 			if ran then
 				return `{refusal.by} took {refusal.label}`
-			elseif not tostring(problem):find(refusal.by, 1, true) then
+			elseif not string.find(tostring(problem), refusal.by, 1, true) then
 				return `{refusal.label} failed with "{problem}", not {refusal.by}'s refusal`
 			end
 		end

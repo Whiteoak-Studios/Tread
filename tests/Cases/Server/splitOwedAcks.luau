@@ -56,7 +56,7 @@ return function (): (boolean, string | nil)
 	-- Older before newer, as the client takes them
 	local last: number = 0
 	for _, arrival: string in side.arrivals do
-		local at: string? = arrival:match("^owner (%d+)")
+		local at: string? = string.match(arrival, "^owner (%d+)")
 		if at then
 			local tick: number = tonumber(at) :: number
 			if tick <= last then

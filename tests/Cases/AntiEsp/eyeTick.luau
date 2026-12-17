@@ -58,8 +58,8 @@ local LAYOUTS: { [string]: Layout } = {
 
 -- Each layout's digest, as a module clearing every eye afresh each slice gave it
 local EXPECTED: { [string]: string } = {
-	small = "d95ca838cbbb4cbd483c3fb525a7ddd5ecb44958384a7606e4b335ecf1215f44",
-	wide = "a076898843adb495935923aac5ab61b21cf32a8bc964edc323a75e0ceca3e2df",
+	small = "9f7e523194a1c3ef18b437bf8f3f9956dd09124e0fdf9126602695e570050204",
+	wide = "d17f38ed021fac31c9fbc5ccc5e77614aa94ec8b5e08b8107614c7c23533081f",
 }
 
 --[[

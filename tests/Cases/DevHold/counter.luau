@@ -93,7 +93,7 @@ return function (): (boolean, string | nil)
 	end
 
 	local json: string = serde.encode("json", ticks)
-	if not json:find(JSON_GAPS, 1, true) then
+	if not string.find(json, JSON_GAPS, 1, true) then
 		return false, `Its JSON read {json}, with no {JSON_GAPS}`
 	end
 

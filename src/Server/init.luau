@@ -8,12 +8,15 @@
 local Server = {}
 Server.__index = Server
 
+local Workspace = game:GetService("Workspace")
+
 local AntiEsp = require(script.AntiEsp)
 local Bodies = require(script.Bodies)
 local Characters = require(script.Characters)
 local Commands = require(script.Commands)
 local Config = require(script.Parent.Config)
 local Connections = require(script.Connections)
+local Constants = require(script.Parent.Constants)
 local Endpoints = require(script.Endpoints)
 local Fields = require(script.Parent.Codec.Fields)
 local History = require(script.History)
@@ -35,6 +38,7 @@ local Tick = require(script.Tick)
 local Types = require(script.Parent.Types)
 
 local TICK_WRAP: number = Store.TICK_WRAP
+local RAGDOLL_GROUP: string = Constants.RAGDOLL_GROUP
 
 type Changed = Taps.Changed
 type Fields = ServerTypes.Fields
@@ -59,10 +63,32 @@ local function clock(): number
 	return os.clock()
 end
 
+--[[
+    Registers the collision group every client's ragdolls share and sets it
+    never to collide with itself, which only the server may do. A failure
+    warns and the start goes on, with ragdolls colliding with themselves
+--]]
+
+local function groupRagdolls()
+	local made: boolean, problem: unknown = pcall(function ()
+		if not Workspace:IsCollisionGroupRegistered(RAGDOLL_GROUP) then
+			Workspace:RegisterCollisionGroup(RAGDOLL_GROUP)
+		end
+
+		Workspace:CollisionGroupSetCollidable(RAGDOLL_GROUP, RAGDOLL_GROUP, false)
+	end)
+
+	if not made then
+		local reason: string = `the {RAGDOLL_GROUP} collision group could not be set up: {problem}`
+		warn(`Ragdolls collide with themselves, since {reason}`)
+	end
+end
+
 --- Starts Tread's server with the game's shared table and server settings,
 --- checking both first and erroring on the first key missing or wrong. It
---- binds Tread's own Volt endpoints at the rates the settings give, starts
---- the tick on Heartbeat and returns the server handle. It runs once a
+--- binds Tread's own Volt endpoints at the rates the settings give,
+--- registers the collision group the clients' ragdolls share, starts the
+--- tick on Heartbeat and returns the server handle. It runs once a
 --- server, requires Tread's generated server module only inside it, and
 --- never yields
 --- @function start
@@ -84,6 +110,7 @@ function Server.start(shared: Shared, server: ServerSettings): Self
 
 	Started = true
 	Store.clock = clock
+	groupRagdolls()
 
 	Slots.start(server.slots.reserve)
 	Connections.start(server.rewind.rttSmoothing, server.bots)

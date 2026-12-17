@@ -94,8 +94,8 @@ local function keyNames(directory: string, into: { string })
 		local path: string = `{directory}/{entry}`
 		if fs.isDir(path) then
 			keyNames(path, into)
-		elseif entry:match(MODULE_FILE) then
-			for name: string in fs.readFile(path):gmatch(KEY_CODE) do
+		elseif string.match(entry, MODULE_FILE) then
+			for name: string in string.gmatch(fs.readFile(path), KEY_CODE) do
 				table.insert(into, name)
 			end
 		end

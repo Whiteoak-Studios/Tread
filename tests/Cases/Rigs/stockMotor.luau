@@ -36,7 +36,7 @@ return function (): (boolean, string | nil)
 	local made: boolean, problem: any = pcall(Rigs.new, settings, Rig.drawDistance, Rig.collision())
 	if made then
 		return false, `Rigs.new took a stock rig whose {JOINT} is a Motor6D`
-	elseif not tostring(problem):find(JOINT, 1, true) then
+	elseif not string.find(tostring(problem), JOINT, 1, true) then
 		return false, `Rigs.new refused a stock rig whose {JOINT} is a Motor6D without naming it: {problem}`
 	end
 

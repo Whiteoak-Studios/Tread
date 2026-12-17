@@ -38,7 +38,7 @@ export type GameHit = {
 
 -- The shared table's collision key: a game's own four functions, or none of them and the instances engine casts may
 -- hit. Beside its own functions, include narrows the overlap probe to those parts, which otherwise tests every part
--- with CanCollide on. Tread only reads each key, so a table of the functions a game builds in its own module fits
+-- with CanCollide on. Tread only reads each key
 export type GameCollision = {
 	read ray: ((origin: Vector3, direction: Vector3) -> GameHit?)?,
 	read sweep: ((center: Vector3, size: Vector3, direction: Vector3) -> GameHit?)?,
@@ -99,7 +99,6 @@ export type Settings = {
 	clearance: number, -- The eye's distance from walls and ceilings
 	clearanceStart: number, -- How far below the hull's top the clearance cast starts
 	lean: number, -- The lean limit, degrees
-	leanShift: Vector3, -- The eye's shift at full lean, which the world holds as a vector
 	leanRate: number, -- The fastest lean the server accepts
 	headCone: number, -- The head offset's cone around facing, degrees
 	ladderDrop: number, -- Degrees below level past which a climb loses its up part and a grounded body never mounts
@@ -114,7 +113,7 @@ export type Settings = {
 	ladderJump: number,
 	headSlide: number, -- How fast a character slides off another's head
 	lyingBox: LyingBox,
-	slide: Slide?,
+	read slide: Slide?, -- With none, nothing slides. Read only, so a step table from a game's own module fits with it
 }
 
 return {}

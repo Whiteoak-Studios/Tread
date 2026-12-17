@@ -28,6 +28,7 @@ local UNCAPPED: PerFrame = {} -- The caps of a pool given none, under which ever
 local EACH_FRAME: boolean = false -- A gate whose requests each pose asks again, as a switch's and a draw's are
 local UNTIL_GRANTED: boolean = true -- A gate whose requests stand until the frame's end grants them, as a ragdoll's do
 local DESCENDANTS: boolean = true -- A joint is found anywhere in the rig, not among the model's children alone
+local FOLDER: string = "TreadRigs" -- The folder in Workspace the pool makes where the settings give no rigFolder
 
 -- The 15 R15 joints mode A's adapter maps, each a logical name the game's joints map names an instance for
 local JOINTS: { string } = {
@@ -142,7 +143,9 @@ end
     as its root, each R15 joint as an AnimationConstraint, legs whose knees
     can bend, an Animation for every state and the limits of every joint
     but Root. The caps of perFrame and the spare rigs of pool, each read
-    once here, hold what its frame's end starts
+    once here, hold what its frame's end starts. Rigs draw in rigFolder,
+    refused unless it is the Workspace or inside it, or with none in a
+    folder the pool makes in Workspace
 
     @ drawDistance | this device class's character draw distance
     @ collision | the step's own casts, which feet are planted with
@@ -156,6 +159,16 @@ function Rigs.new(settings: Settings, drawDistance: number, collision: Collision
 		error(`Rigs.new takes a Model as the rig template, not a {typeof(given)}`, 2)
 	elseif not given.Archivable then
 		error(`The rig template {given.Name} is not Archivable, so it can't be cloned`, 2)
+	end
+
+	-- A rig drawn outside the Workspace never renders
+	local rigFolder: Instance? = settings.rigFolder
+	if rigFolder ~= nil then
+		local instance: boolean = typeof(rigFolder) == "Instance"
+		if not instance or rigFolder ~= Workspace and not rigFolder:IsDescendantOf(Workspace) then
+			local named: string = instance and rigFolder:GetFullName() or typeof(rigFolder)
+			error(`The client settings' rigFolder must be the Workspace or inside it, not {named}`, 2)
+		end
 	end
 
 	local template: Model = prepare(given)
@@ -184,9 +197,11 @@ function Rigs.new(settings: Settings, drawDistance: number, collision: Collision
 	local places: { Place } = Animate.places(root, joints)
 	local rootHeight: number = root.CFrame.Position.Y - lowest(template)
 
-	local folder: Folder = Instance.new("Folder")
-	folder.Name = "TreadRigs"
-	folder.Parent = Workspace
+	local folder: Instance = rigFolder or Instance.new("Folder")
+	if rigFolder == nil then
+		folder.Name = FOLDER
+		folder.Parent = Workspace
+	end
 
 	local perFrame: PerFrame = settings.perFrame or UNCAPPED
 	local pool: index<Settings, "pool"> = settings.pool
@@ -200,6 +215,7 @@ function Rigs.new(settings: Settings, drawDistance: number, collision: Collision
 		_rootHeight = rootHeight,
 		_places = places,
 		_folder = folder,
+		_made = rigFolder == nil,
 		_pool = {} :: { Entry },
 		_slots = {} :: { [number]: Entry },
 		_rigs = {} :: { Entry },
@@ -220,6 +236,8 @@ function Rigs.new(settings: Settings, drawDistance: number, collision: Collision
 		_copy = nil :: Entry?,
 		_watched = nil :: number?,
 		_speed = AUTHORED,
+		_eased = nil :: number?,
+		_easedAt = 0,
 		_firstPerson = FirstPerson.new(),
 		_container = nil :: Model?,
 		_destroyed = false,
@@ -262,6 +280,7 @@ function Rigs._build(self: Self): Entry
 		state = nil,
 		pitch = 0,
 		back = 0,
+		heading = 0,
 		full = false,
 		admitted = false,
 		dying = false,
@@ -293,7 +312,8 @@ end
 
 --[[
     Destroys every rig, pooled, drawn or lying, disconnects the layer and
-    every marker callback, and cancels each ragdoll's next check
+    every marker callback, and cancels each ragdoll's next check. A
+    rigFolder the game gave stays, and a folder the pool made goes
 --]]
 
 function Rigs.destroy(self: Self)
@@ -326,8 +346,18 @@ function Rigs.destroy(self: Self)
 	table.clear(self._listeners)
 	self._own = nil
 	self._copy = nil
-	self._folder:Destroy()
 	self._template:Destroy()
+
+	-- The outlined rigs' model is the pool's own even inside a folder the game gave, which stays
+	local container: Model? = self._container
+	if container then
+		container:Destroy()
+		self._container = nil
+	end
+
+	if self._made then
+		self._folder:Destroy()
+	end
 end
 
 local _: Types.Own, _: Types.Pool, _: Types.Draw, _: Types.Tracks, _: Types.Deaths, _: Types.View =

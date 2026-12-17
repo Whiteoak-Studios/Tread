@@ -26,6 +26,7 @@ local KINDS: { [string]: boolean } = {
 	outgoing = true,
 	queue = true,
 	departed = true,
+	budget = true,
 }
 
 export type Kind =
@@ -49,6 +50,7 @@ export type Kind =
 	| "outgoing"
 	| "queue"
 	| "departed"
+	| "budget"
 
 type Bot = { Name: string }
 type Callback = (player: (Player | Bot)?, kind: Kind, measurement: number | string) -> ()

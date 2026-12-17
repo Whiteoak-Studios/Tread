@@ -1,13 +1,15 @@
 --[[
     World.new builds the step's world, its time step one tick of the
-    simulation rate and the lean's shift crossed once, and refuses a rate
-    that is no finite number above 0 and rules that are no function
+    simulation rate, the full lean's sine and cosine, and no waists without
+    hit shapes, and refuses a rate that is no finite number above 0 and
+    rules that are no function
 --]]
 
 --!strict
 local Environment = require("../../Environment")
 
 local WORLD: string = "src/Step/World.luau"
+local MATH: string = "src/Step/Math.luau"
 local SCENE: string = "tests/Fixtures/Step/Scene.luau"
 local CASTS: string = "tests/Fixtures/Step/Collision.luau"
 local RATE: number = 20
@@ -27,15 +29,18 @@ end
 return function (): (boolean, string | nil)
 	local World: any = Environment.load(WORLD)
 	local Scene: any = Environment.load(SCENE)
+	local Math: any = Environment.load(MATH)
 	local collision: any = Environment.load(CASTS)({})
 
 	local world: any = World.new(Scene.settings, RATE, collision, water, rules, true)
-	local shift: Vector3 = Scene.settings.leanShift
+	local lean: number = Scene.settings.lean * Math.DEGREES
 
 	if world.delta ~= 1 / RATE then
 		return false, `the world's delta was {world.delta}, where {1 / RATE} was expected`
-	elseif world.leanShift ~= vector.create(shift.X, shift.Y, shift.Z) then
-		return false, `the world's leanShift was {world.leanShift}, where {shift} crossed was expected`
+	elseif world.leanSine ~= Math.sin(lean) or world.leanCosine ~= Math.cos(lean) then
+		return false, `the world's lean held {world.leanSine} and {world.leanCosine}, not the sine and cosine of {lean}`
+	elseif world.hitShapes ~= nil or next(world.waists) ~= nil then
+		return false, "a world given no hit shapes held some, or a waist"
 	elseif world.settings ~= Scene.settings or world.collision ~= collision then
 		return false, "the world lost its settings or its collision"
 	elseif world.water ~= water or world.rules ~= rules or world.isServer ~= true then

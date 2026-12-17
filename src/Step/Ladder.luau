@@ -130,11 +130,13 @@ end
     plus up, losing the up part with the look further below level than the
     game's ladder drop, back input moves back along the look, and the
     velocity eases toward it at the game's ladder ease. A jump launches it
-    off along its look at the game's ladder jump. Gives back whether it
-    jumped
+    off along its look at the game's ladder jump, its upward part taking the
+    tick's gravity as a fall does, so it rises by the average of its upward
+    speeds before and after. Gives back whether it jumped
 
     @ speed | the tick's ladder speed, under the rules' cap
     @ jumping | whether a jump press the rules allow came this tick
+    @ gravity | the tick's gravity, studs/s²
 --]]
 
 function Ladder.run(
@@ -143,7 +145,8 @@ function Ladder.run(
 	world: World,
 	forward: number,
 	speed: number,
-	jumping: boolean
+	jumping: boolean,
+	gravity: number
 ): boolean
 	local settings: Settings = world.settings
 	local delta: number = world.delta
@@ -164,10 +167,14 @@ function Ladder.run(
 
 	if jumping then
 		local launch: number = settings.ladderJump
-		state.velocity = vector.create(lookX * launch, lookY * launch, lookZ * launch)
+		local upward: number = lookY * launch
+		local after: number = math.max(upward - gravity * delta, -settings.terminal)
+		local rise: number = (upward + after) / 2 * delta
+
+		state.velocity = vector.create(lookX * launch, after, lookZ * launch)
 		state.mode = "Air"
 		state.ladder = 0
-		Collide.move(state, state.velocity * delta, world)
+		Collide.move(state, vector.create(lookX * launch * delta, rise, lookZ * launch * delta), world)
 
 		if state.grounded then
 			state.mode = "Ground"

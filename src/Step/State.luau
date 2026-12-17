@@ -198,6 +198,13 @@ export type Grid = {
 	found: { number }, -- The places a test's cells hold, reused by every test
 }
 
+-- The shared table's hit shapes as the world reads them: each posture's waist, which a lean tilts the upper body about
+export type HitShapes = {
+	read Stand: { read waist: number },
+	read Crouch: { read waist: number },
+	read Downed: { read waist: number },
+}
+
 -- The read-only context the step reads, which World.new builds
 export type World = {
 	settings: Settings,
@@ -207,7 +214,10 @@ export type World = {
 	isServer: boolean,
 	delta: number, -- Seconds a simulation tick covers
 	tick: number, -- The simulation tick being stepped
-	leanShift: vector, -- The settings' leanShift, crossed once
+	hitShapes: HitShapes?, -- The shared table's, nil for a world whose eye takes no lean shift
+	waists: { [Posture]: number }, -- Each posture's waist from hitShapes, none without them
+	leanSine: number, -- The sine and cosine of the full lean, settings.lean
+	leanCosine: number,
 	ladders: { Ladder },
 	bodies: { State }, -- The live players and NPCs this tick, each body's state where it stands now
 	grid: Grid?, -- Where those bodies stand, which the hull tests read; nil walks every body

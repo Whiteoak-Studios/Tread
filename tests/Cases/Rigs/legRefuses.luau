@@ -72,7 +72,7 @@ return function (): (boolean, string | nil)
 		end
 
 		for _, word: string in trial.says do
-			if not tostring(problem):find(word, 1, true) then
+			if not string.find(tostring(problem), word, 1, true) then
 				return false, `Rigs.new refused {trial.name} without naming {word}: {problem}`
 			end
 		end

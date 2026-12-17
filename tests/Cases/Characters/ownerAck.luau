@@ -98,7 +98,7 @@ local function run(options: Options): (Run?, string?)
 
 	local feed: any = Spectate.feed
 	Spectate.feed = function (key: any, data: buffer, length: number)
-		fed = buffer.tostring(data):sub(1, length)
+		fed = string.sub(buffer.tostring(data), 1, length)
 		feed(key, data, length)
 	end
 
@@ -203,7 +203,7 @@ local function compare(label: string, options: Options, heard: Run, reference: R
 		local due: boolean = options.checks and acknowledged(options, tick)
 		local unchanged: boolean = options.change == nil or tick < CHANGE_AT
 
-		if due and owner ~= full:sub(1, ACK_BYTES) then
+		if due and owner ~= string.sub(full, 1, ACK_BYTES) then
 			return `{label}: tick {tick} sent {#owner} B, not the full OwnerState's first {ACK_BYTES}`
 		elseif not due and #owner <= ACK_BYTES then
 			return `{label}: tick {tick} sent an acknowledgment, where the full OwnerState goes`

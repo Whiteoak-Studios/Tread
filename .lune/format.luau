@@ -21,10 +21,10 @@ local Skipped: { [string]: boolean } = {}
 local Files: { string } = {}
 
 -- Whiteoak TODO: a .styluaignore line is an exact path or a folder/**; match full globs here once a line needs one
-for line: string in fs.readFile(IGNORE_FILE):gmatch(LINE) do
-	local path: string = (line:gsub(FOLDER_GLOB, ""))
+for line: string in string.gmatch(fs.readFile(IGNORE_FILE), LINE) do
+	local path: string = (string.gsub(line, FOLDER_GLOB, ""))
 
-	if path:find("*", 1, true) then
+	if string.find(path, "*", 1, true) then
 		error(`{IGNORE_FILE} line {line} is a glob this script cannot match; list a path or a folder/**`)
 	end
 
@@ -46,7 +46,7 @@ local function collect(directory: string)
 
 		if fs.isDir(path) then
 			collect(path)
-		elseif name:match(LUAU_FILE) then
+		elseif string.match(name, LUAU_FILE) then
 			table.insert(Files, path)
 		end
 	end
@@ -97,7 +97,7 @@ format(Batch)
 -- Only an anonymous function puts a parenthesis straight after the keyword, so the restore is safe
 for _, path: string in Files do
 	local source: string = fs.readFile(path)
-	local restored: string = source:gsub(UNSPACED, SPACED)
+	local restored: string = string.gsub(source, UNSPACED, SPACED)
 
 	if restored ~= source then
 		fs.writeFile(path, restored)

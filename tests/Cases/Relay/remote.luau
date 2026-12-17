@@ -247,7 +247,7 @@ return function (): (boolean, string | nil)
 
 		-- What the serial side sent, so the totals show each part of a block was reached
 		for _, line: string in serial.log do
-			local kind: string = line:match("^(%a+)") :: string
+			local kind: string = string.match(line, "^(%a+)") :: string
 			if kind == "ask" then
 				totals.asks += 1
 			elseif kind == "withheld" then
@@ -271,7 +271,7 @@ return function (): (boolean, string | nil)
 
 		local decoded: any = Block.new()
 		for _, line: string in serial.log do
-			local bytes: string? = line:match("^block [^ ]* (.*)$")
+			local bytes: string? = string.match(line, "^block [^ ]* (.*)$")
 			if bytes then
 				Block.read(buffer.fromstring(bytes), decoded)
 				totals.hides += decoded.hideCount

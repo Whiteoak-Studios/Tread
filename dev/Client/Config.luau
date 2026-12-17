@@ -69,6 +69,7 @@ return {
 	smoothing = {
 		decay = 15, -- How fast the visual error offset shrinks, per second
 		snap = 2, -- Studs: a correction larger than this snaps
+		turn = 83.2, -- How fast the local player's own drawn turn eases, per second: 0.75 of the gap a frame at 60 FPS
 	},
 
 	drawDistance = {
@@ -83,6 +84,8 @@ return {
 		footIk = 128,
 		aim = 600, -- Remote aim pitch shows inside this, and lean wherever a character is drawn
 	},
+
+	bend = 40, -- Degrees from level the drawn torso bends at most, the pitch past it on the neck
 
 	-- Standing in where Frontier Zero tunes its own with its rig and field of view
 	firstPerson = {

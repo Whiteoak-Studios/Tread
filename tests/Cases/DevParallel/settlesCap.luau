@@ -54,7 +54,7 @@ return function (): (boolean, string | nil)
 	-- 1) A cap below 0 or between whole numbers is refused
 	for _, cap: number in REFUSED do
 		local made: boolean, failure: any = pcall(Settles.new, "Case", cap, SETTINGS)
-		if made or not tostring(failure):find(WHOLE, 1, true) then
+		if made or not string.find(tostring(failure), WHOLE, 1, true) then
 			return false, `A cap of {cap} made a sampler: {made}, its error {failure}`
 		end
 	end

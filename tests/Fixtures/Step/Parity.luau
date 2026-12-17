@@ -18,7 +18,7 @@ local State = require(ReplicatedStorage.Packages.Tread.Step.State)
 local Step = require(ReplicatedStorage.Packages.Tread.Step)
 local World = require(ReplicatedStorage.Packages.Tread.Step.World)
 
-local EXPECTED: number = 1291920442 -- The hash Lune's own run gives, which every realm's run must match
+local EXPECTED: number = 626810121 -- The hash Lune's own run gives, which every realm's run must match
 local SIMULATION_RATE: number = 20 -- Frontier Zero's rates.simulation, in Hz
 local START: vector = vector.create(-20, Geometry.floor + Constants.SKIN, -12)
 local F64_BYTES: number = 8
@@ -211,7 +211,8 @@ end
 --]]
 
 function Parity.run(flip: boolean): number
-	local world: World = World.new(Scene.settings, SIMULATION_RATE, Casts(Ceiling.parts), nil, rules, true)
+	local world: World =
+		World.new(Scene.settings, SIMULATION_RATE, Casts(Ceiling.parts), nil, rules, true, Scene.hitShapes)
 	local state: State = Scene.state(START, true)
 	local bytes: buffer = buffer.create(F64_BYTES)
 	local hash: number = OFFSET_BASIS

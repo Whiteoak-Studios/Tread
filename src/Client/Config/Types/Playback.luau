@@ -35,7 +35,7 @@ export type Rates = { simulation: number, relay: number }
 -- What the client handle hands a playback, and the signals it raises for it
 export type Settings = {
 	rigs: RigsTypes.Rigs, -- The client's own pool, which no live rig holds while a playback runs
-	world: World, -- The client's world, whose settings, water and rules the clip's own world shares
+	world: World, -- The client's world, whose settings, water, rules and hit shapes the clip's own world shares
 	collision: Collision, -- The step's casts with no platform in them, which the clip's world wraps with its own
 	platforms: { Platform }, -- Every platform registered on the client, which the clip's world registers again
 	clock: number?, -- The server's simulation tick as the client counts it, nil before the handshake names it

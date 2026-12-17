@@ -55,7 +55,7 @@ return function (): (boolean, string | nil)
 	local twice: boolean, problem: any = pcall(rigs.checkout, rigs, OTHER, outfit, true)
 	if twice then
 		return false, "A second own checkout was taken"
-	elseif not tostring(problem):find("already the local player's own", 1, true) then
+	elseif not string.find(tostring(problem), "already the local player's own", 1, true) then
 		return false, `A second own checkout failed with the wrong reason: {problem}`
 	elseif #calls ~= 0 then
 		return false, `The refused own checkout made {#calls} hook calls`

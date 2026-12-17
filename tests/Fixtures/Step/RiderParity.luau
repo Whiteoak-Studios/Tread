@@ -19,7 +19,7 @@ local State = require(ReplicatedStorage.Packages.Tread.Step.State)
 local Step = require(ReplicatedStorage.Packages.Tread.Step)
 local World = require(ReplicatedStorage.Packages.Tread.Step.World)
 
-local EXPECTED: number = 713853712 -- The hash Lune's own run gives, which every realm's run must match
+local EXPECTED: number = 2424753629 -- The hash Lune's own run gives, which every realm's run must match
 local SIMULATION_RATE: number = 20 -- Frontier Zero's rates.simulation, in Hz
 local WRAP: number = 2 ^ 16 -- The ticks world.tick wraps in
 local START: number = 65530 -- The run's first tick, a few before the u16 wrap, so the run crosses it

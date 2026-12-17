@@ -114,7 +114,7 @@ return function (): (boolean, string | nil)
 		local path: string = `{SCENARIOS}/{each.name}.luau`
 		local scope: { [string]: any } = {}
 		for name: string, value: any in roblox do
-			if name:match(DATATYPE) then
+			if string.match(name, DATATYPE) then
 				scope[name] = value
 			end
 		end

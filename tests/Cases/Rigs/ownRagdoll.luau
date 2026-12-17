@@ -5,8 +5,6 @@
 --]]
 
 --!strict
-local roblox: any = require("@lune/roblox") -- Its typedefs leave out implementMethod
-
 local Environment = require("../../Environment")
 local Owner = require("../../Fixtures/Rigs/Owner")
 
@@ -18,16 +16,6 @@ local NEXT: number = 14
 local SHOWN: number = 0
 
 return function (): (boolean, string | nil)
-	-- Lune's Workspace has no collision groups, which a ragdoll sets up the first time
-	roblox.implementMethod("Workspace", "IsCollisionGroupRegistered", function (_: any, _: string): boolean
-		return true
-	end)
-	roblox.implementMethod(
-		"Workspace",
-		"CollisionGroupSetCollidable",
-		function (_: any, _: string, _: string, _: boolean) end
-	)
-
 	local Rigs = Environment.load(RIGS)
 	local Rig = Environment.load(RIG)
 

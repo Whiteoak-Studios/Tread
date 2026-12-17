@@ -14,7 +14,7 @@ local Bridge = {}
 --]]
 
 function Bridge.parse(value: string): (string?, number?)
-	local scenario: string?, text: string? = value:match(REQUEST)
+	local scenario: string?, text: string? = string.match(value, REQUEST)
 	local seed: number? = text and tonumber(text)
 
 	-- A seed's remainder by 1 is 0 only for a whole, finite number

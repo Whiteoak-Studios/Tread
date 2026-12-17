@@ -35,6 +35,7 @@ local KINDS: { string } = {
 	"outgoing",
 	"queue",
 	"departed",
+	"budget",
 }
 
 type Heard = { player: any, kind: string, measurement: number | string }

@@ -300,7 +300,7 @@ end
 function Example.get(root: { [any]: any }, path: string): any
 	local value: any = root
 
-	for _, segment: string in path:split(".") do
+	for _, segment: string in string.split(path, ".") do
 		value = value[key(segment)]
 	end
 
@@ -313,7 +313,7 @@ end
 --]]
 
 function Example.set(root: { [any]: any }, path: string, value: any)
-	local segments: { string } = path:split(".")
+	local segments: { string } = string.split(path, ".")
 	local last: string = table.remove(segments) :: string
 	local target: any = root
 

@@ -222,6 +222,7 @@ end
 
 function Pool._disown(self: Rigs)
 	self._own = nil
+	self._eased = nil
 	self._firstPerson:release()
 
 	local copy: Entry? = self._copy

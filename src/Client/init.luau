@@ -119,7 +119,8 @@ function Client.start(shared: Shared, client: ClientSettings): Self
 	end
 
 	local collision: Collision = Engine.casts(shared.collision)
-	local world: World = World.new(shared.step, shared.rates.simulation, collision, shared.water, shared.rules, false)
+	local world: World =
+		World.new(shared.step, shared.rates.simulation, collision, shared.water, shared.rules, false, shared.hitShapes)
 	local renderDistance: number = drawDistance(client.drawDistance)
 	local rigs: RigsTypes.Rigs = Rigs.new(client, renderDistance, collision, world)
 

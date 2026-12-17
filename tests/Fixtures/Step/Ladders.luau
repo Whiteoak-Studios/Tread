@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Constants = require(ReplicatedStorage.Packages.Tread.Constants)
 local Course = require(script.Parent.Course)
+local Math = require(ReplicatedStorage.Packages.Tread.Step.Math)
 local State = require(ReplicatedStorage.Packages.Tread.Step.State)
 local World = require(ReplicatedStorage.Packages.Tread.Step.World)
 
@@ -208,7 +209,8 @@ local TRIALS: { Trial } = {
 	},
 
 	{
-		-- A jump press on the ladder launches the body off along its look at the game's ladder jump, and counts a jump
+		-- A jump press on the ladder launches the body off along its look at the game's ladder jump, its upward part
+		-- taking the tick's gravity, and counts a jump
 		name = "jumpOff",
 		run = function (collision: Collision): string?
 			local world: World = withLadders(collision, { Course.ladder })
@@ -226,7 +228,7 @@ local TRIALS: { Trial } = {
 				or is("the ladder after the jump", state.ladder, 0)
 				or is("the jumps", state.jumps, 1)
 				or is("the launch's x", state.velocity.x, -SETTINGS.ladderJump)
-				or is("the launch's y", state.velocity.y, 0)
+				or is("the launch's y", state.velocity.y, Math.quantizeVelocity(-SETTINGS.gravity * world.delta))
 		end,
 	},
 

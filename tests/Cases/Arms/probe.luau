@@ -221,7 +221,7 @@ local function check(case: Case, index: number): (boolean, string?)
 	}
 
 	for name: string, value: any in roblox do
-		if name:match(DATATYPE) then
+		if string.match(name, DATATYPE) then
 			scope[name] = value
 		end
 	end

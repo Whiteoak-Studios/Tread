@@ -131,9 +131,9 @@ end
 
 -- The split's draw of one rig, timed
 function Wrappers.draw(window: Window, draw: Draw, clock: () -> number): Draw
-	return function (self: any, entry: any, state: any, distance: number, pitch: number, back: number)
+	return function (self: any, entry: any, state: any, distance: number, pitch: number, back: number, facing: number)
 		local started: number = clock()
-		draw(self, entry, state, distance, pitch, back)
+		draw(self, entry, state, distance, pitch, back, facing)
 		window.drawing += clock() - started
 	end
 end
@@ -168,9 +168,9 @@ end
 
 -- The split's track play. A call that leaves another track playing is a switch, a rig's first track among them
 function Wrappers.play(window: Window, play: Play): Play
-	return function (animated: any, state: any, full: boolean, speed: number?)
+	return function (animated: any, state: any, full: boolean, speed: number?, step: any)
 		local playing: any = animated.playing
-		play(animated, state, full, speed)
+		play(animated, state, full, speed, step)
 
 		if animated.playing ~= playing then
 			window.switching += 1

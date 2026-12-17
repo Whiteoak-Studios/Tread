@@ -55,6 +55,12 @@ type PartsInPart = {
 	params: any,
 }
 
+-- One Workspace's collision groups: each registered name, and each ordered pair set collidable or not
+type CollisionGroups = {
+	registered: { [string]: boolean },
+	collidable: { [string]: boolean },
+}
+
 -- Each file's text, read once a run, since no file changes while the suite runs
 local Sources: { [string]: string } = {}
 
@@ -74,7 +80,7 @@ Environment.partsInPart = PartsInPart
 
 assert(fs.isFile(PROMISE_LINK), `{PROMISE_LINK} is missing; run wally install`)
 
-local installed: string?, alias: string? = fs.readFile(PROMISE_LINK):match(LINK)
+local installed: string?, alias: string? = string.match(fs.readFile(PROMISE_LINK), LINK)
 assert(installed and alias, `{PROMISE_LINK} names no installed folder; run wally install`)
 
 local promiseSource: string = `{DEV_PACKAGES}/_Index/{installed}/{alias}/{PROMISE_FILE}`
@@ -87,6 +93,49 @@ roblox.implementMethod("Workspace", "GetPartsInPart", function (_: any, part: an
 
 	return {}
 end)
+
+-- Each Workspace's collision groups, every one registered and the pairs set collidable or not, by the Workspace
+local Groups: { [any]: CollisionGroups } = {}
+
+-- A Workspace's collision groups, none registered the first time it is asked about
+local function groupsOf(workspace: any): CollisionGroups
+	local groups: CollisionGroups = Groups[workspace] or { registered = {}, collidable = {} }
+	Groups[workspace] = groups
+
+	return groups
+end
+
+-- Lune's Workspace has no collision groups, so each environment's keeps its own, which a case reads through the same
+-- methods; a pair never set collides, and one naming a group never registered throws, as the engine's do
+roblox.implementMethod("Workspace", "IsCollisionGroupRegistered", function (workspace: any, name: string): boolean
+	return groupsOf(workspace).registered[name] == true
+end)
+
+roblox.implementMethod("Workspace", "RegisterCollisionGroup", function (workspace: any, name: string)
+	groupsOf(workspace).registered[name] = true
+end)
+
+roblox.implementMethod(
+	"Workspace",
+	"CollisionGroupSetCollidable",
+	function (workspace: any, a: string, b: string, on: boolean)
+		local groups: CollisionGroups = groupsOf(workspace)
+		if not (groups.registered[a] and groups.registered[b]) then
+			error(`Collision group {a} or {b} is not registered`)
+		end
+
+		groups.collidable[`{a} {b}`] = on
+		groups.collidable[`{b} {a}`] = on
+	end
+)
+
+roblox.implementMethod(
+	"Workspace",
+	"CollisionGroupsAreCollidable",
+	function (workspace: any, a: string, b: string): boolean
+		return groupsOf(workspace).collidable[`{a} {b}`] ~= false
+	end
+)
 
 --[[
     What a generated module's require of ReplicatedStorage.Packages.Volt
@@ -214,7 +263,7 @@ local function mount(state: State, directory: string, name: string, parent: any)
 
 	for _, entry: string in fs.readDir(directory) do
 		local path: string = `{directory}/{entry}`
-		local stem: string? = entry:match(MODULE_FILE)
+		local stem: string? = string.match(entry, MODULE_FILE)
 
 		if fs.isDir(path) then
 			mount(state, path, entry, instance)
@@ -230,7 +279,7 @@ end
 --]]
 
 local function place(dataModel: any, path: string): any
-	local segments: { string } = path:split(".")
+	local segments: { string } = string.split(path, ".")
 	assert(#segments > 1, `The override {path} names no module inside a service`)
 
 	local current: any = dataModel:GetService(table.remove(segments, 1) :: string)
@@ -274,7 +323,7 @@ function Environment.load(path: string, overrides: { [string]: any }?, options: 
 
 	-- The Roblox datatypes and Instance, which Lune's library holds under the names Roblox gives them
 	for name: string, value: any in roblox do
-		if name:match("^%u") then
+		if string.match(name, "^%u") then
 			state.globals[name] = value
 		end
 	end
@@ -308,7 +357,7 @@ function Environment.load(path: string, overrides: { [string]: any }?, options: 
 	end
 
 	-- A file split into a folder keeps its path, so a path no file holds answers with that folder's init.luau
-	local stem: string? = path:match(MODULE_FILE)
+	local stem: string? = string.match(path, MODULE_FILE)
 	local module: any = state.paths[path] or stem and state.paths[`{stem}/{INIT}`]
 	if not module then
 		error(`{path} is no file this environment mounts; it loads the .luau files under {SOURCE} and {FIXTURES}`, 2)

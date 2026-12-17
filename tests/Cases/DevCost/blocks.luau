@@ -150,9 +150,9 @@ return function (): (boolean, string | nil)
 	local _, line: string = Cost.summary(window, "Mike", "mouse")
 	window.restore()
 
-	if not line:find(BLOCKED, 1, true) then
+	if not string.find(line, BLOCKED, 1, true) then
 		return false, `The line "{line}" holds no "{BLOCKED}"`
-	elseif not line:find(STEPPED, 1, true) then
+	elseif not string.find(line, STEPPED, 1, true) then
 		return false, `The line "{line}" holds no "{STEPPED}"`
 	end
 

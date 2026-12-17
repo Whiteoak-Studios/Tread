@@ -1,7 +1,7 @@
 --[[
     The rig pool's drawing: each slot's rig posed from a state at its
-    distance, the frame's end granting what waited and moving every posed
-    root in one BulkMoveTo, and the recoil kicks eased on a drawn rig's aim
+    distance, the owner's turn eased, the frame's end granting what waited
+    and moving every posed root at once, and the recoil kicks on its aim
 --]]
 
 --!strict
@@ -13,6 +13,7 @@ local Animate = require(script.Parent.Animate)
 local Gates = require(script.Parent.Gates)
 local Math = require(script.Parent.Parent.Parent.Step.Math)
 local State = require(script.Parent.Parent.Parent.Step.State)
+local Ease = require(script.Parent.Ease)
 local Types = require(script.Parent.Parent.Config.Types.Rigs)
 
 local MOVE_EVENTS: Enum.BulkMoveMode = Enum.BulkMoveMode.FireCFrameChanged -- A placed root fires only its CFrame change
@@ -73,9 +74,10 @@ end
 --[[
     Poses a slot's rig from a step state at its distance from the viewer:
     out of Workspace past the draw distance, and inside it placed by its
-    root, playing the state's track, with its lean, its aim and the recoil
-    kicks still easing on it within lod.aim, full detail and its head
-    offset within lod.full and its feet planted within lod.footIk. Its root
+    root, playing the state's track, with its lean, its aim held to bend
+    and the recoil kicks still easing on it within lod.aim, full detail,
+    its head offset and the pitch past bend on its neck within lod.full
+    and its feet planted within lod.footIk. Its root
     moves at the frame's end, with every other, and one standing still
     that isn't lying down is moved too, the nudge above its target and back
     on alternate frames, while under perFrame a draw into the Workspace or
@@ -84,7 +86,8 @@ end
     again, then is posed like any other with no draw grant. The local
     player's own first-person copy is posed from the same state
     firstPerson.back studs behind where its world rig stands, along its
-    facing, at full detail, leaning with no aim pitch. Past a rig's first
+    facing, at full detail, leaning with no aim pitch, and both turn to the
+    owner's eased facing. Past a rig's first
     draw it makes no table, closure or string; a move, a new aim, lean or
     head offset and a planted foot's cast make the engine's own CFrames
     and results, and joining the frame's move while standing still makes
@@ -96,16 +99,30 @@ end
 
 function Draw.pose(self: Rigs, slot: number, state: State, distance: number, pitch: number)
 	local entry: Entry = self:_entry(slot, "pose")
-	self:_draw(entry, state, distance, pitch, IN_PLACE)
+	if slot ~= self._own then
+		self:_draw(entry, state, distance, pitch, IN_PLACE, state.facing)
+		return
+	end
+
+	local facing: number = Ease(self, state.facing)
+	self:_draw(entry, state, distance, pitch, IN_PLACE, facing)
 
 	local copy: Entry? = self._copy
-	if copy and slot == self._own then
-		self:_draw(copy, state, NEAR, LEVEL, self._settings.firstPerson.back)
+	if copy then
+		self:_draw(copy, state, NEAR, LEVEL, self._settings.firstPerson.back, facing)
 	end
 end
 
--- Draws one rig from a state, its root back studs behind the state's place along its facing
-function Draw._draw(self: Rigs, entry: Entry, state: State, distance: number, pitch: number, back: number)
+-- Draws one rig from a state, turned to the facing given, its root back studs behind the state's place along it
+function Draw._draw(
+	self: Rigs,
+	entry: Entry,
+	state: State,
+	distance: number,
+	pitch: number,
+	back: number,
+	facing: number
+)
 	if entry.body or entry.dying then
 		return
 	end
@@ -146,6 +163,7 @@ function Draw._draw(self: Rigs, entry: Entry, state: State, distance: number, pi
 			entry.state = state
 			entry.pitch = pitch
 			entry.back = back
+			entry.heading = facing
 			Gates.ask(self._draws, entry, distance)
 
 			return
@@ -161,7 +179,6 @@ function Draw._draw(self: Rigs, entry: Entry, state: State, distance: number, pi
 	-- The root's target is where the state's feet are, turned to its facing, once the place changes, and the frame's
 	-- end moves it there
 	local position: vector = state.position
-	local facing: number = state.facing
 	local moved: boolean = position ~= entry.placed or facing ~= entry.facing
 	if moved then
 		entry.placed = position
@@ -204,24 +221,33 @@ function Draw._draw(self: Rigs, entry: Entry, state: State, distance: number, pi
 		collision = world.collision
 	end
 
-	-- The aim, with the kicks still easing on it, shows within lod.aim and the head offset within lod.full
+	-- The aim, held to bend with the kicks still easing on top, shows within lod.aim, and within lod.full the head
+	-- offset and the pitch past bend, so the head still points along the look
 	local aimPitch: number = 0
 	local aimYaw: number = 0
+	local past: number = 0
 	if distance <= lod.aim then
+		local bend: number? = self._settings.bend
+		local held: number = pitch
+		if bend then
+			held = math.clamp(pitch, -math.rad(bend), math.rad(bend))
+		end
+
 		local kickPitch: number, kickYaw: number = recoil(entry.kicks)
-		aimPitch = pitch + kickPitch
+		aimPitch = held + kickPitch
 		aimYaw = kickYaw
+		past = pitch - held
 	end
 
 	local turnYaw: number = 0
 	local turnPitch: number = 0
 	if full then
 		turnYaw = entry.headYaw
-		turnPitch = entry.headPitch
+		turnPitch = entry.headPitch + past
 	end
 
 	Animate.detail(animated, full)
-	Animate.pose(animated, state, full, self._speed)
+	Animate.pose(animated, state, full, self._speed, world and world.settings)
 
 	-- A switch past the cap waits for the frame's end, which plays it with what this draw was handed
 	if animated.wanted then
@@ -275,9 +301,10 @@ end
 function Draw._switch(self: Rigs, entry: Entry)
 	local animated: Animated? = entry.animated
 	local state: State? = entry.state
+	local world: World? = self._world
 	if animated and state then
 		animated.granted = true
-		Animate.pose(animated, state, entry.full, self._speed)
+		Animate.pose(animated, state, entry.full, self._speed, world and world.settings)
 	end
 end
 
@@ -286,7 +313,7 @@ function Draw._first(self: Rigs, entry: Entry)
 	local state: State? = entry.state
 	if state then
 		entry.admitted = true
-		self:_draw(entry, state, entry.distance, entry.pitch, entry.back)
+		self:_draw(entry, state, entry.distance, entry.pitch, entry.back, entry.heading)
 		entry.admitted = false
 	end
 end

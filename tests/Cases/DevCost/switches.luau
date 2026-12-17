@@ -148,9 +148,9 @@ return function (): (boolean, string | nil)
 
 	-- 2) The line totals the first draws with the most in one frame, and spreads the switches
 	local _, line: string = Cost.summary(window, "Mike", "mouse")
-	if not line:find(FIRSTS, 1, true) then
+	if not string.find(line, FIRSTS, 1, true) then
 		return false, `The line "{line}" holds no "{FIRSTS}"`
-	elseif not line:find(SWITCHED, 1, true) then
+	elseif not string.find(line, SWITCHED, 1, true) then
 		return false, `The line "{line}" holds no "{SWITCHED}"`
 	end
 

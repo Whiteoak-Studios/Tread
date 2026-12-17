@@ -222,7 +222,7 @@ function Harness.load(): Rig
 
 	local scope: { [string]: any } = { game = moduleGame, script = server.Ghost, require = load, task = task }
 	for name: string, value: any in roblox do
-		if name:match(DATATYPE) then
+		if string.match(name, DATATYPE) then
 			scope[name] = value
 		end
 	end

@@ -11,11 +11,19 @@ export type Advance = (dt: number) -> ()
 export type Layer = (self: any) -> ()
 export type Receive = (data: buffer) -> ()
 export type Sample = (slot: number, into: any) -> (boolean, number, number, number)
-export type Draw = (self: any, entry: any, state: any, distance: number, pitch: number, back: number) -> ()
+export type Draw = (
+	self: any,
+	entry: any,
+	state: any,
+	distance: number,
+	pitch: number,
+	back: number,
+	facing: number
+) -> ()
 export type Finish = (self: any) -> ()
 export type Load = (self: any, entry: any) -> any
 export type Build = (self: any) -> any
-export type Play = (animated: any, state: any, full: boolean, speed: number?) -> ()
+export type Play = (animated: any, state: any, full: boolean, speed: number?, step: any) -> ()
 
 -- Milliseconds each part of the remote work took a frame
 export type Parts = {

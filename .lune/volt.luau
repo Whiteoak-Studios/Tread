@@ -15,7 +15,7 @@ local TARGET: string = `{FOLDER}/src`
 assert(fs.isFile(LINK_FILE), `{LINK_FILE} is missing; run wally install`)
 
 local link: string = fs.readFile(LINK_FILE)
-local installed: string?, name: string? = link:match(LINK)
+local installed: string?, name: string? = string.match(link, LINK)
 assert(installed and name, `{LINK_FILE} names no installed folder; run wally install`)
 
 local source: string = `DevPackages/_Index/{installed}/{name}/src`

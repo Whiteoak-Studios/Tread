@@ -1,7 +1,7 @@
 --[[
     What a drawn rig plays: one track per locomotion state, loaded once, the
-    one a step state picks at the pool's speed and the markers its tracks
-    reach, with its legs' bend and each draw's settings merged on beside it
+    one a step state picks at the pool's speed times its pace and the markers
+    its tracks reach, with its legs' bend and each draw's settings merged on
 --]]
 
 --!strict
@@ -10,6 +10,7 @@ local AnimationClipProvider = game:GetService("AnimationClipProvider")
 
 local Bend = require(script.Bend)
 local Merge = require(script.Parent.Parent.Parent.Functions.Merge)
+local Pace = require(script.Pace)
 local Stance = require(script.Stance)
 local State = require(script.Parent.Parent.Parent.Step.State)
 local Types = require(script.Parent.Parent.Config.Types.Animate)
@@ -48,6 +49,7 @@ local STILL: { [string]: boolean } = {
 }
 
 type State = State.State
+type Step = State.Settings
 
 -- The types callers name through Animate, which its types file holds
 export type Animations = Types.Animations
@@ -117,6 +119,7 @@ function Animate.load(
 		granted = false,
 		wanted = false,
 		speed = AUTHORED,
+		pace = AUTHORED,
 		rate = AUTHORED,
 		still = false,
 		land = land,
@@ -177,14 +180,15 @@ local function choose(state: State): string
 end
 Animate.choose = choose
 
--- Gives the playing track the speed it runs at, the pool's, or none while it holds its pose, telling it only of a change
+-- Gives the playing track the speed it runs at, the pool's times its pace, or none while it holds its pose, telling it
+-- only of a change
 local function run(animated: Animated)
 	local playing: AnimationTrack? = animated.playing
 	if not playing then
 		return
 	end
 
-	local rate: number = animated.speed
+	local rate: number = animated.speed * animated.pace
 	if animated.still then
 		rate = HELD
 	end
@@ -203,12 +207,15 @@ end
     stopping it once the track picked is any other, so a landing never
     plays over a gait. On a rig whose switches wait, a switch from one
     track to another keeps the one playing until the pool grants it, while
-    a rig's first track plays at once
+    a rig's first track plays at once. Given the step's settings, a gait
+    track plays at its pace too, and a track kept while its switch waits
+    plays at the pace of the one picked
 
     @ speed | the pool's track speed, a share of each track's authored speed, 1 unless given
+    @ step | the step's settings, whose stance speeds pace the gaits; with none, every track's pace is 1
 --]]
 
-function Animate.pose(animated: Animated, state: State, full: boolean, speed: number?)
+function Animate.pose(animated: Animated, state: State, full: boolean, speed: number?, step: Step?)
 	local name: string = choose(state)
 	local track: AnimationTrack = animated.tracks[name]
 	animated.speed = speed or AUTHORED
@@ -230,6 +237,7 @@ function Animate.pose(animated: Animated, state: State, full: boolean, speed: nu
 		end
 	end
 	animated.granted = false
+	animated.pace = step and Pace(state, name, step) or AUTHORED
 
 	-- A climb holds still while the climber does, read off the track playing, which a waiting switch leaves as it was
 	animated.still = animated.playing == animated.tracks.climb and state.velocity == vector.zero

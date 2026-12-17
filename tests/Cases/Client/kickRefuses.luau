@@ -44,7 +44,7 @@ return function (): (boolean, string | nil)
 		local ran: boolean, message: any = pcall(handle.kick, handle, call.slot, call.pitch, call.yaw, call.duration)
 		if ran then
 			return false, `A kick with {call.name} was taken`
-		elseif not tostring(message):find(MEMBER, 1, true) then
+		elseif not string.find(tostring(message), MEMBER, 1, true) then
 			return false, `A kick with {call.name} threw without naming {MEMBER}: {message}`
 		end
 	end

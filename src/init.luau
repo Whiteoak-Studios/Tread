@@ -17,6 +17,20 @@ export type Shared = Config.Shared
 export type ServerSettings = Config.ServerSettings
 export type ClientSettings = Config.ClientSettings
 
+-- The settings' tables that leave a key optional, each named for its key, for a game to type one it builds in its own
+-- module
+export type Step = State.Settings
+export type Collision = State.GameCollision
+export type Tiers = Config.Tiers
+export type Relay = Config.Relay
+export type Owner = Config.Owner
+export type AntiEsp = Config.AntiEsp
+export type Aim = Config.Aim
+export type Npcs = Config.Npcs
+export type Bots = Config.Bots
+export type Smoothing = Config.Smoothing
+export type PerFrame = Config.PerFrame
+
 -- The handles' own types, read off their constructors inside typeof, which never runs, so neither realm loads here
 export type Server = typeof(require(script.Server).start(nil :: any, nil :: any))
 export type Client = typeof(require(script.Client).start(nil :: any, nil :: any))

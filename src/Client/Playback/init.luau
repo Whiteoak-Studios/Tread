@@ -153,7 +153,8 @@ function Playback.new(settings: Settings, ticks: { buffer }, withheld: { buffer 
 
 	-- 2) The clip's own world, its platforms called at the keyframe's presses
 	local live: World = settings.world
-	local world: World = World.new(live.settings, rates.simulation, settings.collision, live.water, live.rules, false)
+	local world: World =
+		World.new(live.settings, rates.simulation, settings.collision, live.water, live.rules, false, live.hitShapes)
 	for _, platform: Platform in settings.platforms do
 		Platforms.add(world, platform)
 	end

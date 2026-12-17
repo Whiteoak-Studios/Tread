@@ -9,6 +9,7 @@
 local State = require(script.Parent.Parent.Parent.Parent.Step.State)
 
 type Collision = State.Collision
+type Settings = State.Settings
 type State = State.State
 
 export type Animations = { [string]: Animation }
@@ -61,6 +62,7 @@ export type Animated = {
 	granted: boolean, -- Whether the next pose may switch, as its pool granted
 	wanted: boolean, -- Whether the last pose kept the track playing while it waited to switch
 	speed: number, -- The pool's track speed, a share of each track's authored speed
+	pace: number, -- The picked track's share of that speed, a gait's its body's speed over its stance's, else 1
 	rate: number, -- The speed the playing track was last given
 	still: boolean, -- Whether the playing track holds its pose, as a climb does while the climber is still
 	land: AnimationTrack,
@@ -95,7 +97,7 @@ export type Own = {
 		fire: Fire
 	) -> Animated,
 	choose: (state: State) -> string,
-	pose: (animated: Animated, state: State, full: boolean, speed: number?) -> (),
+	pose: (animated: Animated, state: State, full: boolean, speed: number?, step: Settings?) -> (),
 	speed: (animated: Animated, speed: number) -> (),
 	stop: (animated: Animated) -> (),
 	watch: (animated: Animated, state: string, names: { string }) -> (),

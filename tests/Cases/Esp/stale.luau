@@ -55,7 +55,7 @@ return function (): (boolean, string | nil)
 	task.wait(STALE + MARGIN)
 	rig.frames(FRAMES)
 
-	local age: number? = tonumber(label.Text:match(AGE))
+	local age: number? = tonumber(string.match(label.Text, AGE))
 	if box.Color3 == live or label.TextColor3 ~= box.Color3 then
 		return false, `A record {STALE + MARGIN} s old left the box in its fresh color`
 	elseif age == nil or age < STALE then

@@ -15,13 +15,16 @@ local State = require(script.Parent.State)
 local LADDER_IDS: number = Constants.U16_VALUES -- The ids OwnerState's u16 ladder field holds, 0 among them meaning none
 local F64_BYTES: number = 8
 local BOX_NUMBERS: number = 15 -- A box's center, its three axes and its size, three numbers each
+local DEGREES: number = Math.DEGREES -- Radians a degree of lean
 
 -- One box's numbers, which a ladder's id hashes, reused by every registration
 local Scratch: buffer = buffer.create(BOX_NUMBERS * F64_BYTES)
 
 type Box = State.Box
 type Collision = State.Collision
+type HitShapes = State.HitShapes
 type Ladder = State.Ladder
+type Posture = State.Posture
 type Rules = State.Rules
 type Settings = State.Settings
 type State = State.State
@@ -33,9 +36,11 @@ local World = {}
 --[[
     A world for one realm's bodies, its time step from the shared table's
     simulation rate and its gravity the settings' own, with no ladders,
-    platforms or live bodies yet
+    platforms or live bodies yet. It holds each posture's waist and the full
+    lean's sine and cosine, so the eye's lean shift needs no trigonometry
 
     @ rate | rates.simulation, ticks a second
+    @ hitShapes | the shared table's, which the eye's lean tilts about; nil gives no lean shift
 --]]
 
 function World.new(
@@ -44,12 +49,20 @@ function World.new(
 	collision: Collision,
 	water: Water?,
 	rules: Rules,
-	isServer: boolean
+	isServer: boolean,
+	hitShapes: HitShapes?
 ): World
 	if not Math.positive(rate) then
 		error(`A world's simulation rate must be a finite number above 0, and got {rate}`)
 	elseif type(rules) ~= "function" then
 		error(`A world's rules must be a function, and got a {typeof(rules)}`)
+	end
+
+	local waists: { [Posture]: number } = {}
+	if hitShapes then
+		waists.Stand = hitShapes.Stand.waist
+		waists.Crouch = hitShapes.Crouch.waist
+		waists.Downed = hitShapes.Downed.waist
 	end
 
 	return {
@@ -60,7 +73,10 @@ function World.new(
 		isServer = isServer,
 		delta = 1 / rate,
 		tick = 0,
-		leanShift = Engine.toVector(settings.leanShift),
+		hitShapes = hitShapes,
+		waists = waists,
+		leanSine = Math.sin(settings.lean * DEGREES),
+		leanCosine = Math.cos(settings.lean * DEGREES),
 		ladders = {},
 		bodies = {},
 		grid = nil,

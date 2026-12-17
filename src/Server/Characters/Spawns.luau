@@ -95,7 +95,8 @@ function Spawns.start(context: Context)
 	local blocked: (origin: vector, direction: vector) -> boolean = Engine.occlusion(server.antiEsp.include)
 	local occluder: (origin: vector, direction: vector) -> Instance? = Engine.occluder(server.antiEsp.include)
 
-	local world: World = World.new(shared.step, shared.rates.simulation, collision, shared.water, shared.rules, true)
+	local world: World =
+		World.new(shared.step, shared.rates.simulation, collision, shared.water, shared.rules, true, shared.hitShapes)
 	Hulls.createGrid(world)
 
 	local serverFields: { [string]: Entry } = {}

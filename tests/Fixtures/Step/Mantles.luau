@@ -22,6 +22,7 @@ local EAST: number = Course.east
 local WEST: number = Course.west
 local TICKS: number = Course.ticks
 local RISING_TICKS: number = 1 -- Ticks of a jump's climb before its second press, still well under the past row's top
+local TAKE_OFF: number = Math.quantizeVelocity(SETTINGS.jump - SETTINGS.gravity * Course.delta) -- A jump's first tick's speed
 
 type Collision = State.Collision
 type Command = State.Command
@@ -67,7 +68,7 @@ end
 local function jumped(label: string, state: State): string?
 	return is(`{label}'s mode`, state.mode, "Air")
 		or is(`{label}'s jumps`, state.jumps, 1)
-		or is(`{label}'s rise speed`, state.velocity.y, SETTINGS.jump)
+		or is(`{label}'s rise speed`, state.velocity.y, TAKE_OFF)
 end
 
 local TRIALS: { Trial } = {

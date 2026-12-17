@@ -213,8 +213,8 @@ return function (): (boolean, string | nil)
 
 		for index: number = 1, math.max(#serial.log, #workers.log) do
 			if serial.log[index] ~= workers.log[index] then
-				local expected: string = (serial.log[index] or "nothing"):sub(1, 60)
-				local got: string = (workers.log[index] or "nothing"):sub(1, 60)
+				local expected: string = string.sub(serial.log[index] or "nothing", 1, 60)
+				local got: string = string.sub(workers.log[index] or "nothing", 1, 60)
 
 				return false, `Run {run}'s send {index} was "{expected}" serially and "{got}" on the workers`
 			end

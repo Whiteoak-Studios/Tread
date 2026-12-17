@@ -8,7 +8,7 @@
 local Environment = require("../../Environment")
 
 local SLIDES: string = "tests/Fixtures/Step/Slides.luau"
-local SPEED: number = 24 -- Fast enough to keep past the start of 15 through the drop's ticks in the air
+local SPEED: number = 26 -- Fast enough to keep past the start of 15 through the drop's ticks in the air
 local AHEAD: number = 3 -- Studs from the ledge's edge it slides from
 local LIMIT: number = 20 -- Ticks it is stepped at most before it lands
 local QUANTUM: number = 1 / 64

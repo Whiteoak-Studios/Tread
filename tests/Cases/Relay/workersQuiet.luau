@@ -63,8 +63,8 @@ type Side = AntiEspSides.Side
 local function compare(what: string, first: { string }, second: { string }): string?
 	for index: number = 1, math.max(#first, #second) do
 		if first[index] ~= second[index] then
-			local expected: string = (first[index] or "nothing"):sub(1, 60)
-			local got: string = (second[index] or "nothing"):sub(1, 60)
+			local expected: string = string.sub(first[index] or "nothing", 1, 60)
+			local got: string = string.sub(second[index] or "nothing", 1, 60)
 
 			return `{what} {index} was "{expected}" against "{got}"`
 		end

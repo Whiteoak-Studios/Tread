@@ -75,7 +75,7 @@ local function luauFiles(directory: string, found: { string }): { string }
 		local path: string = `{directory}/{entry}`
 		if fs.isDir(path) then
 			luauFiles(path, found)
-		elseif entry:match(MODULE_FILE) then
+		elseif string.match(entry, MODULE_FILE) then
 			table.insert(found, path)
 		end
 	end
@@ -122,9 +122,9 @@ return function (): (boolean, string | nil)
 		local text: string = fs.readFile(path)
 		if path == `{STEP}/{PUBLIC}` then
 			continue
-		elseif not text:find(NATIVE) then
+		elseif not string.find(text, NATIVE) then
 			return false, `{path} runs under the step without --!native, while the first line says every one does`
-		elseif text:find(PUBLIC_REQUIRE) then
+		elseif string.find(text, PUBLIC_REQUIRE) then
 			return false, `{path} requires {PUBLIC}, so the step runs a module that is not native`
 		end
 
@@ -136,7 +136,7 @@ return function (): (boolean, string | nil)
 	end
 
 	-- 5) The dev rules, which the line says run without it
-	if fs.readFile(RULES):find(NATIVE) then
+	if string.find(fs.readFile(RULES), NATIVE) then
 		return false, `{RULES} carries --!native, while the first line says the dev rules run without it`
 	end
 

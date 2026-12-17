@@ -177,7 +177,8 @@ function Harness.new(tweak: ((shared: Shared, server: ServerSettings) -> ())?, c
 		Engine.casts(shared.collision),
 		shared.water,
 		shared.rules,
-		isServer
+		isServer,
+		shared.hitShapes
 	)
 
 	local self: Self = setmetatable({

@@ -14,7 +14,7 @@ local State = require(ReplicatedStorage.Packages.Tread.Step.State)
 local Step = require(ReplicatedStorage.Packages.Tread.Step)
 local World = require(ReplicatedStorage.Packages.Tread.Step.World)
 
-local EXPECTED: number = 3577409341 -- The hash Lune's own run gives, which every realm's run must match
+local EXPECTED: number = 4125150437 -- The hash Lune's own run gives, which every realm's run must match
 local SIMULATION_RATE: number = 20 -- Frontier Zero's rates.simulation, in Hz
 local F64_BYTES: number = 8
 local LOWEST_BIT: number = 1 -- On byte 0, which holds the lowest mantissa bits of a little-endian f64

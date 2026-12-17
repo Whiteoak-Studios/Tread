@@ -46,7 +46,7 @@ type Probe = {
 local function dispatches(driven: Driven): number
 	local count: number = 0
 	for _, arrival: string in driven.side.arrivals do
-		if arrival:find(DISPATCH) then
+		if string.find(arrival, DISPATCH) then
 			count += 1
 		end
 	end

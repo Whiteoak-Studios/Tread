@@ -90,7 +90,7 @@ local function flagOff(): (Rules?, string?)
 		return nil, `{SOURCE} holds "{FLAG_ON}" other than once`
 	end
 
-	local patched: string = `{source:sub(1, start - 1)}{FLAG_OFF}{source:sub(finish + 1)}`
+	local patched: string = `{string.sub(source, 1, start - 1)}{FLAG_OFF}{string.sub(source, finish + 1)}`
 	local globals: any = Environment.load(GLOBALS)
 	local dataModel: any = globals.game
 
@@ -100,7 +100,7 @@ local function flagOff(): (Rules?, string?)
 
 	local scope: { [string]: any } = { game = dataModel, require = globals.require }
 	for name: string, value: any in roblox do
-		if name:match(DATATYPE) then
+		if string.match(name, DATATYPE) then
 			scope[name] = value
 		end
 	end

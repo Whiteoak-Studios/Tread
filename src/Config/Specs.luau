@@ -64,7 +64,6 @@ local SHARED: Specs = {
 		clearance = "positive",
 		clearanceStart = "positive",
 		lean = "positive",
-		leanShift = "vector",
 		leanRate = "positive",
 		headCone = "positive",
 		ladderDrop = "drop",
@@ -240,10 +239,12 @@ local CLIENT: Specs = {
 		outline = { fill = "color", fillTransparency = "ratio", outline = "color", outlineTransparency = "ratio" },
 	},
 
-	smoothing = { decay = "positive", snap = "nonNegative" },
+	smoothing = { decay = "positive", snap = "nonNegative", ["turn?"] = "nonNegative" },
 	drawDistance = { desktop = "positive", console = "positive", phone = "positive", tablet = "positive" },
 	lod = { full = "nonNegative", footIk = "nonNegative", aim = "nonNegative" },
 	firstPerson = { back = "nonNegative" },
+	["bend?"] = "bend",
+	["rigFolder?"] = "instance", -- The rig pool checks that it is the Workspace or inside it
 	["perFrame?"] = { ["switches?"] = "count", ["draws?"] = "count", ["ragdolls?"] = "count", ["builds?"] = "count" },
 	["pool?"] = { spare = "count" },
 }

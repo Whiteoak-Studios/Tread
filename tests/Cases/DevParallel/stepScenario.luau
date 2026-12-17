@@ -267,8 +267,8 @@ return function (): (boolean, string | nil)
 	-- 3) P2: the main thread's plan over the one slot of two parts, its hash and time each clone's line repeats
 	local main: string = printed[P2_MAIN]
 	local planned: string = "^ParallelStep P2 main: 1 slots of 2 parts, plan hash (%x+), cast ([%d%.]+ ms)"
-	local hash: string?, cast: string? = main:match(planned)
-	if not hash or main:sub(-#MAIN_HITS) ~= MAIN_HITS then
+	local hash: string?, cast: string? = string.match(main, planned)
+	if not hash or string.sub(main, -#MAIN_HITS) ~= MAIN_HITS then
 		return false, `P2's main line was "{main}"`
 	end
 
@@ -289,13 +289,15 @@ return function (): (boolean, string | nil)
 	end
 
 	-- 5) P3: the main thread's battery, then every clone's matching it
-	if not printed[P3_MAIN]:find("^ParallelStep P3 main: ") then
+	if not string.find(printed[P3_MAIN], "^ParallelStep P3 main: ") then
 		return false, `P3's main line was "{printed[P3_MAIN]}"`
 	end
 
 	for worker: number = 1, WORKERS do
 		local line: string = printed[P3_MAIN + worker]
-		if not line:find(`^ParallelStep P3 clone {worker}: %d+ sections, every section matches; timing loop `) then
+		if
+			not string.find(line, `^ParallelStep P3 clone {worker}: %d+ sections, every section matches; timing loop `)
+		then
 			return false, `P3's line for clone {worker} was "{line}"`
 		end
 	end

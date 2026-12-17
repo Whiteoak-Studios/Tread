@@ -27,6 +27,11 @@ local RADIUS: number = SETTINGS.radius
 local STANDING_EYE: number = Math.quantizeEye(SETTINGS.eyeStanding) -- The eye a standing body eases to, on its quanta
 local CROUCHED_EYE: number = Math.quantizeEye(SETTINGS.eyeCrouched)
 
+-- A full lean tilts the standing eye about the standing waist: across by the lean's sine, down by its cosine less 1
+local STANDING_UP: number = STANDING_EYE - Scene.hitShapes.Stand.waist
+local STANDING_ACROSS: number = STANDING_UP * math.sin(math.rad(SETTINGS.lean))
+local STANDING_DROP: number = STANDING_UP * (math.cos(math.rad(SETTINGS.lean)) - 1)
+
 type Collision = State.Collision
 type Command = State.Command
 type Part = Geometry.Part
@@ -185,8 +190,8 @@ local TRIALS: { Trial } = {
 	},
 
 	{
-		-- In open air the cleared eye is the wanted eye: half a lean left, facing -X, shifts it half the game's
-		-- shift sideways along +Z and half its drop down
+		-- In open air the cleared eye is the wanted eye: half a lean left, facing -X, shifts it half a full lean's
+		-- tilt about the standing waist sideways along +Z and half its drop down
 		name = "eyeOpen",
 		run = function (collision: Collision): string?
 			local world: World = newWorld(collision)
@@ -196,12 +201,11 @@ local TRIALS: { Trial } = {
 			state.facing = WEST
 			state.lean = -SETTINGS.lean / 2
 
-			local shift: Vector3 = SETTINGS.leanShift
 			local eye: vector = Eye.clear(state, world)
 
 			return near("the eye's x", eye.x, feet.x)
-				or near("the eye's y", eye.y, feet.y + STANDING_EYE + shift.Y / 2)
-				or near("the eye's z", eye.z, feet.z + shift.X / 2)
+				or near("the eye's y", eye.y, feet.y + STANDING_EYE + STANDING_DROP / 2)
+				or near("the eye's z", eye.z, feet.z + STANDING_ACROSS / 2)
 		end,
 	},
 
@@ -220,7 +224,7 @@ local TRIALS: { Trial } = {
 			local eye: vector = Eye.clear(state, world)
 
 			return near("the eye's x", eye.x, face - SETTINGS.clearance)
-				or near("the eye's y", eye.y, feet.y + STANDING_EYE + SETTINGS.leanShift.Y)
+				or near("the eye's y", eye.y, feet.y + STANDING_EYE + STANDING_DROP)
 				or near("the eye's z", eye.z, feet.z)
 		end,
 	},

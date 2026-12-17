@@ -19,7 +19,7 @@ return function (): (boolean, string | nil)
 	local never: boolean, problem: any = pcall(rigs.release, rigs, 3)
 	if never then
 		return false, "A release of slot 3, never checked out, was taken"
-	elseif not tostring(problem):find("with a rig checked out", 1, true) then
+	elseif not string.find(tostring(problem), "with a rig checked out", 1, true) then
 		return false, `A release of an unknown slot failed with the wrong reason: {problem}`
 	end
 

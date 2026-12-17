@@ -42,13 +42,14 @@ local States: { [number]: StepState } = Store.states
 local Links: { [number]: Connection } = Store.links
 local Viewers: { [number]: Viewer } = Store.viewers
 local Invisible: { [number]: boolean } = Store.invisible
+local Versions: { [number]: number } = Store.versions
 
 local HeldScratch: buffer = buffer.create(Constants.MAX_HELD) -- A held item is packed here to check it
 
 --- The state the last tick produced for the character, on Vector3: its
 --- place, motion, mode and posture, its cleared eye and look, its hull
---- center and its standing and lying boxes. The same table until the next
---- tick refills it
+--- center and its standing and lying boxes. The same table, which the next
+--- tick, teleport landing, setMode or setDowned refills
 --- @method getState
 --- @within Character
 --- @return State
@@ -78,6 +79,7 @@ function Setters.setMode(self: Character, mode: MoveMode)
 	local state: StepState = States[slot]
 	local previous: MoveMode = state.moveMode
 	state.moveMode = mode
+	Versions[slot] += 1 -- So the next getState refills with the new mode
 
 	if previous ~= "Walk" and mode == "Walk" then
 		Hulls.refresh(setup.world)
@@ -123,12 +125,15 @@ function Setters.setDowned(self: Character, downed: boolean)
 		error(`character:setDowned takes true or false, not {downed}`, 2)
 	end
 
-	local state: StepState = States[self._slot]
+	local slot: number = self._slot
+	local state: StepState = States[slot]
 	if downed then
 		state.posture = "Downed"
 	elseif state.posture == "Downed" then
 		state.posture = "Crouch"
 	end
+
+	Versions[slot] += 1 -- So the next getState refills with the new posture
 end
 
 --- Sets one of the game's declared server-set fields, such as being

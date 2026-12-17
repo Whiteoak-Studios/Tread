@@ -21,8 +21,8 @@ return function (): (boolean, string | nil)
 
 	local base: number = Config.hash(Example.shared())
 	local gravity: number = Example.shared().step.gravity
-	local leanShift: any = Example.shared().step.leanShift
 	local head: any = Example.shared().hitShapes.Stand.zones.head
+	local from: any = Example.shared().hitShapes.Stand.body.from
 	local to: any = Example.shared().hitShapes.Stand.body.to
 
 	if gravity + LAST_BIT == gravity then
@@ -47,19 +47,19 @@ return function (): (boolean, string | nil)
 			value = { name = "tint", type = "uint", bits = 8, optional = true },
 		},
 		{
-			label = "leanShift's X",
-			path = "step.leanShift",
-			value = roblox.Vector3.new(0.58, leanShift.Y, leanShift.Z),
+			label = "a hit shape's start X",
+			path = "hitShapes.Stand.body.from",
+			value = roblox.Vector3.new(0.01, from.Y, from.Z),
 		},
 		{
-			label = "leanShift's Y",
-			path = "step.leanShift",
-			value = roblox.Vector3.new(leanShift.X, -0.11, leanShift.Z),
+			label = "a hit shape's start Y",
+			path = "hitShapes.Stand.body.from",
+			value = roblox.Vector3.new(from.X, 1.01, from.Z),
 		},
 		{
-			label = "leanShift's Z",
-			path = "step.leanShift",
-			value = roblox.Vector3.new(leanShift.X, leanShift.Y, 0.01),
+			label = "a hit shape's start Z",
+			path = "hitShapes.Stand.body.from",
+			value = roblox.Vector3.new(from.X, from.Y, 0.01),
 		},
 		{ label = "a hit shape's end", path = "hitShapes.Stand.body.to", value = roblox.Vector3.new(to.X, 4.1, to.Z) },
 		{ label = "an include list given", path = "collision.include", value = { roblox.Instance.new("Folder") } },

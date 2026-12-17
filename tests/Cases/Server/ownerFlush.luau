@@ -41,7 +41,7 @@ local function found(split: { { string } }, kind: string, tick: number): ({ numb
 
 	for beat: number, arrived: { string } in split do
 		for _, arrival: string in arrived do
-			local named: string?, at: string?, bytes: string? = arrival:match("^(%a+) (%d+) ?(%d*)$")
+			local named: string?, at: string?, bytes: string? = string.match(arrival, "^(%a+) (%d+) ?(%d*)$")
 			if named == kind and tonumber(at) == tick then
 				table.insert(beats, beat)
 				table.insert(sizes, tonumber(bytes) or 0)

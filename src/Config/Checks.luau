@@ -29,7 +29,7 @@ local Checks = {}
 local function lookup(root: any, path: string): any
 	local value: any = root
 
-	for _, key: string in path:split(".") do
+	for _, key: string in string.split(path, ".") do
 		value = value[key]
 	end
 

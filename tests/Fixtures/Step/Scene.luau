@@ -6,13 +6,14 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Engine = require(ReplicatedStorage.Packages.Tread.Step.Engine)
+local Math = require(ReplicatedStorage.Packages.Tread.Step.Math)
 local State = require(ReplicatedStorage.Packages.Tread.Step.State)
 
 local SIMULATION_RATE: number = 20 -- Frontier Zero's rates.simulation, in Hz
 
 type Allow = State.Allow
 type Collision = State.Collision
+type HitShapes = State.HitShapes
 type RuleStep = State.RuleStep
 type Settings = State.Settings
 type State = State.State
@@ -48,7 +49,6 @@ local SETTINGS: Settings = {
 	clearance = 1.45,
 	clearanceStart = 1.5,
 	lean = 20,
-	leanShift = Vector3.new(0.57, -0.1, 0),
 	leanRate = 200, -- Frontier Zero's own is unset, and no step case reads it
 	headCone = 75,
 	ladderDrop = 30,
@@ -65,8 +65,16 @@ local SETTINGS: Settings = {
 	lyingBox = { length = 5, width = 2, height = 2, lift = 1 },
 }
 
+-- Frontier Zero's waists, all a world reads of its hit shapes
+local HIT_SHAPES: HitShapes = {
+	Stand = { waist = 2.4 },
+	Crouch = { waist = 1.5 },
+	Downed = { waist = 0.6 },
+}
+
 local Scene = {
 	settings = SETTINGS,
+	hitShapes = HIT_SHAPES,
 }
 
 --[[
@@ -91,7 +99,10 @@ function Scene.world(collision: Collision, bodies: { State }?): World
 		isServer = true,
 		delta = 1 / SIMULATION_RATE,
 		tick = 0,
-		leanShift = Engine.toVector(SETTINGS.leanShift),
+		hitShapes = HIT_SHAPES,
+		waists = { Stand = HIT_SHAPES.Stand.waist, Crouch = HIT_SHAPES.Crouch.waist, Downed = HIT_SHAPES.Downed.waist },
+		leanSine = Math.sin(SETTINGS.lean * Math.DEGREES),
+		leanCosine = Math.cos(SETTINGS.lean * Math.DEGREES),
 		ladders = {},
 		bodies = bodies or {},
 		platforms = {},

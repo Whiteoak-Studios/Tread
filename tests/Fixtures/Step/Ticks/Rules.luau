@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Course = require(script.Parent.Parent.Course)
 local Geometry = require(script.Parent.Parent.Geometry)
 local Harness = require(script.Parent.Harness)
+local Math = require(ReplicatedStorage.Packages.Tread.Step.Math)
 local Scene = require(script.Parent.Parent.Scene)
 local State = require(ReplicatedStorage.Packages.Tread.Step.State)
 
@@ -108,7 +109,11 @@ local TRIALS: { Trial } = {
 			advance(early, world, order, 1)
 
 			local jumped: string? = is("the jumps", early.jumps, 1)
-				or is("the velocity's y", early.velocity.y, SETTINGS.jump)
+				or is(
+					"the velocity's y",
+					early.velocity.y,
+					Math.quantizeVelocity(SETTINGS.jump - SETTINGS.gravity * world.delta)
+				)
 			if jumped then
 				return jumped
 			end

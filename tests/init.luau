@@ -26,7 +26,7 @@ local function collect(directory: string)
 
 		if fs.isDir(path) then
 			collect(path)
-		elseif name:match(CASE_FILE) then
+		elseif string.match(name, CASE_FILE) then
 			table.insert(Paths, path)
 		end
 	end
@@ -40,7 +40,7 @@ end
 
 local function run(path: string): (boolean, string | nil)
 	-- In an init.luau, ./ is the folder's parent, the repo root the runner runs from
-	local module: string = (path:gsub(CASE_FILE, ""))
+	local module: string = (string.gsub(path, CASE_FILE, ""))
 	local loaded: boolean, case: any = pcall(require :: any, `./{module}`)
 	if not loaded then
 		return false, `its require failed: {case}`

@@ -1,6 +1,7 @@
 --[[
-    Every constant in src/Constants.luau is a number holding the value the
-    design's layouts give it, and the module holds none this case lacks
+    Every constant in src/Constants.luau holds the value the design gives
+    it, a number from its layouts or a name, and the module holds none this
+    case lacks
 --]]
 
 --!strict
@@ -106,6 +107,11 @@ local EXPECTED: { [string]: number } = {
 	FNV_PRIME = 0x01000193,
 }
 
+-- Each constant that is a name, and the name
+local NAMES: { [string]: string } = {
+	RAGDOLL_GROUP = "TreadRagdoll",
+}
+
 return function (): (boolean, string | nil)
 	local constants: { [string]: any } = Environment.load(CONSTANTS)
 
@@ -120,8 +126,14 @@ return function (): (boolean, string | nil)
 		end
 	end
 
+	for name: string, value: string in NAMES do
+		if constants[name] ~= value then
+			return false, `{name} is {constants[name]}, not the name {value}`
+		end
+	end
+
 	for name: string in constants do
-		if EXPECTED[name] == nil then
+		if EXPECTED[name] == nil and NAMES[name] == nil then
 			return false, `{name} is a constant this case gives no value for`
 		end
 	end

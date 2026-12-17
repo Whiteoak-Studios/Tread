@@ -45,12 +45,12 @@ local function free(_: RuleStep, _: Allow): number
 end
 
 --[[
-    A server's world over a collision at Frontier Zero's simulation rate,
-    with a rules function of the trial's own
+    A server's world over a collision at Frontier Zero's simulation rate and
+    waists, with a rules function of the trial's own
 --]]
 
 function Harness.newWorld(collision: Collision, rules: Rules?): World
-	return World.new(SETTINGS, SIMULATION_RATE, collision, nil, rules or free, true)
+	return World.new(SETTINGS, SIMULATION_RATE, collision, nil, rules or free, true, Scene.hitShapes)
 end
 
 --[[

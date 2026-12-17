@@ -30,7 +30,7 @@ local path: string? = nil
 for _, argument: string in process.args do
 	if argument == FLIP then
 		flip = true
-	elseif path == nil and argument:sub(1, 2) ~= "--" then
+	elseif path == nil and string.sub(argument, 1, 2) ~= "--" then
 		path = argument
 	else
 		return fail(`Unexpected argument {argument}; pass {FLIP}, a file to compare with, or both`)
@@ -50,15 +50,15 @@ end
 local theirs: { string } = {}
 
 -- Blank lines and Windows line endings are skipped, so a file saved on either side reads the same
-for line: string in fs.readFile(path):gmatch(LINE) do
-	if #line ~= HEX_DIGITS or not line:match(HEX_LINE) then
+for line: string in string.gmatch(fs.readFile(path), LINE) do
+	if #line ~= HEX_DIGITS or not string.match(line, HEX_LINE) then
 		return fail(`Line {#theirs + 1} of {path} is not {HEX_DIGITS} lowercase hex digits: {line}`)
 	end
 
 	table.insert(theirs, line)
 end
 
-local lines: { string } = ours:split("\n")
+local lines: { string } = string.split(ours, "\n")
 
 if #theirs ~= #lines then
 	return fail(`{path} holds {#theirs} lines and this run {#lines}`)

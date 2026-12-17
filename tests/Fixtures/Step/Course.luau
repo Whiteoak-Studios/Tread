@@ -75,6 +75,7 @@ export type Trial = {
 local Course = {}
 
 Course.settings = SETTINGS
+Course.delta = 1 / SIMULATION_RATE -- Seconds a tick of the course's worlds covers
 Course.floor = FLOOR
 Course.resting = Math.quantize(FLOOR + SKIN) -- Feet at rest on the floor, on the quanta, and the height they keep as ground
 Course.surface = SURFACE

@@ -44,6 +44,9 @@ export type Settings = {
 	read spectate: Spectate?, -- Read the first time a rig is outlined, which errors without it
 	read perFrame: PerFrame?, -- Read once, by new
 	read pool: index<ClientSettings, "pool">,
+	read bend: index<ClientSettings, "bend">, -- The aim pitch past it goes on the Neck
+	read rigFolder: index<ClientSettings, "rigFolder">, -- Read once, by new
+	read smoothing: { read turn: number? }?, -- The owner's drawn turn's ease a second, read at each pose; 0 or none off
 }
 
 export type Marker = (slot: number, marker: string, value: string) -> ()
@@ -70,6 +73,7 @@ export type Entry = {
 	state: State?, -- What its last draw was handed, for a draw or a switch the frame's end grants
 	pitch: number,
 	back: number,
+	heading: number, -- The facing its last draw was handed, the owner's eased one
 	full: boolean,
 	admitted: boolean, -- Whether the frame's end let its next draw put it into the Workspace
 	dying: boolean, -- Whether it holds its pose while its ragdoll waits for the frame's end
@@ -104,7 +108,8 @@ export type Fields = {
 	_world: World?, -- The world whose casts each plant reads as they stand then, nil to plant through _collision
 	_rootHeight: number, -- The template's root above its lowest point, so a rig's feet stand on a state's position
 	_places: { Place },
-	_folder: Folder,
+	_folder: Instance, -- Where rigs are drawn, the settings' rigFolder or the pool's own
+	_made: boolean, -- Whether the pool made _folder, so destroy destroys it
 	_pool: { Entry }, -- Rigs ready for a slot, out of Workspace
 	_slots: { [number]: Entry },
 	_rigs: { Entry }, -- Every rig built and not yet destroyed, pooled or not
@@ -125,6 +130,8 @@ export type Fields = {
 	_copy: Entry?, -- Its first-person copy, held apart from every slot, nil while it has none
 	_watched: number?, -- The spectated target's slot, whose world rig takes the local player's rig setting
 	_speed: number, -- Every rig's track speed, a share of each track's authored speed
+	_eased: number?, -- The owner's drawn facing, radians, nil before its first pose as the owner's
+	_easedAt: number, -- The os.clock of the pose that last set it
 	_firstPerson: FirstPerson.FirstPerson, -- What the local player sees of their own rigs
 	_container: Model?, -- What the outlined rigs are drawn in, made the first time one is
 	_destroyed: boolean,
@@ -152,7 +159,15 @@ export type Pool = {
 
 export type Draw = {
 	pose: (self: Rigs, slot: number, state: State, distance: number, pitch: number) -> (),
-	_draw: (self: Rigs, entry: Entry, state: State, distance: number, pitch: number, back: number) -> (),
+	_draw: (
+		self: Rigs,
+		entry: Entry,
+		state: State,
+		distance: number,
+		pitch: number,
+		back: number,
+		facing: number
+	) -> (),
 	frame: (self: Rigs) -> (),
 	_switch: (self: Rigs, entry: Entry) -> (),
 	_first: (self: Rigs, entry: Entry) -> (),

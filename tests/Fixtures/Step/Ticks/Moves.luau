@@ -119,10 +119,11 @@ local TRIALS: { Trial } = {
 				end
 			end
 
-			-- A jump rises its speed squared over twice gravity, and the tick it leaves on moves at the whole speed
+			-- A jump rises its speed squared over twice gravity, sampled at most an eighth of a tick of gravity under it
+			-- and a quantum off the feet's own
 			local most: number = SETTINGS.jump + SETTINGS.gravity * world.delta
-			local rise: number = SETTINGS.jump * SETTINGS.jump / (2 * SETTINGS.gravity)
-			local highest: number = rise + SETTINGS.jump * world.delta
+			local highest: number = SETTINGS.jump * SETTINGS.jump / (2 * SETTINGS.gravity)
+			local rise: number = highest - SETTINGS.gravity * world.delta * world.delta / 8 - Constants.POSITION_QUANTUM
 			if landing <= 0 then
 				return "it never landed with a landing that counted"
 			elseif landing >= most then

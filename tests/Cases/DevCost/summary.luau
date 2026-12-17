@@ -240,7 +240,7 @@ return function (): (boolean, string | nil)
 
 	-- 4) A window that timed no frame is refused
 	local timed: boolean, refusal: string = Cost.summary(windowOf({}, {}, {}, {}, true), PLAYER, INPUT)
-	if timed or not refusal:find(`{PLAYER} on {INPUT}: refused`, 1, true) then
+	if timed or not string.find(refusal, `{PLAYER} on {INPUT}: refused`, 1, true) then
 		return false, `A window with no frame gave {timed} with "{refusal}", not a refusal`
 	end
 

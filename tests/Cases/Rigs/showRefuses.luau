@@ -18,14 +18,14 @@ return function (): (boolean, string | nil)
 	local part: boolean, partProblem: any = pcall(rigs.show, rigs, "head", false)
 	if part then
 		return false, "show took head as a part"
-	elseif not tostring(partProblem):find("not head", 1, true) then
+	elseif not string.find(tostring(partProblem), "not head", 1, true) then
 		return false, `show refused head with the wrong reason: {partProblem}`
 	end
 
 	local flag: boolean, flagProblem: any = pcall(rigs.show, rigs, "arms", "no")
 	if flag then
 		return false, "show took a string as shown"
-	elseif not tostring(flagProblem):find("boolean", 1, true) then
+	elseif not string.find(tostring(flagProblem), "boolean", 1, true) then
 		return false, `show refused a string as shown with the wrong reason: {flagProblem}`
 	end
 

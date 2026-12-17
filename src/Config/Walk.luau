@@ -14,6 +14,7 @@ local EYE_LIMIT: number = (2 ^ Constants.EYE_BITS - 1) * Constants.EYE_QUANTUM
 local VELOCITY_LIMIT: number = Constants.VELOCITY_LIMIT
 local SLOTS: number = Constants.SLOTS
 local STRAIGHT_DOWN: number = 90 -- Degrees below level a look points straight down at
+local UPRIGHT: number = 90 -- Degrees from level an aim pitch reaches at most, straight up or down
 local HALF_TURN: number = 180 -- Degrees a view cone's half-angle reaches at most, every direction
 local LYING_RAYS: number = Constants.LYING_RAYS -- The rays anti-ESP's sleeper or body pair test has
 local MAX_CROWD: number = Constants.MAX_CROWD -- The largest crowd cap the relay takes
@@ -36,6 +37,7 @@ local EXPECTED: { [string]: string } = {
 	height = `a height above 0 that rounds to OwnerState's precision at most {EYE_LIMIT} studs, which its u8 holds`,
 	drop = `a number of degrees above 0 and below {STRAIGHT_DOWN}`,
 	cone = `a half-angle in degrees above 0 and at most {HALF_TURN}`,
+	bend = `a number of degrees above 0 and at most {UPRIGHT}`,
 	crowd = `a whole number from 1 to {MAX_CROWD}`,
 	lyingRays = `a whole number from 1 to {LYING_RAYS}, the rays a sleeper's or body's test has`,
 	boolean = "true or false",
@@ -181,6 +183,8 @@ local function accepts(kind: string, value: any): boolean
 		return value > 0 and value < STRAIGHT_DOWN
 	elseif kind == "cone" then
 		return value > 0 and value <= HALF_TURN
+	elseif kind == "bend" then
+		return value > 0 and value <= UPRIGHT
 	elseif kind == "crowd" then
 		return value >= 1 and value <= MAX_CROWD and value % 1 == 0
 	elseif kind == "lyingRays" then
@@ -219,8 +223,8 @@ function Walk.check(spec: Spec, value: any, path: string)
 			continue
 		end
 
-		local optional: boolean = name:sub(-1) == OPTIONAL
-		local key: string = optional and name:sub(1, -2) or name
+		local optional: boolean = string.sub(name, -1) == OPTIONAL
+		local key: string = optional and string.sub(name, 1, -2) or name
 		local inner: any = value[key]
 		named[key] = true
 

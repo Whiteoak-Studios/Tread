@@ -139,7 +139,6 @@ local Shared: Tread.Shared = {
 		clearance = 1.45, -- Eye's distance from walls and ceilings
 		clearanceStart = 1.5, -- How far below the hull's top the clearance cast starts
 		lean = 20, -- Degrees either side
-		leanShift = Vector3.new(0.57, -0.1, 0), -- Eye's shift at full lean
 		leanRate = 200, -- Degrees a second, the fastest lean the server accepts
 		headCone = 75, -- Degrees either side of facing
 		ladderDrop = 30, -- Degrees below level a climber's look may point before a climb loses its up part

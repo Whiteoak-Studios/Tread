@@ -61,6 +61,7 @@ return function (): (boolean, string | nil)
 		drawDistance = Config.drawDistance,
 		lod = Config.lod,
 		firstPerson = Config.firstPerson,
+		bend = Config.bend,
 		spectate = Config.spectate,
 	}
 

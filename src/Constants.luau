@@ -128,6 +128,9 @@ local KEYFRAME_PLATFORM_BYTES: number = 5 -- A called platform's id and its late
 local FNV_OFFSET: number = 2166136261 -- Its offset basis
 local FNV_PRIME: number = 16777619 -- Its prime, 2 ^ 24 + 403
 
+-- The collision group every ragdoll's parts share, which the server registers and which never collides with itself
+local RAGDOLL_GROUP: string = "TreadRagdoll"
+
 return {
 	CODEC_VERSION = CODEC_VERSION,
 	PREFIX_BYTES = PREFIX_BYTES,
@@ -223,4 +226,5 @@ return {
 	KEYFRAME_PLATFORM_BYTES = KEYFRAME_PLATFORM_BYTES,
 	FNV_OFFSET = FNV_OFFSET,
 	FNV_PRIME = FNV_PRIME,
+	RAGDOLL_GROUP = RAGDOLL_GROUP,
 }

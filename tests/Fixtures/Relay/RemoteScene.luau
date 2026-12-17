@@ -76,8 +76,8 @@ end
 local function compare(what: string, serial: { string }, worker: { string }): string?
 	for index: number = 1, math.max(#serial, #worker) do
 		if serial[index] ~= worker[index] then
-			local expected: string = (serial[index] or "nothing"):sub(1, 80)
-			local got: string = (worker[index] or "nothing"):sub(1, 80)
+			local expected: string = string.sub(serial[index] or "nothing", 1, 80)
+			local got: string = string.sub(worker[index] or "nothing", 1, 80)
 
 			return `{what} {index} differs: serial gave "{expected}", the workers "{got}"`
 		end

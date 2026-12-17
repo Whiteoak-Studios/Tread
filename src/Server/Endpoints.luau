@@ -40,6 +40,7 @@ local FAILURES: { [string]: Reports.Kind } = {
 	outgoing = "outgoing",
 	queue = "queue",
 	departed = "departed",
+	budget = "budget",
 }
 
 type Key = ServerTypes.Key

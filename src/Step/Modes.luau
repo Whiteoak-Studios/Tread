@@ -105,26 +105,30 @@ end
 
 --[[
     Ground: the level velocity set to the move at once, a jump taking the
-    body into the air and ending its rise against anything above, then the
-    walk with its step up and snap, or the fall a jump starts
+    body into the air under its first tick of gravity, moving by the
+    average of its speeds before and after it, and ending its rise against
+    anything above, then the walk with its step up and snap, or the fall a
+    jump starts
 --]]
 
 local function ground(state: State, _: Command, world: World)
 	local settings: Settings = world.settings
 	local delta: number = world.delta
+	local upward: number = 0
 	local rise: number = 0
 
 	if Scratch.jumping then
-		rise = settings.jump
+		upward = settings.jump - Scratch.gravity * delta
+		rise = (settings.jump + upward) / 2 * delta
 		state.grounded = false
 		state.jumps = (state.jumps + 1) % COUNTERS
 	end
 
 	local from: number = state.position.y
-	state.velocity = vector.create(Scratch.targetX, rise, Scratch.targetZ)
+	state.velocity = vector.create(Scratch.targetX, upward, Scratch.targetZ)
 	local below: State? =
-		Collide.move(state, vector.create(Scratch.targetX * delta, rise * delta, Scratch.targetZ * delta), world)
-	bump(state, from, rise * delta)
+		Collide.move(state, vector.create(Scratch.targetX * delta, rise, Scratch.targetZ * delta), world)
+	bump(state, from, rise)
 
 	if state.grounded then
 		state.mode = "Ground"
@@ -137,9 +141,10 @@ end
 
 --[[
     Air: the level velocity eased toward the move at the game's air ease,
-    gravity to the terminal speed or a jump the rules allow, then the fall
-    with its ground probe, a rise ended against anything above, and a
-    landing when it finds ground
+    the upward speed, or a jump the rules allow, taking the tick's gravity
+    to the terminal speed, the body moving by the average of the two, then
+    the fall with its ground probe, a rise ended against anything above,
+    and a landing when it finds ground
 --]]
 
 local function air(state: State, _: Command, world: World)
@@ -149,19 +154,20 @@ local function air(state: State, _: Command, world: World)
 	local ease: number = math.min(settings.airEase * delta, 1)
 	local vx: number = Math.lerp(velocity.x, Scratch.targetX, ease)
 	local vz: number = Math.lerp(velocity.z, Scratch.targetZ, ease)
-	local vy: number
+	local before: number = velocity.y
 
 	if Scratch.jumping then
-		vy = settings.jump
+		before = settings.jump
 		state.jumps = (state.jumps + 1) % COUNTERS
-	else
-		vy = math.max(velocity.y - Scratch.gravity * delta, -settings.terminal)
 	end
+
+	local vy: number = math.max(before - Scratch.gravity * delta, -settings.terminal)
+	local rise: number = (before + vy) / 2 * delta
 
 	local from: number = state.position.y
 	state.velocity = vector.create(vx, vy, vz)
-	local below: State? = Collide.move(state, vector.create(vx * delta, vy * delta, vz * delta), world)
-	bump(state, from, vy * delta)
+	local below: State? = Collide.move(state, vector.create(vx * delta, rise, vz * delta), world)
+	bump(state, from, rise)
 	if not state.grounded then
 		return
 	end
@@ -178,7 +184,7 @@ end
 
 -- Ladder: the climb, and a jump off it, which the jump counter counts
 local function ladder(state: State, command: Command, world: World)
-	if Ladder.run(state, command, world, Scratch.moveForward, Scratch.speed, Scratch.jumping) then
+	if Ladder.run(state, command, world, Scratch.moveForward, Scratch.speed, Scratch.jumping, Scratch.gravity) then
 		state.jumps = (state.jumps + 1) % COUNTERS
 	end
 end

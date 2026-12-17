@@ -41,7 +41,7 @@ function Harness.new(): Game
 
 	local function find(root: any, path: string): any
 		local instance: any = root
-		for _, segment: string in path:split(".") do
+		for _, segment: string in string.split(path, ".") do
 			instance = instance:FindFirstChild(segment)
 		end
 
@@ -56,7 +56,7 @@ function Harness.new(): Game
 		load = function (path: string): any
 			local module: any = roblox.Instance.new("ModuleScript")
 			local files: { [any]: string } = { [module] = path }
-			local config: string = (path:gsub(FILE_NAME, `{CONFIG}.luau`))
+			local config: string = (string.gsub(path, FILE_NAME, `{CONFIG}.luau`))
 
 			if config ~= path and fs.isFile(config) then
 				local folder: any = roblox.Instance.new("Folder")

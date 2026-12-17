@@ -13,7 +13,7 @@ local NETWORK: string = "src/Network/Server.luau"
 
 -- The key a rate takes in the server settings, for an endpoint's name in the schema
 local function rateKey(name: string): string
-	return `{name:sub(1, 1):lower()}{name:sub(2)}`
+	return `{string.lower(string.sub(name, 1, 1))}{string.sub(name, 2)}`
 end
 
 return function (): (boolean, string | nil)
