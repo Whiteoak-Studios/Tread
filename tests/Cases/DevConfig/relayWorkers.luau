@@ -42,7 +42,7 @@ return function (): (boolean, string | nil)
 		end
 	end
 
-	-- 1) Absent or 0, the relay table holds records as changes, the past and the budget alone, as before workers
+	-- 1) Absent or 0, the relay table holds records as changes, the past and the budget alone, with no workers
 	local absent: { [string]: any } = place.load(CONFIG)
 	workspace:SetAttribute(ATTRIBUTE, 0)
 	local none: { [string]: any } = place.load(CONFIG)

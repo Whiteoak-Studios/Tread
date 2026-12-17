@@ -1,7 +1,7 @@
 --[[
-    The arm's runs by scenario and seed: one started from execute_luau in
-    Studio, or the configured program's runs in turn on a live server, and
-    after them the dev place's ParallelProbe when the program runs it
+    The arm's runs by scenario and seed: one a session asks for through the
+    server script's start attribute in Studio, or the configured program's
+    runs in turn on a live server, then ParallelProbe when the program has it
 --]]
 
 --!strict
@@ -78,9 +78,9 @@ local function resolve(scenario: string, seed: number): (string, Load?, Program?
 end
 
 --[[
-    Starts one run and answers at once, for an execute_luau chunk:
-    Program.start("S2", 1) returns true and when its line will be ready,
-    or false and why it was refused
+    Starts one run on its own thread and answers at once: Program.start("S2", 1)
+    returns true and when its line will be ready, or false and why it was
+    refused. A Studio session starts a run through the start attribute instead
 --]]
 
 function Program.start(scenario: string, seed: number): (boolean, string)

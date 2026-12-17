@@ -13,7 +13,11 @@ local TICK: number = 100
 local HELD: number = 5 -- Relay ticks the switch holds, a Move each
 local LIMIT: number = 2 -- The hold's limit in the second rig
 
--- A rig whose client sends a Move each frame, its lag switch started under a hold limit, if one is given
+--[[
+    A rig whose client sends a Move each frame, its lag switch started under a
+    hold limit, if one is given
+--]]
+
 local function rigged(limit: number?): (any, (on: boolean) -> ())
 	local rig: any = Handle.new()
 	rig.handshake()

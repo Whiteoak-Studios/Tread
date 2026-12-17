@@ -261,6 +261,22 @@ function Game.characterOf(player: Player): Tread.Character?
 end
 
 --[[
+    The first real player holding a character, with it, or nil while no
+    player has one
+--]]
+
+function Game.firstPlayer(): (Player?, Tread.Character?)
+	for _, player: Player in Players:GetPlayers() do
+		local character: Tread.Character? = Game.characterOf(player)
+		if character then
+			return player, character
+		end
+	end
+
+	return nil, nil
+end
+
+--[[
     Respawns a player as a game does: their character destroyed, its spawn
     point given back, a spawn taken as a join takes one and a new character
     built there into their life record, so their leave ends only the new

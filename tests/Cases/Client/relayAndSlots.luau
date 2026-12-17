@@ -1,8 +1,7 @@
 --[[
-    The slot table and relay blocks reach the remote interpolation, which
-    draws a revealed player's rig with its look at its record, and the
-    OwnerState reaches prediction, whose Moves acknowledge the relay and
-    report the interpolation delay
+    Slot tables and relay blocks reach interpolation, which draws a revealed
+    player in its look at its record, and OwnerStates reach prediction, whose
+    Moves acknowledge the relay and report the interpolation delay
 --]]
 
 --!strict
@@ -13,6 +12,7 @@ local Handle = require("../../Fixtures/Client/Handle")
 local OWN: number = 9
 local OTHER: number = 3
 local GENERATION: number = 2
+local OWN_GENERATION: number = 1
 local TICK: number = 50
 local FRAMES: number = 10
 local SHIRT: number = 4
@@ -80,7 +80,7 @@ return function (): (boolean, string | nil)
 	end
 
 	-- The owner's own body, then a frame's Move
-	rig.own(OWN, 1)
+	rig.own(OWN, OWN_GENERATION)
 	rig.owner(rig.body(vector.create(0, 50, 0), 0, TICK))
 	if handle:getState() == nil then
 		return false, "An OwnerState of our slot started no body"

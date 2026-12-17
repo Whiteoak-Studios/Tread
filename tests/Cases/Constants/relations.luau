@@ -19,6 +19,13 @@ return function (): (boolean, string | nil)
 		+ constants.MAX_LOOK_ENTRY
 		+ constants.RECORD_BYTES
 
+	-- The relations too long for one line, a local a clause
+	local revealSize: string = "a player's reveal with a full past, both look parts and its record is at most 223 B"
+	local revealsFit: string = "3 fit beside the header"
+	local pastRecord: string = "a past record is its u8 age and the whole record"
+	local pastCount: string = "the 7 a reveal carries are what 3 bits count"
+	local pastAge: string = "each younger than the 32 ticks a client keeps"
+
 	local relations: { Relation } = {
 		{
 			relation = "the header and 55 records fill 889 B of the 896 B relay block, and a 56th passes it",
@@ -28,10 +35,22 @@ return function (): (boolean, string | nil)
 		},
 
 		{
+			relation = "a relay block's section counts are u8s, so a section holds at most 255 entries",
+			holds = constants.MAX_SECTION_ENTRIES == 2 ^ constants.BYTE_BITS - 1,
+		},
+
+		{
 			relation = "12 bits of slot hold the 4,096 slots, and slot and generation fill the record's u16",
 			holds = 2 ^ constants.SLOT_BITS == constants.SLOTS
 				and constants.SLOTS == 4096
 				and constants.SLOT_BITS + constants.GENERATION_BITS == 16,
+		},
+
+		{
+			relation = "4 bits of generation wrap through 16 lives, half of them each way round in a compare",
+			holds = 2 ^ constants.GENERATION_BITS == constants.GENERATIONS
+				and constants.GENERATIONS == 16
+				and constants.HALF_GENERATIONS * 2 == constants.GENERATIONS,
 		},
 
 		{
@@ -79,6 +98,11 @@ return function (): (boolean, string | nil)
 		},
 
 		{
+			relation = "OwnerState's u8 full epoch wraps at 256, a whole number of wraps of the word's 2-bit parity",
+			holds = constants.EPOCHS == 2 ^ constants.BYTE_BITS and constants.EPOCHS % 2 ^ constants.EPOCH_BITS == 0,
+		},
+
+		{
 			relation = "OwnerState's own fields fill 42 B, and with both game blocks at their bounds 92 B",
 			holds = 2 + 2 + 1 + 3 * 3 + 3 * 2 + 2 + 2 + 1 + 1 + 1 + 1 + 1 + 3 + 3 + 1 + 1 + 1 + 1 + 1 + 2
 					== constants.OWNER_STATE_BYTES
@@ -92,21 +116,32 @@ return function (): (boolean, string | nil)
 		},
 
 		{
+			relation = "90° of pitch steps to a command's pitch limit and to a record's 127 steps",
+			holds = math.round(constants.COMMAND_PITCH_SCALE * math.pi / 2) == constants.PITCH_LIMIT
+				and math.round(constants.RECORD_PITCH_SCALE * math.pi / 2) == constants.RECORD_PITCH_STEPS,
+		},
+
+		{
+			relation = "a u16's two bytes hold 65,536 values, the steps a yaw counts a turn in",
+			holds = 2 ^ (2 * constants.BYTE_BITS) == constants.U16_VALUES
+				and constants.U16_VALUES == 65536
+				and constants.ANGLE_STEPS == constants.U16_VALUES,
+		},
+
+		{
 			relation = "a look entry is 4 B with one part's prefix and at most 85 B with both parts",
 			holds = constants.LOOK_ENTRY_BYTES + constants.PREFIX_BYTES == 4 and constants.MAX_LOOK_ENTRY == 85,
 		},
 
 		{
-			relation = "a player's reveal with a full past, both look parts and its record is at most 223 B, and 3 fit "
-				.. "beside the header",
+			relation = `{revealSize}, and {revealsFit}`,
 			holds = largestReveal == 223
 				and constants.RELAY_HEADER_BYTES + 3 * largestReveal <= constants.MAX_RELAY_BYTES
 				and constants.RELAY_HEADER_BYTES + 4 * largestReveal > constants.MAX_RELAY_BYTES,
 		},
 
 		{
-			relation = "a past record is its u8 age and the whole record, and the 7 a reveal carries are what 3 bits "
-				.. "count, each younger than the 32 ticks a client keeps",
+			relation = `{pastRecord}, and {pastCount}, {pastAge}`,
 			holds = 1 + constants.RECORD_BYTES == constants.PAST_BYTES
 				and constants.PAST_RECORDS == 2 ^ 3 - 1
 				and constants.PAST_RECORDS < constants.CHANGE_DEPTH,
@@ -137,6 +172,11 @@ return function (): (boolean, string | nil)
 		{
 			relation = "a slide's cast reaches past its move by more than the skin, so a near miss inside the skin is seen",
 			holds = constants.CAST_REACH > constants.SKIN,
+		},
+
+		{
+			relation = "a resting body finds its ground within two skins, its own and its ground's",
+			holds = constants.SKINS == 2 * constants.SKIN,
 		},
 
 		{

@@ -1,8 +1,7 @@
 --[[
-    In Studio, where the kit is for anyone, only real players the dev scope
-    has joined are sent their reports: one about no player or a bot writes
-    nothing, one about a player who left writes nothing and raises no
-    failure, and a second start fails
+    In Studio only real players the dev scope has joined are sent reports:
+    one about no player or a bot writes nothing, one about a player who left
+    writes nothing and raises no failure, and a second start fails
 --]]
 
 --!strict

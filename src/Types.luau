@@ -28,8 +28,8 @@ export type CharacterFields = {
 	_destroyed: boolean,
 }
 
--- The character's methods, which Characters.luau defines
-export type CharacterOwn = {
+-- The character's state as a game reads it and the setters it changes it with, which Characters/Setters.luau defines
+export type CharacterSetters = {
 	getState: (self: Character) -> PublicState,
 	setMode: (self: Character, mode: MoveMode) -> (),
 	teleport: (self: Character, at: CFrame) -> (),
@@ -40,12 +40,16 @@ export type CharacterOwn = {
 	setTeam: (self: Character, team: number?) -> (),
 	setInvisible: (self: Character, invisible: boolean) -> (),
 	setZoomed: (self: Character, zoomed: boolean) -> (),
+}
+
+-- The character's ends, a sleep, a death and its destroy, which Characters/Ends.luau defines
+export type CharacterEnds = {
 	sleep: (self: Character) -> Sleeper?,
 	die: (self: Character, push: Vector3?) -> Body,
 	destroy: (self: Character) -> (),
 }
 
-export type Character = CharacterFields & CharacterOwn
+export type Character = CharacterFields & CharacterSetters & CharacterEnds
 
 -- What a sleeper holds: the slot and life it keeps through a wake, which its methods read and write
 export type SleeperFields = {
@@ -54,7 +58,7 @@ export type SleeperFields = {
 	_live: boolean, -- Until it wakes or is destroyed
 }
 
--- The sleeper's methods, which Characters.luau defines
+-- The sleeper's methods, which Characters/Handles.luau defines
 export type SleeperOwn = {
 	wake: (self: Sleeper, player: Player | Bot) -> Character,
 	moveTo: (self: Sleeper, at: CFrame) -> (),
@@ -70,7 +74,7 @@ export type BodyFields = {
 	_live: boolean, -- Until destroy
 }
 
--- The body's one method, which Characters.luau defines
+-- The body's one method, which Characters/Handles.luau defines
 export type BodyOwn = {
 	destroy: (self: Body) -> (),
 }

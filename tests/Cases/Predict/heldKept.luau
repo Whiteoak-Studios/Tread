@@ -1,8 +1,7 @@
 --[[
-    The owner's held item, which OwnerState never carries, is kept through
-    a replay from the server's state, so each aiming tick replayed steps as
-    the server's step with that item does, and a reset leaves the next body
-    holding nothing
+    A replay keeps the owner's held item, which OwnerState never carries,
+    so each aiming tick replayed steps as the server's does with the item,
+    and a reset leaves the next body holding nothing
 --]]
 
 --!strict
@@ -14,8 +13,13 @@ local FRAMES: number = 4
 local SERVER_RAN: number = 2 -- The command the server's state is after
 local SHIFT: vector = vector.create(1, 0, 0) -- Past every tolerance, so the server's state replays
 local CLOSE: number = 1e-9
+local DEPTH: number = 1
 
--- The game's rules: an aim while holding the item caps the speed, and nothing else does
+--[[
+    The game's rules: an aim while holding the item caps the speed, and
+    nothing else does
+--]]
+
 local function rules(step: any, _: any): number
 	if step.held.item == ITEM and step.command.aim then
 		return AIM_SPEED
@@ -51,7 +55,7 @@ return function (): (boolean, string | nil)
 	replayed.held = { item = ITEM }
 	rig.step(replayed, SERVER_RAN + 1, FRAMES)
 
-	Predict.receive(rig.owner(server, 1))
+	Predict.receive(rig.owner(server, DEPTH))
 	if #rig.corrections ~= 1 then
 		return false, `The shifted server state raised {#rig.corrections} corrections, not one replay`
 	end

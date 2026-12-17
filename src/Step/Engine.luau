@@ -11,7 +11,7 @@ local Workspace = game:GetService("Workspace")
 local Constants = require(script.Parent.Parent.Constants)
 local State = require(script.Parent.State)
 
-local SKINS: number = 2 * Constants.SKIN -- How far under a box's bottom rest looks, past a resting body's skin
+local SKINS: number = Constants.SKINS -- How far under a box's bottom rest looks, past a resting body's skin
 local COLLISION_INCLUDE: string = "collision.include" -- How a refusal names each include list's key
 local OCCLUSION_INCLUDE: string = "antiEsp.include"
 
@@ -238,10 +238,10 @@ function Engine.wrap(functions: GameCollision): Collision
 		error(`collision must be a table of the four functions, and got a {typeof(functions)}`)
 	end
 
-	local gameRay = functions.ray
-	local gameSweep = functions.sweep
-	local gameRest = functions.rest
-	local gameSphere = functions.sphere
+	local gameRay: ((origin: Vector3, direction: Vector3) -> GameHit?)? = functions.ray
+	local gameSweep: ((center: Vector3, size: Vector3, direction: Vector3) -> GameHit?)? = functions.sweep
+	local gameRest: ((center: Vector3, size: Vector3) -> number?)? = functions.rest
+	local gameSphere: ((center: Vector3, radius: number, direction: Vector3) -> GameHit?)? = functions.sphere
 
 	if type(gameRay) ~= "function" then
 		error(`collision.ray must be a function, and got a {typeof(gameRay)}`)

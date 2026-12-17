@@ -1,8 +1,7 @@
 --[[
-    Platforms.at places a platform on the 1/512 quantum at a whole tick,
-    and between the two whole ticks around a fraction through Math.lerp of
-    those two places, so a client drawing between ticks and the rewind
-    place it alike
+    Platforms.at places a platform on the 1/512 quantum at a whole tick and by
+    Math.lerp of the two whole ticks around a fraction, so a client drawing
+    between ticks and the rewind place it alike
 --]]
 
 --!strict

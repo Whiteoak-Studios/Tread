@@ -69,7 +69,10 @@ local Scene = {
 	settings = SETTINGS,
 }
 
--- A rules function that refuses nothing and caps no speed
+--[[
+    A rules function that refuses nothing and caps no speed
+--]]
+
 local function rules(_: RuleStep, _: Allow): number
 	return math.huge
 end

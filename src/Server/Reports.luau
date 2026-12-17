@@ -98,7 +98,7 @@ function Reports.connect(callback: Callback): () -> ()
 end
 
 -- Runs where a callback's error was raised, so its warning keeps the callback's stack
-local function warnFailure(message: any)
+local function warnFailure(message: unknown)
 	warn(`A report callback threw, and the other callbacks still ran: {debug.traceback(tostring(message), 2)}`)
 end
 

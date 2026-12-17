@@ -58,7 +58,7 @@ return function (): (boolean, string | nil)
 	copy.collision = example.collision
 
 	-- The other parts that differ by design: the dev place's own head slide, where Frontier Zero has set none, its
-	-- crouch slide, which Frontier Zero has asked for none of, its longer mantle reach, and its Stand waist and body,
+	-- crouch slide, which Frontier Zero has none of, its longer mantle reach, and its Stand waist and body,
 	-- fitted to the DevRig, where Frontier Zero sizes its own shapes with its Ballistics
 	local stand: { [string]: any } = shared.hitShapes.Stand
 	if shared.step.slide == nil or example.step.slide ~= nil then

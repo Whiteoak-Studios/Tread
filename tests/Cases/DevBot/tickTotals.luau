@@ -30,7 +30,11 @@ local SKIPS: string = "relay" -- The stage a catch-up Heartbeat's earlier ticks 
 local SHORT: number = 3 -- A ring too short for the window, which holds ticks 4 to 6 alone
 local SHORTENED: string = "history" -- The stage given it
 
--- One stage as the tick loop keeps it, its ring full and its head where the case puts it, its newest at LAST
+--[[
+    One stage as the tick loop keeps it, its ring full and its head where the
+    case puts it, its newest at LAST
+--]]
+
 local function stage(name: string, head: number, place: number): any
 	local times: { number } = {}
 	for index: number = 1, CAPACITY do
@@ -55,7 +59,10 @@ local function stage(name: string, head: number, place: number): any
 	}
 end
 
--- One stage as the tick loop makes it, its ring of the size given still empty
+--[[
+    One stage as the tick loop makes it, its ring of the size given still empty
+--]]
+
 local function empty(name: string, size: number): any
 	return {
 		name = name,
@@ -69,7 +76,11 @@ local function empty(name: string, size: number): any
 	}
 end
 
--- Each stage's ring after the Heartbeats given, written as the tick loop writes it, the relay on each one's last tick
+--[[
+    Each stage's ring after the Heartbeats given, written as the tick loop
+    writes it, the relay on each one's last tick
+--]]
+
 local function heartbeats(rings: { any }, from: number, to: number)
 	for index: number = from, to do
 		local heartbeat: { number } = HEARTBEATS[index]

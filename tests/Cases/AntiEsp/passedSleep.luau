@@ -1,13 +1,12 @@
 --[[
-    A target that falls asleep or wakes while its viewer is left out of a
-    run is moved to its new schedule by AntiEsp.passed as an ask moves it:
-    retested at once with its new kind's rays, the same rays and verdicts
-    as a twin asked that run, so no sleeper keeps a verdict from standing
-    rays and no woken player one from lying rays
+    A target that sleeps or wakes while its viewer is left out of a run moves
+    to its new schedule by AntiEsp.passed as by an ask: retested at once with
+    its new kind's rays, the same rays and verdicts as a twin asked that run
 --]]
 
 --!strict
 local Environment = require("../../Environment")
+local Twins = require("../../Fixtures/AntiEsp/Twins")
 
 local HARNESS: string = "tests/Fixtures/AntiEsp/Harness.luau"
 local LOW: number = 2 -- Studs above the ground below which a wall blocks every ray
@@ -15,7 +14,7 @@ local SWITCHED_AT: number = 0.1 -- Well before either pair's own next test, the 
 local THEN: number = 0.15
 
 -- Each body's name, kind and place, and whether it is a viewer
-local BODIES: { { name: string, kind: string, at: vector, sees: boolean } } = {
+local BODIES: { Twins.Body } = {
 	{ name = "Left", kind = "Player", at = vector.create(0, 0, 0), sees = true },
 	{ name = "Other", kind = "Player", at = vector.create(0, 0, 50), sees = true },
 	{ name = "Sleeping", kind = "Player", at = vector.create(20, 0, 0), sees = false }, -- Falls asleep
@@ -25,6 +24,9 @@ local BODIES: { { name: string, kind: string, at: vector, sees: boolean } } = {
 local ASKS: { string } = { "Sleeping", "Waking" }
 local SWITCH: { [string]: string } = { Sleeping = "Sleeper", Waking = "Player" }
 
+local sameRays: (rays: { any }, others: { any }) -> boolean = Twins.sameRays
+
+-- One side: its harness on a stand-in clock, its slot table, its bodies' slots and its viewers by name
 type Twin = {
 	harness: any,
 	AntiEsp: any,
@@ -32,6 +34,11 @@ type Twin = {
 	slots: { [string]: number },
 	viewers: { [string]: any },
 }
+
+--[[
+    One side running whole: a low wall everywhere, the bodies and the
+    viewers among them
+--]]
 
 local function twin(): Twin
 	local Harness: any = Environment.load(HARNESS)
@@ -45,7 +52,7 @@ local function twin(): Twin
 
 	local built: Twin =
 		{ harness = harness, AntiEsp = Harness.AntiEsp, Slots = Harness.Slots, slots = {}, viewers = {} }
-	for _, body in BODIES do
+	for _, body: Twins.Body in BODIES do
 		built.slots[body.name] = harness:body(body.kind, body.at)
 		if body.sees then
 			built.viewers[body.name] = harness:viewer(body.name, built.slots[body.name])
@@ -53,22 +60,6 @@ local function twin(): Twin
 	end
 
 	return built
-end
-
--- Every ray's origin and end the same and in the same order
-local function sameRays(rays: { any }, others: { any }): boolean
-	if #rays ~= #others then
-		return false
-	end
-
-	for index: number, ray: any in rays do
-		local other: any = others[index]
-		if ray.origin ~= other.origin or ray.to ~= other.to then
-			return false
-		end
-	end
-
-	return true
 end
 
 return function (): (boolean, string | nil)

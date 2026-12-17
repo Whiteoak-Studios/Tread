@@ -7,7 +7,6 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
-local Workspace = game:GetService("Workspace")
 local Packages = ReplicatedStorage.Packages
 
 local Tread = require(Packages.Tread)
@@ -15,55 +14,27 @@ local Tread = require(Packages.Tread)
 local Ballistics = require(ReplicatedStorage.Shared.Dev.Ballistics)
 local Command = require(Packages.Tread.Codec.Command)
 local Constants = require(Packages.Tread.Constants)
-local Engine = require(Packages.Tread.Step.Engine)
-local Shapes = require(Packages.Tread.Step.Shapes)
 
 local Game = require(ServerScriptService.Server.Game)
+local Held = require(ServerScriptService.Server.Functions.Held)
 local Testbed = require(ServerScriptService.Server.Scenarios.Staff.Testbed)
+local Types = require(ServerScriptService.Server.Scenarios.Staff.Config.Types.Testbed)
+local WaistTurn = require(ServerScriptService.Server.Scenarios.Staff.WaistTurn)
 
 local CENTER: Vector3 = require(ServerScriptService.Server.Config.HitTilt).center
-local RIG_AT: Vector3 = require(ServerScriptService.Server.Config.HitTilt).rig
 local PITCH: number = require(ServerScriptService.Server.Config.HitTilt).pitch
 local YAW: number = require(ServerScriptService.Server.Config.HitTilt).yaw
 local LEAN: number = require(ServerScriptService.Server.Config.HitTilt).lean
 local ABOVE: number = require(ServerScriptService.Server.Config.HitTilt).above
 local CLOSE: number = require(ServerScriptService.Server.Config.HitTilt).close
-local GAP: number = require(ServerScriptService.Server.Config.HitTilt).gap
 local SETTLE: number = require(ServerScriptService.Server.Config.HitTilt).waits.settle
 local STEPS: number = require(ServerScriptService.Server.Config.HitTilt).waits.steps
-local BEATS: number = require(ServerScriptService.Server.Config.HitTilt).waits.beats
+local READS: number = require(ServerScriptService.Server.Config.HitTilt).waits.reads
 local NAME: string = "HitTilt"
-local TEMPLATE: string = "DevRig" -- The dev place's R15 model in ReplicatedStorage, which the dev client draws every rig from
-local HEAD_PART: string = "Head"
-local WAIST_JOINT: string = "Waist" -- The DevRig's AnimationConstraint for the waist, named for its joint
-local RIG_FOLDER: string = "HitTiltRig" -- The Workspace folder the DevRig's clone stands in
 local POSTURE: string = "Stand"
 local HEAD: string = "head" -- The dev table's head zone
-local READS: number = 1 -- Relay ticks the history is read on
 local AHEAD: number = 0 -- A yaw that faces -Z, as the NPC is built facing and the DevRig stands
 local DOWN: Vector3 = Vector3.new(0, -1, 0)
-local SEPARATOR: string = "; " -- Between the parts of a report
-
--- Waits for a promise and gives whether it held, a failure becoming a problem
-local function held(promise: any, problems: { string }): boolean
-	local ok: boolean, failure: any = promise:await()
-	if not ok then
-		table.insert(problems, tostring(failure))
-	end
-
-	return ok
-end
-
--- The configured number of Heartbeats, one after another, each on its own deadline
-local function beats(testbed: Testbed.Testbed, problems: { string }): boolean
-	for _ = 1, BEATS do
-		if not held(testbed:heartbeat(), problems) then
-			return false
-		end
-	end
-
-	return true
-end
 
 -- The frame a sample's feet and yaw stand in, the step's yaw turning -Z toward -X as CFrame.Angles turns about Y
 local function standing(sample: Tread.Sample): CFrame
@@ -90,14 +61,14 @@ end
     when a wait failed
 --]]
 
-local function aim(testbed: Testbed.Testbed, problems: { string }): Tread.Sample?
+local function aim(testbed: Types.Testbed, problems: { string }): Tread.Sample?
 	local server: Tread.Server = Game.get()
 	local npc: Tread.Npc = server:createNpc(testbed:place(Vector3.zero, AHEAD))
 	testbed:own(function ()
 		npc:destroy()
 	end)
 
-	local landed: boolean = held(
+	local landed: boolean = Held(
 		testbed:waitFor("the NPC to land", function (_: number): boolean
 			return npc:getState().grounded
 		end, SETTLE),
@@ -114,7 +85,7 @@ local function aim(testbed: Testbed.Testbed, problems: { string }): Tread.Sample
 	command.lean = LEAN
 	npc:command(command)
 
-	if not held(testbed:ticks(STEPS), problems) then
+	if not Held(testbed:ticks(STEPS), problems) then
 		return nil
 	end
 
@@ -250,125 +221,13 @@ local function history(
 	)
 end
 
--- The DevRig's clone readied as the client's rig pool readies it, with no Animator, since nothing plays on it
-local function prepare(template: Model): (Model, BasePart?)
-	local made: Model = template:Clone()
-	local root: BasePart? = made.PrimaryPart
-
-	for _, item: Instance in made:GetDescendants() do
-		if
-			item:IsA("Humanoid")
-			or item:IsA("BaseScript")
-			or item:IsA("BallSocketConstraint")
-			or item:IsA("NoCollisionConstraint")
-			or item:IsA("Animator")
-		then
-			item:Destroy()
-		elseif item:IsA("BasePart") then
-			item.Anchored = item == root
-			item.CanCollide = false
-			item.CanQuery = false
-			item.CanTouch = false
-		end
-	end
-
-	return made, root
-end
-
 --[[
-    The DevRig's Waist turned by the lean and the pitch as Tread's layer
-    turns it, its head read in its root's space before and after, against
-    Shapes.place on a one-point shape at the head's rest point
+    Everything once the floor stands: the lean in the history's whole steps,
+    the NPC's sample judged against Roblox's own composition, then the
+    DevRig's Waist turned by the same lean and pitch
 --]]
 
-local function rig(
-	testbed: Testbed.Testbed,
-	shared: Tread.Shared,
-	lean: number,
-	problems: { string },
-	figures: { string }
-)
-	local template: Instance? = ReplicatedStorage:FindFirstChild(TEMPLATE)
-	if not template or not template:IsA("Model") then
-		table.insert(problems, `ReplicatedStorage.{TEMPLATE} is missing or no Model`)
-
-		return
-	end
-
-	local folder: Folder = Instance.new("Folder")
-	folder.Name = RIG_FOLDER
-	testbed:own(function ()
-		folder:Destroy()
-	end)
-
-	local model: Model, root: BasePart? = prepare(template)
-	model.Parent = folder
-	if not root then
-		table.insert(problems, `ReplicatedStorage.{TEMPLATE} has no PrimaryPart to anchor`)
-
-		return
-	end
-
-	local head: Instance? = model:FindFirstChild(HEAD_PART)
-	local joint: Instance? = model:FindFirstChild(WAIST_JOINT, true)
-	if not head or not head:IsA("BasePart") or not joint or not joint:IsA("AnimationConstraint") then
-		table.insert(problems, `the {TEMPLATE} has no {HEAD_PART} part or no {WAIST_JOINT} AnimationConstraint`)
-
-		return
-	end
-
-	local attachment: Attachment? = joint.Attachment0
-	if not attachment then
-		table.insert(problems, `the {TEMPLATE}'s {WAIST_JOINT} has no Attachment0`)
-
-		return
-	end
-
-	model:PivotTo(CFrame.new(CENTER + RIG_AT))
-	folder.Parent = Workspace
-
-	if not beats(testbed, problems) then
-		return
-	end
-
-	-- Own space has the feet at the rig's lowest point, under its root and turned with it
-	local box: CFrame, size: Vector3 = model:GetBoundingBox()
-	local bottom: number = root.CFrame:PointToObjectSpace(box.Position).Y - size.Y / 2
-	local feet: Vector3 = Vector3.new(0, bottom, 0)
-	local pivot: number = root.CFrame:PointToObjectSpace(attachment.WorldPosition).Y - bottom
-	local rest: Vector3 = root.CFrame:PointToObjectSpace(head.Position) - feet
-
-	joint.Transform = CFrame.Angles(PITCH, 0, -math.rad(lean))
-
-	if not beats(testbed, problems) then
-		return
-	end
-
-	local turned: Vector3 = root.CFrame:PointToObjectSpace(head.Position) - feet
-
-	local waist: number = shared.hitShapes.Stand.waist
-	local point: Tread.Shape = { from = rest, to = rest, radius = 0 }
-	local from: Shapes.Shapes = Shapes.cross({ body = point, zones = {}, waist = waist })
-	local into: Shapes.Shapes = Shapes.cross({ body = point, zones = {}, waist = waist })
-	Shapes.place(from, into, vector.zero, AHEAD, lean, PITCH)
-
-	local gap: number = (turned - Engine.toVector3(into.body.from)).Magnitude
-	if gap > GAP then
-		table.insert(problems, `the DevRig's turned head sat {gap} studs from Shapes.place's, past {GAP}`)
-	end
-
-	table.insert(
-		figures,
-		string.format(
-			"the DevRig's Waist pivot stands %.3f studs above its lowest point, the table's %.3f",
-			pivot,
-			waist
-		)
-	)
-	table.insert(figures, string.format("its turned head sat %.3f studs from Shapes.place's", gap))
-end
-
-local function run(testbed: Testbed.Testbed, problems: { string }, figures: { string })
+local function run(testbed: Types.Testbed, problems: { string }, figures: { string })
 	local _, shared: Tread.Shared = Game.get()
 
 	-- The lean in the history's whole steps of the limit, as the step quantizes it each tick
@@ -380,35 +239,9 @@ local function run(testbed: Testbed.Testbed, problems: { string }, figures: { st
 		history(sample, shared, lean, problems, figures)
 	end
 
-	rig(testbed, shared, lean, problems, figures)
+	WaistTurn(testbed, shared, lean, problems, figures)
 end
 
 return function (): (boolean, string | nil)
-	local built: boolean, made: any = pcall(Testbed.new, NAME, CENTER)
-	if not built then
-		return false, `its floor could not be laid: {made}`
-	end
-
-	local testbed: Testbed.Testbed = made
-	local problems: { string } = {}
-	local figures: { string } = {}
-
-	local ran: boolean, failure: any = pcall(run, testbed, problems, figures)
-	if not ran then
-		table.insert(problems, `the checks threw: {failure}`)
-	end
-
-	-- Everything it made goes, whatever the checks found
-	for _, problem: string in testbed:clean() do
-		table.insert(problems, problem)
-	end
-
-	local line: string = table.concat(figures, SEPARATOR)
-	print(`{NAME}: {line}`)
-
-	if #problems > 0 then
-		return false, table.concat(problems, SEPARATOR)
-	end
-
-	return true, line
+	return Testbed.run(NAME, CENTER, run)
 end

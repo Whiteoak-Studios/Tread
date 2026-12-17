@@ -35,6 +35,7 @@ return function (): (boolean, string | nil)
 		table.insert(heard, { kind = kind, detail = detail, dropped = dropped })
 	end)
 
+	-- Flushes the server's sends and steps the mock until they reach the client
 	local function deliver()
 		Network.flush()
 		for _ = 1, STEPS do

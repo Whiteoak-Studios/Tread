@@ -1,8 +1,7 @@
 --[[
     addLadder registers a ladder for prediction and gives back the closure
-    that removes it: the same ladder twice is refused for its id, and once
-    removed it registers again. A ladder given as anything but a CFrame and
-    a Vector3 is refused
+    that removes it: the same ladder twice is refused, a removed one adds
+    again, and one given as anything but a CFrame and a Vector3 is refused
 --]]
 
 --!strict

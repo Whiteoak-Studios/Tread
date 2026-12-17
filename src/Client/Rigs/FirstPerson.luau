@@ -50,6 +50,38 @@ type Fields = {
 	_regions: { [BasePart | Decal]: number }, -- Each of the copy's parts and decals by the regions it falls in
 }
 
+--[[
+    The local player's view of their own rigs, with nothing to hide yet: the
+    copy's arms, chest and whole self shown, and the world rig hidden once
+    there is one
+--]]
+
+function FirstPerson.new(): Self
+	return setmetatable({
+		_shown = { arms = true, chest = true, copy = true, rig = false },
+		_world = nil :: Model?,
+		_watched = nil :: Model?,
+		_copy = nil :: Copy?,
+		_copyName = nil :: string?,
+		_regions = {} :: { [BasePart | Decal]: number },
+	}, FirstPerson)
+end
+
+--[[
+    Why a part and a shown flag can't be shown: the part none of the four,
+    or shown no boolean, else nil
+--]]
+
+function FirstPerson.refuse(part: unknown, shown: unknown): string | nil
+	if part ~= "arms" and part ~= "chest" and part ~= "copy" and part ~= "rig" then
+		return `takes "arms", "chest", "copy" or "rig" as the part, not {part}`
+	elseif type(shown) ~= "boolean" then
+		return `takes shown as a boolean, not a {typeof(shown)}`
+	end
+
+	return nil
+end
+
 -- Sets every part and decal of a model, its attire and held item included, to one level
 local function level(model: Model, value: number)
 	for _, item: Instance in model:GetDescendants() do
@@ -79,6 +111,7 @@ local function ends(item: Instance): (BasePart?, BasePart?)
 	return nil, nil
 end
 
+-- Adds to as one of the parts from is welded to, making from's list at its first weld
 local function link(links: { [BasePart]: { BasePart } }, from: BasePart, to: BasePart)
 	local linked: { BasePart }? = links[from]
 	if linked then
@@ -118,38 +151,6 @@ local function spread(
 			end
 		end
 	end
-end
-
---[[
-    Why a part and a shown flag can't be shown: the part none of the four,
-    or shown no boolean, else nil
---]]
-
-function FirstPerson.refuse(part: unknown, shown: unknown): string | nil
-	if part ~= "arms" and part ~= "chest" and part ~= "copy" and part ~= "rig" then
-		return `takes "arms", "chest", "copy" or "rig" as the part, not {part}`
-	elseif type(shown) ~= "boolean" then
-		return `takes shown as a boolean, not a {typeof(shown)}`
-	end
-
-	return nil
-end
-
---[[
-    The local player's view of their own rigs, with nothing to hide yet: the
-    copy's arms, chest and whole self shown, and the world rig hidden once
-    there is one
---]]
-
-function FirstPerson.new(): Self
-	return setmetatable({
-		_shown = { arms = true, chest = true, copy = true, rig = false },
-		_world = nil :: Model?,
-		_watched = nil :: Model?,
-		_copy = nil :: Copy?,
-		_copyName = nil :: string?,
-		_regions = {} :: { [BasePart | Decal]: number },
-	}, FirstPerson)
 end
 
 --[[

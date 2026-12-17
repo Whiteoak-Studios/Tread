@@ -1,8 +1,7 @@
 --[[
-    character:setMode runs the exact depenetration when the mode comes back
-    to Walk, so a body still buried is reported stuck again, and only then;
-    Parked sends the body to no other player and leaves its ticks out of the
-    history; a mode Tread has no name for is refused
+    character:setMode back to Walk runs the exact depenetration, so a body
+    still buried is reported stuck again, and only then; Parked sends it to no
+    one else and keeps its ticks out of history; an unknown mode is refused
 --]]
 
 --!strict

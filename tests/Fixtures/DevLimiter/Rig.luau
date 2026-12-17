@@ -1,7 +1,7 @@
 --[[
-    The dev server's frame hold loaded fresh for a case in a stand-in game
-    the case drives, keeping what the hold publishes and prints, and a check
-    of a window's figures against the ones a case expects
+    The dev server's frame limiter loaded fresh for a case in a stand-in game
+    the case drives, keeping what the limiter publishes and prints, and a
+    check of a window's figures against the ones a case expects
 --]]
 
 --!strict
@@ -14,23 +14,25 @@ local LIMITER: string = "dev/Server/Limiter/init.luau"
 local HISTOGRAM: string = "dev/Server/Limiter/Histogram.luau"
 local CONFIG: string = "dev/Server/Config/Limiter.luau"
 local START: number = 1000 -- Where the stand-in clock starts, in seconds
-local STEP: number = 1.234e-6 -- Seconds the stand-in clock moves on at each read, so every spin ends
+local STEP: number = 1.234e-6 -- Seconds the stand-in clock moves on at each read, so no two reads match
 local MILLISECONDS_PER_SECOND: number = 1000
 local TOLERANCE: number = 1e-6 -- How far a figure may read from the one expected, for float error
 
 export type Rig = {
 	limiter: any, -- The Limiter, loaded in this rig's game
 	histogram: any, -- The Histogram class, loaded the same way
-	config: any, -- The hold's settings
+	config: any, -- The limiter's settings
 	storage: any, -- The stand-in game's ServerStorage
 	printed: { string }, -- Each line the Limiter printed, in order
 	step: number, -- STEP, for a case's bounds
-	start: (running: () -> string?) -> (), -- Limiter.start, keeping the release the first hold counts from
-	hold: (busyMs: number, heartbeatMs: number) -> (), -- A PreAnimation busyMs after the last release
-	preAnimation: () -> (), -- A PreAnimation with no time passed, which a hold already made refuses
-	heartbeat: (deltaMs: number) -> (),
+	start: (running: () -> string?) -> (), -- Limiter.start
+	preAnimation: () -> (),
+	heartbeat: (deltaMs: number, spill: boolean?) -> (), -- Then a flush, held when its stamp spills past a PreAnimation
+	flush: () -> (), -- Runs every deferred thread in the order queued, those they queue included
+	advance: (ms: number) -> (), -- Moves the clock on with no read
+	heartbeatTime: (ms: number) -> (), -- Sets Stats.HeartbeatTime
+	connect: (handler: () -> (), before: boolean) -> (), -- A Heartbeat handler, before every one connected or after
 	now: () -> number, -- The clock's next read, without moving it
-	released: () -> number, -- The clock's read as the last hold let its frame go
 	drift: (seconds: number) -> (), -- How far time() runs ahead of the clock from now on
 	made: () -> number, -- table.create's calls so far, which the stand-in gcinfo() gives as the heap
 	connected: () -> (number, number), -- The handlers connected to PreAnimation and to Heartbeat
@@ -57,23 +59,22 @@ local function fire(handlers: { Handler }, ...: any)
 end
 
 --[[
-    A stand-in game with the hold's modules loaded and its clock at START.
-    Each clock read moves it on by STEP, time() reads it plus the drift set,
-    and Stats.HeartbeatTime is what the last hold was handed
+    A stand-in game with the limiter's modules loaded and its clock at
+    START. Each clock read moves it on by STEP, time() reads it plus the
+    drift set, and task.defer queues its thread until a flush runs it
 --]]
 
 function Rig.new(): Rig
 	local now: number = START
-	local last: number = START -- The clock's last read
-	local release: number = START
 	local drift: number = 0
+	local deferred: { () -> () } = {}
 	local made: number = 0
 	local printed: { string } = {}
 	local preAnimations: { Handler } = {}
 	local heartbeats: { Handler } = {}
 	local stats: { HeartbeatTime: number } = { HeartbeatTime = 0 }
 	local storage: any = roblox.Instance.new("DataModel"):GetService("ServerStorage")
-	local configKey: { [string]: any } = {} -- What the hold requires its settings by
+	local configKey: { [string]: any } = {} -- What the limiter requires its settings by
 	local histogramKey: { [string]: any } = {}
 
 	local services: { [string]: any } = {
@@ -106,10 +107,15 @@ function Rig.new(): Rig
 		table = tables,
 		os = {
 			clock = function (): number
-				last = now
+				local read: number = now
 				now += STEP
 
-				return last
+				return read
+			end,
+		},
+		task = {
+			defer = function (thread: () -> ())
+				table.insert(deferred, thread)
 			end,
 		},
 		time = function (): number
@@ -123,6 +129,7 @@ function Rig.new(): Rig
 		end,
 	}
 
+	-- Runs a limiter file once in the rig's scope and gives what it returns
 	local function load(path: string): any
 		local chunk: () -> any = luau.load(fs.readFile(path), { debugName = path, environment = scope })
 
@@ -144,6 +151,13 @@ function Rig.new(): Rig
 
 	local limiter: any = load(LIMITER)
 
+	local function flush()
+		while #deferred > 0 do
+			local thread: () -> () = table.remove(deferred, 1) :: () -> ()
+			thread()
+		end
+	end
+
 	return {
 		limiter = limiter,
 		histogram = histogram,
@@ -154,30 +168,36 @@ function Rig.new(): Rig
 
 		start = function (running: () -> string?)
 			limiter.start(running)
-			release = last
-		end,
-
-		hold = function (busyMs: number, heartbeatMs: number)
-			stats.HeartbeatTime = heartbeatMs / MILLISECONDS_PER_SECOND
-			now = release + busyMs / MILLISECONDS_PER_SECOND
-			fire(preAnimations)
-			release = last
 		end,
 
 		preAnimation = function ()
 			fire(preAnimations)
 		end,
 
-		heartbeat = function (deltaMs: number)
+		heartbeat = function (deltaMs: number, spill: boolean?)
 			fire(heartbeats, deltaMs / MILLISECONDS_PER_SECOND)
+
+			if not spill then
+				flush()
+			end
+		end,
+
+		flush = flush,
+
+		advance = function (ms: number)
+			now += ms / MILLISECONDS_PER_SECOND
+		end,
+
+		heartbeatTime = function (ms: number)
+			stats.HeartbeatTime = ms / MILLISECONDS_PER_SECOND
+		end,
+
+		connect = function (handler: () -> (), before: boolean)
+			table.insert(heartbeats, before and 1 or #heartbeats + 1, handler)
 		end,
 
 		now = function (): number
 			return now
-		end,
-
-		released = function (): number
-			return release
 		end,
 
 		drift = function (seconds: number)

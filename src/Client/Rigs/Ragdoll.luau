@@ -78,7 +78,7 @@ end
 -- Sets GROUP up the first time a ragdoll needs it, and says whether it could be
 local function grouped(): boolean
 	if Grouped == nil then
-		local made: boolean, problem: any = pcall(function ()
+		local made: boolean, problem: unknown = pcall(function ()
 			if not Workspace:IsCollisionGroupRegistered(GROUP) then
 				Workspace:RegisterCollisionGroup(GROUP)
 			end
@@ -96,6 +96,7 @@ local function grouped(): boolean
 	return Grouped == true
 end
 
+-- Whether every part moves slower than speed, so the ragdoll may freeze
 local function settled(parts: { BasePart }, speed: number): boolean
 	for _, part: BasePart in parts do
 		if part.AssemblyLinearVelocity.Magnitude >= speed then

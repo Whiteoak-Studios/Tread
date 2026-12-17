@@ -1,9 +1,7 @@
 --[[
-    A grounded body boards the platform whose box top is highest within two
-    skins under its feet and under its footprint, the lower id on a tie, and
-    no box beside it, under it farther down or over its feet; boarding takes
-    the platform's velocity from the body's, leaving gives it back, and a
-    body off the ground boards nothing
+    A grounded body boards the highest box top within two skins under its
+    feet and footprint, the lower id on a tie, taking the platform's velocity
+    off its own and giving it back on leaving; one off the ground boards none
 --]]
 
 --!strict

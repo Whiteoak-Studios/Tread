@@ -1,8 +1,7 @@
 --[[
-    A round out on a stand-in worker when Relay.setBudget or
-    Relay.setUnderLoad is called is neither measured nor judged: its finish
-    reads no clock, counts no run over, sets no hand-in for the next run and
-    adds nothing to the far rate under load's fresh count
+    A round out on a stand-in worker at Relay.setBudget or setUnderLoad is
+    neither measured nor judged: its finish reads no clock, counts no run
+    over, sets no hand-in and adds nothing to the under-load count
 --]]
 
 --!strict
@@ -27,13 +26,18 @@ return function (): (boolean, string | nil)
 	Relay.setBudget(BUDGET)
 	harness:run()
 
-	-- A run out when a fresh budget is set: its own measure would have the next hand in 4 x 1 / 4 = 1 turn of 4
+	--[[
+	    Sends a run out on the worker without finishing it, clearing what was
+	    passed to anti-ESP
+	--]]
+
 	local function dispatch()
 		harness.passed = {}
 		harness.tick += 1
 		Relay.run(harness.tick, harness.viewers, harness.states, harness.commands, harness.platforms)
 	end
 
+	-- A run out when a fresh budget is set: its own measure would have the next hand in 4 x 1 / 4 = 1 turn of 4
 	dispatch()
 	Relay.setBudget(FRESH)
 

@@ -1,8 +1,7 @@
 --[[
-    A bot counts an acknowledgment as an OwnerState heard and apart, throws
-    on neither and reads its body on both, and its every Move over a seeded
-    roam is the same with checks off, on with bots agreeing and on without,
-    and as a bot handed no body sends them
+    A bot counts an acknowledgment as an OwnerState heard and apart, throws on
+    neither and reads its body on both, and its Moves over a seeded roam are the
+    same with checks off, on with bots agreeing or not, and with no body handed
 --]]
 
 --!strict
@@ -29,8 +28,8 @@ local SPEED: number = 16 -- Studs a second the roam's patience counts from
 -- The run's ticks come faster than real time, so the Move's rate is raised past what they send in a real second
 local MOVES_A_SECOND: number = 10000
 
--- The runs whose Moves must match: owner.checks and bots.agree in each, the last with the bot handed no body, as
--- every bot was before it read one, so it decodes each full OwnerState
+-- The runs whose Moves must match: owner.checks and bots.agree in each, the last with the bot handed no body, so
+-- it decodes each full OwnerState
 type Mode = { checks: boolean, agree: boolean, body: boolean }
 
 local MODES: { Mode } = {
@@ -47,7 +46,10 @@ type Ran = {
 	covered: number,
 }
 
--- One Move's numbers and every wire field it carries, in one line
+--[[
+    One Move's numbers and every wire field it carries, in one line
+--]]
+
 local function line(command: number, acknowledged: number, received: number, delay: number, wires: { any }): string
 	local parts: { string } = { `{command} {acknowledged} {received} {delay}` }
 	for _, wire: any in wires do
@@ -64,7 +66,11 @@ local function line(command: number, acknowledged: number, received: number, del
 	return table.concat(parts, "|")
 end
 
--- 1) A bot on the stand-in client side, with no body and then with one, hearing both messages
+--[[
+    1) A bot on the stand-in client side, with no body and then with one,
+    hearing both messages
+--]]
+
 local function hearing(harness: Harness.Loaded): string?
 	local side: Harness.Side = Harness.side()
 	local bot: any = harness.Bot.new(side.network, harness.context, function () end, nil, SEED)
@@ -109,8 +115,13 @@ local function hearing(harness: Harness.Loaded): string?
 	return nil
 end
 
--- 2) One seeded roam of a bot on the real server, its client side the generated module on its transport
+--[[
+    2) One seeded roam of a bot on the real server, its client side the
+    generated module on its transport
+--]]
+
 local function roam(harness: Harness.Loaded, mode: Mode): Ran
+	-- The run's mode, and a Move rate its fast ticks never pass
 	local rig: Rig.Rig = Rig.new(function (_: any, settings: any)
 		settings.owner = { checks = mode.checks }
 		settings.bots = { rtt = BOT_RTT, agree = mode.agree }
@@ -153,6 +164,7 @@ local function roam(harness: Harness.Loaded, mode: Mode): Ran
 	local context: any = harness.Bot.context(rig.shared, harness.Config.delay, harness.Config.fields)
 	local bot: any = harness.Bot.new(sending, context, steer, nil, SEED, body)
 
+	-- The bot ticks in a stage of its own, directly after the relay's
 	server:addStage("bots", "relay", function (tick: number)
 		bot:tick(tick)
 	end)

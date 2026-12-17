@@ -1,8 +1,7 @@
 --[[
-    Changes give the client exactly what whole records give it: the same
-    moving targets relayed with relay.changes on, through 30% block loss and
-    acknowledgments 3 runs late, decode byte for byte to the records the
-    relay sends with it off
+    Changes give the client what whole records give it: moving targets
+    relayed with relay.changes on, through 30% block loss and acknowledgments
+    3 runs late, decode byte for byte to the records relayed with it off
 --]]
 
 --!strict
@@ -26,7 +25,10 @@ local SPRINT_EVERY: number = 5 -- Runs between a target's sprints, each a run lo
 local LEANS: number = 9 -- Lean levels a target sways through
 local LEAN_STEP: number = 2 -- Degrees between them
 
--- Sets each target's state for a run, the same in both harnesses
+--[[
+    Sets each target's state for a run, the same in both harnesses
+--]]
+
 local function move(harness: any, slots: { number }, run: number)
 	for index: number, slot: number in slots do
 		local state: any = harness.states[slot]
@@ -43,7 +45,10 @@ local function move(harness: any, slots: { number }, run: number)
 	end
 end
 
--- A harness with the targets in it and its client, relay.changes as given
+--[[
+    A harness with the targets in it and its client, relay.changes as given
+--]]
+
 local function build(changes: boolean): (any, any, { number })
 	local Harness: any = Environment.load(HARNESS)
 	local harness: any = Harness.new(false, function (_: any, server: any)

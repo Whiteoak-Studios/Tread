@@ -10,7 +10,11 @@ local Intake = require("../../Fixtures/Commands/Intake")
 local WRAP: number = 2 ^ 16 -- A command number is a u16
 local BEFORE: number = WRAP - 2 -- The tick stepped when the commands arrive
 
--- Takes the three ticks after BEFORE, written by step, and names the first that ran anything but its own command
+--[[
+    Takes the three ticks after BEFORE, written by step, and names the first
+    that ran anything but its own command
+--]]
+
 local function runs(rig: Intake.Intake, step: (ahead: number) -> number): string?
 	for ahead: number = 1, 3 do
 		local command: any, standIn: boolean = rig:take(step(ahead))
@@ -62,8 +66,8 @@ return function (): (boolean, string | nil)
 	rig:take(BEFORE)
 	rig:send(rig:commands(BEFORE + 3, 3))
 
-	problem = runs(rig, function (ahead: number): number
-		return (BEFORE + ahead) % WRAP
+	problem = runs(rig, function (after: number): number
+		return (BEFORE + after) % WRAP
 	end)
 
 	if problem then

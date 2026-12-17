@@ -28,6 +28,11 @@ type Side = {
 	frames: { string },
 }
 
+--[[
+    One side of the comparison, in process or on the workers, whose blocks
+    and withheld blocks are logged under its keys' names
+--]]
+
 local function side(workers: number?): Side
 	local Harness: any
 	if workers then
@@ -45,6 +50,10 @@ local function side(workers: number?): Side
 		log = {},
 		frames = {},
 	}
+
+	--[[
+	    The names of a send's keys, in its order
+	--]]
 
 	local function label(keys: { any }): string
 		local names: { string } = {}
@@ -67,6 +76,11 @@ local function side(workers: number?): Side
 
 	return built
 end
+
+--[[
+    Every answer a side's queries give now: each key's keyframe and isSent
+    for every slot, and each slot's viewersOf
+--]]
 
 local function queries(built: Side, top: number): { string }
 	local Relay: any = built.Harness.Relay
@@ -100,6 +114,11 @@ local function queries(built: Side, top: number): { string }
 	return answers
 end
 
+--[[
+    The first line the serial and the workers' lists differ at, named as
+    what they list, or nil
+--]]
+
 local function compare(what: string, serial: { string }, workers: { string }): string?
 	for index: number = 1, math.max(#serial, #workers) do
 		if serial[index] ~= workers[index] then
@@ -119,7 +138,11 @@ return function (): (boolean, string | nil)
 	local sides: { Side } = { serial, workers }
 	local top: number = 0
 
-	-- One key object for both sides, so both relays' answers name the same keys
+	--[[
+	    One key object for both sides, so both relays' answers name the same
+	    keys
+	--]]
+
 	local function join(name: string, at: vector, owned: boolean)
 		local key: { Name: string } = { Name = name }
 		for _, built: Side in sides do
@@ -153,6 +176,10 @@ return function (): (boolean, string | nil)
 		for _, hidden: number in HIDDEN do
 			built.harness:hide(target, built.clients[`Player{hidden}`].viewer.slot, true)
 		end
+
+		--[[
+		    Keeps each tap frame handed to it, in order
+		--]]
 
 		local function sink(_: number, data: buffer)
 			table.insert(built.frames, buffer.tostring(data))

@@ -22,7 +22,11 @@ local DIRECTION: vector = vector.create(30, 0, 0)
 -- What the stand-in query answers: the walls as the engine meets them, nothing at all, or something everywhere
 type Mode = "parts" | "open" | "solid"
 
--- Whether the segment from an origin along a direction meets a part's box, its Size about its CFrame's position
+--[[
+    Whether the segment from an origin along a direction meets a part's box,
+    its Size about its CFrame's position
+--]]
+
 local function crosses(part: any, origin: vector, direction: vector): boolean
 	local center: any = part.CFrame.Position
 	local enter: number, leave: number = 0, 1
@@ -52,7 +56,7 @@ return function (): (boolean, string | nil)
 	local server: any = dataModel:GetService("ServerScriptService").Server
 	local packages: any = dataModel:GetService("ReplicatedStorage").Packages
 	local Cells: any = loaded.require(server.Bots.Cells)
-	local rooms: any = loaded.require(server.Bots.Config).scenarios.Rooms150.groups[1]
+	local rooms: any = loaded.require(server.Bots.Config.Scenarios).Rooms150.groups[1]
 
 	local testContent: any = roblox.Instance.new("Folder")
 	testContent.Name = "TestContent"
@@ -79,6 +83,7 @@ return function (): (boolean, string | nil)
 		occlusion = function (list: { any }): any
 			table.insert(built, list)
 
+			-- The query, answering as the mode gives
 			return function (origin: vector, direction: vector): boolean
 				table.insert(asked, `{origin} {direction}`)
 				if mode == "open" then
@@ -98,6 +103,7 @@ return function (): (boolean, string | nil)
 		end,
 	}
 
+	-- The memory run's stand-in, noting what stood among the occluders as it ran
 	local benchStep: any = function (kind: string?): (boolean, string | nil)
 		table.insert(runs, tostring(kind))
 		standing = {}

@@ -46,6 +46,7 @@ local COST_VALUES: { [string]: any } = {
 local FIRSTS: string = "first draws 2 track loads, at most 2 a frame, and 2 clones, at most 2 a frame"
 local SWITCHED: string = "track switches a frame p50/p99/max 1/2/2"
 
+-- A new instance of a class, named and parented
 local function create(className: string, name: string, parent: any): any
 	local instance: any = roblox.Instance.new(className)
 	instance.Name = name

@@ -210,6 +210,7 @@ function Harness.load(): Rig
 		[replicated.Shared.Dev.Config] = { rates = { simulation = SIMULATION, relay = RELAY } },
 	}
 
+	-- A stand-in where results holds one, and anything else as the mount requires it
 	local function load(instance: any): any
 		local result: any = results[instance]
 		if result ~= nil then

@@ -6,17 +6,17 @@
 
 --!strict
 local Environment = require("../../Environment")
+local Twins = require("../../Fixtures/AntiEsp/Twins")
 
 local HARNESS: string = "tests/Fixtures/AntiEsp/Harness.luau"
 local SLICE: number = 60 -- Seconds a full slice and its lying share may take, so no test order rests on the clock
 local SEED: number = 20261120
-local MULTIPLIER: number = 16807
-local MODULUS: number = 2147483647
 local STEPS: number = 150
 local EVENTS: number = 9 -- A step's change is one of the first 7 of these, or none
 local STRAY: number = 9
 local SPEED: number = 20
-local OFFSETS: number = 5
+local OFFSETS: number = Twins.offsets
+local PATTERN: number = Twins.pattern -- The wall's one mode, which blocks each ray whose end the offset puts off it
 local DELAYS: { number } = { 1 / 60, 1 / 30, 0.1, 0.2 }
 local SLICINGS: number = 6
 local POSTURES: { string } = { "Stand", "Crouch", "Downed" }
@@ -32,7 +32,7 @@ local FLIPPED: boolean = true -- And one whose memory is turned on and off befor
 -- The scene's reasons, counts and ray bits as anti-ESP with no verdict memory gave them
 local DIGEST: string = "4a4a84ac"
 
-local BODIES: { { name: string, kind: string, at: vector, sees: boolean } } = {
+local BODIES: { Twins.Body } = {
 	{ name = "North", kind = "Player", at = vector.create(0, 0, 0), sees = true },
 	{ name = "East", kind = "Player", at = vector.create(40, 0, 10), sees = true },
 	{ name = "Runner", kind = "Player", at = vector.create(0, 0, -40), sees = false },
@@ -41,7 +41,10 @@ local BODIES: { { name: string, kind: string, at: vector, sees: boolean } } = {
 	{ name = "Sleeper", kind = "Sleeper", at = vector.create(-10, 0, -60), sees = false },
 }
 
--- FNV-1a over a string's bytes, folded into a running hash
+--[[
+    FNV-1a over a string's bytes, folded into a running hash
+--]]
+
 local function fold(hash: number, text: string): number
 	for index: number = 1, #text do
 		hash = bit32.bxor(hash, string.byte(text, index))
@@ -51,15 +54,13 @@ local function fold(hash: number, text: string): number
 	return hash
 end
 
--- The scene's digest, and how many of its rays asked the occluder what they met
+--[[
+    The scene's digest, and how many of its rays asked the occluder what
+    they met
+--]]
+
 local function scene(toggle: boolean): (string, number)
-	local seed: number = SEED
-	local function roll(count: number): number
-		seed = seed * MULTIPLIER % MODULUS
-
-		return seed % count
-	end
-
+	local roll: (count: number) -> number = Twins.generator(SEED)
 	local Harness: any = Environment.load(HARNESS)
 	local harness: any = Harness.new(function (_: any, server: any)
 		server.antiEsp.lyingShare = SLICE
@@ -72,19 +73,16 @@ local function scene(toggle: boolean): (string, number)
 		AntiEsp.useMemory(OFF)
 	end
 
-	local offset: number = 0
-	harness.wall = function (origin: vector, direction: vector): boolean
-		local finish: vector = origin + direction
-
-		return (math.floor(finish.x) + math.floor(finish.y * 4) + math.floor(finish.z) + offset) % OFFSETS ~= 0
-	end
+	local walls: Twins.Walls = Twins.walls()
+	walls.mode = PATTERN
+	harness.wall = walls.wall
 
 	local slots: { [string]: number } = {}
 	local viewers: { any } = {}
 	local asked: { number } = {}
 	local movers: { string } = {}
 
-	for _, body in BODIES do
+	for _, body: Twins.Body in BODIES do
 		local slot: number = harness:body(body.kind, body.at)
 		slots[body.name] = slot
 		table.insert(asked, slot)
@@ -96,6 +94,10 @@ local function scene(toggle: boolean): (string, number)
 	end
 
 	table.insert(viewers, harness:viewer("Ghost", nil))
+
+	--[[
+	    The viewer standing on a slot, nil for none
+	--]]
 
 	local function viewerOf(slot: number): any
 		for _, viewer: any in viewers do
@@ -138,7 +140,7 @@ local function scene(toggle: boolean): (string, number)
 		end
 
 		harness.world.clock += 1
-		offset = roll(OFFSETS)
+		walls.offset = roll(OFFSETS)
 
 		for _, viewer: any in viewers do
 			for _, target: number in asked do

@@ -18,7 +18,11 @@ local STRIDE: vector = vector.create(2, 0, 0) -- A viewer's velocity, which its 
 local ON: boolean = true -- Verdict memory's switch
 local OFF: boolean = false
 
--- A harness with memory set, a viewer at the origin and a target 30 studs off behind a wall that blocks every ray
+--[[
+    A harness with memory set, a viewer at the origin and a target 30
+    studs off behind a wall that blocks every ray
+--]]
+
 local function scene(remember: boolean): (any, any, number)
 	local Harness: any = Environment.load(HARNESS)
 	local harness: any = Harness.new()
@@ -31,7 +35,11 @@ local function scene(remember: boolean): (any, any, number)
 	return harness, viewer, target
 end
 
--- One recheck: the pair asked and a slice, giving the rays it cast and its kept tests
+--[[
+    One recheck: the pair asked and a slice, giving the rays it cast and
+    its kept tests
+--]]
+
 local function recheck(harness: any, viewer: any, target: number, now: number): (number, number)
 	harness.AntiEsp.isHidden(viewer, target)
 	harness:slice(now, SLICE)
@@ -41,7 +49,10 @@ local function recheck(harness: any, viewer: any, target: number, now: number): 
 	return #harness.rays, kept
 end
 
--- Every logged ray's origin and end the same, bit for bit
+--[[
+    Every logged ray's origin and end the same, bit for bit
+--]]
+
 local function sameRays(rays: { any }, others: { any }): boolean
 	if #rays ~= #others then
 		return false

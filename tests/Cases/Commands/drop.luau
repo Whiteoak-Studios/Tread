@@ -8,6 +8,9 @@
 local Intake = require("../../Fixtures/Commands/Intake")
 
 local START: number = 100 -- The first tick stepped
+local ACKNOWLEDGED: number = 6 -- The relay sequence the Move acknowledges
+local RECEIVED: number = 1 -- And its mask
+local DELAY: number = 150 -- Milliseconds of interpolation delay the Move reports
 
 return function (): (boolean, string | nil)
 	local rig: Intake.Intake = Intake.new()
@@ -20,7 +23,7 @@ return function (): (boolean, string | nil)
 	-- 102 presses jump after its tick ran, which would carry into 104, and 103 waits
 	local commands: { any } = rig:commands(START + 3, 2)
 	commands[2].jump = true
-	rig:send(commands, 6, 1, 150)
+	rig:send(commands, ACKNOWLEDGED, RECEIVED, DELAY)
 
 	if Commands.depth(rig.connection) ~= 1 then
 		return false, `{Commands.depth(rig.connection)} commands wait before the drop, not 1`

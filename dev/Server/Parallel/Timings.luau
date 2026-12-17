@@ -5,11 +5,11 @@
 --]]
 
 --!strict
-local ServerScriptService = game:GetService("ServerScriptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Summary = require(ServerScriptService.Server.Parallel.Summary)
+local Frames = require(ReplicatedStorage.Shared.Dev.Frames)
 
-local MILLISECONDS: number = 1000
+local MILLISECONDS: number = Frames.MILLISECONDS
 local PERCENT: number = 100
 local P50: number = 0.5
 local P95: number = 0.95
@@ -38,8 +38,8 @@ local Timings = {}
 -- p50 and p95 of the samples by nearest rank, in ms, leaving the list as it was
 function Timings.spread(samples: { number }): string
 	local sorted: { number } = table.clone(samples)
-	local low: number = Summary.rank(sorted, P50) * MILLISECONDS
-	local high: number = Summary.rank(sorted, P95) * MILLISECONDS
+	local low: number = Frames.percentile(sorted, P50) * MILLISECONDS
+	local high: number = Frames.percentile(sorted, P95) * MILLISECONDS
 
 	return string.format("p50 %.3f ms p95 %.3f ms", low, high)
 end

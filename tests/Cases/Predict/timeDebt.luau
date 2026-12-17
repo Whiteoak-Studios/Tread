@@ -1,6 +1,6 @@
 --[[
     After a freeze the clock keeps at most the game's time debt, 8 ticks
-    in Frontier Zero, so a 10 s frame runs 8 ticks and the next frame runs
+    in the fixture, so a 10 s frame runs 8 ticks and the next frame runs
     only its own, with nothing of the freeze left owed
 --]]
 

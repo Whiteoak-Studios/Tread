@@ -12,7 +12,12 @@ local Probe = require("../tests/Fixtures/Probe")
 local FLIP: string = "--flip"
 local HEX_DIGITS: number = 16
 local HEX_LINE: string = "^[0-9a-f]+$"
+local LINE: string = "[^\r\n]+"
 local FAILED: number = 1 -- The exit code a mismatch or a bad file gives
+
+--[[
+    Prints why the run failed and ends it with the failing exit code
+--]]
 
 local function fail(message: string)
 	print(message)
@@ -45,7 +50,7 @@ end
 local theirs: { string } = {}
 
 -- Blank lines and Windows line endings are skipped, so a file saved on either side reads the same
-for line: string in fs.readFile(path):gmatch("[^\r\n]+") do
+for line: string in fs.readFile(path):gmatch(LINE) do
 	if #line ~= HEX_DIGITS or not line:match(HEX_LINE) then
 		return fail(`Line {#theirs + 1} of {path} is not {HEX_DIGITS} lowercase hex digits: {line}`)
 	end

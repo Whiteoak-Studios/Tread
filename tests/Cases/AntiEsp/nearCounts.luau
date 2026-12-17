@@ -33,7 +33,10 @@ type Scenario = {
 	failOpens: number,
 }
 
--- Times for count even slices from 0
+--[[
+    Times for count even slices from 0
+--]]
+
 local function even(count: number): { number }
 	local times: { number } = table.create(count)
 	for slice: number = 0, count - 1 do
@@ -118,7 +121,11 @@ local SCENARIOS: { Scenario } = {
 	},
 }
 
--- One scenario: why it went another way than it is built for, and its totals
+--[[
+    One scenario: why it went another way than it is built for, and its
+    totals
+--]]
+
 local function run(scenario: Scenario): (string?, { number })
 	local Harness: any = Environment.load(HARNESS)
 	local clock: any = Harness.clock()
@@ -137,6 +144,10 @@ local function run(scenario: Scenario): (string?, { number })
 		slots[index] = harness:body("Player", vector.create(0, 0, target.z))
 		closed[target.z] = target.blocked
 	end
+
+	--[[
+	    The relay's ask about every target
+	--]]
 
 	local function ask()
 		for _, slot: number in slots do

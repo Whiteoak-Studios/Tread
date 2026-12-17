@@ -27,6 +27,7 @@ return function (): (boolean, string | nil)
 	local at: vector = vector.create(30, 0, 40)
 	rig.workspace.CurrentCamera.CFrame = roblox.CFrame.new(30, step.standing / 2, 0)
 
+	-- Relays the slot's reveal and its record at the case's position on a tick
 	local function send(tick: number)
 		rig.relay({
 			tick = tick,

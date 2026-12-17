@@ -5,9 +5,9 @@
 --]]
 
 --!strict
-local serde = require("@lune/serde")
-
 local UnderLoad = {}
+
+local serde = require("@lune/serde")
 
 local BUDGET: number = 1 -- Stand-in seconds
 local OVER: number = 2 -- Stand-in seconds a read moves on in a run over it, which measures one read's worth or more

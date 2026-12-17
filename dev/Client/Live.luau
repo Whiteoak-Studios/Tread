@@ -35,6 +35,7 @@ local BUTTON_ORDER: number = 1 -- The touch button's screen, drawn over the pane
 local QUEUES: { string } = { LiveRuns.ALL, LiveRuns.GATES } -- The queues' asks, whose buttons top the column in order
 local KEPT_COLOR: Color3 = Color3.fromRGB(40, 70, 40) -- A kept report's button, apart from the runs'
 local LINES: string = "[^\n]+" -- Each line of the kept list
+local STATE_ASK: number = 0 -- The kept place whose ask is for the queue's state and its kept list, not a report
 
 -- The panel's parts its listeners bring up to date
 type Gui = {
@@ -308,7 +309,7 @@ function Live.start()
 	end
 
 	-- The queue's state and its kept list, should a queue have run on this server before the client joined
-	Network.run.fire(LiveRuns.kept(0))
+	Network.run.fire(LiveRuns.kept(STATE_ASK))
 
 	-- The whole report is selected as the box takes focus, so a copy takes all of it. Deferred, since the engine places
 	-- its own cursor for the click that focused the box after Focused fires

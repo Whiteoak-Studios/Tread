@@ -20,6 +20,7 @@ return {
 	waits = {
 		settle = 5, -- Seconds the NPC may take to land on the floor
 		steps = 5, -- Ticks after the command before the history is read, so the lean has eased in
+		reads = 1, -- Relay ticks the history is read on
 		beats = 1, -- Heartbeats after each change to the DevRig before it is read
 	},
 }

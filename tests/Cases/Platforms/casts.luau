@@ -1,9 +1,7 @@
 --[[
-    The first platform wraps the world's casts and the last one out puts
-    them back: every sweep, rest, ray, sphere and overlap meets the boxes
-    where the path puts them on the tick the world runs, a box hit is
-    Plastic with no instance, the nearer hit answers and the casts' own
-    on a tie, and the wrapper's destroy reaches the casts under it
+    The first platform wraps the world's casts and the last out unwraps them;
+    each meets the boxes at the world's tick as Plastic with no instance, the
+    nearer hit first, the casts' own on a tie, and destroy reaches beneath
 --]]
 
 --!strict
@@ -21,6 +19,7 @@ local Z: number = 20
 local TICK: number = 100
 local TOLERANCE: number = 1e-9
 
+-- Whether two distances agree to the tolerance
 local function near(a: number, b: number): boolean
 	return math.abs(a - b) <= TOLERANCE
 end

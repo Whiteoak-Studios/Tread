@@ -14,10 +14,12 @@ local RATE: number = 20
 local RATE_REFUSAL: string = "simulation rate must be a finite number above 0"
 local RULES_REFUSAL: string = "rules must be a function"
 
+-- Rules that cap no speed
 local function rules(_: any, _: any): number
 	return math.huge
 end
 
+-- Water that lies nowhere
 local function water(_: number, _: number): number?
 	return nil
 end

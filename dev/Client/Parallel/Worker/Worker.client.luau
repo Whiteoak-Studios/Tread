@@ -61,7 +61,7 @@ actor:BindToMessage(Work.LAND, function (event: string, hold: number, counters: 
 	disconnect()
 	table.clear(samples)
 
-	local layout = Work.LANDING
+	local layout: typeof(Work.LANDING) = Work.LANDING
 	local names: { string } = Work.EVENTS
 
 	connection = SIGNALS[event]:ConnectParallel(function ()
@@ -96,7 +96,7 @@ actor:BindToMessage(
 		disconnect()
 		table.clear(samples)
 
-		local layout = Work.BENDING
+		local layout: typeof(Work.BENDING) = Work.BENDING
 		local set: Work.Set = Work.set(rigs, names)
 
 		connection = SIGNALS.PreSimulation:ConnectParallel(function ()

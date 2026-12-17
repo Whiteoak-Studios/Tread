@@ -33,6 +33,7 @@ export type Slow = {
 
 local Frames = {}
 
+Frames.MILLISECONDS = MILLISECONDS -- Every dev file that counts in milliseconds reads a second's from here
 Frames.pastMedian = `{SPIKE}x the median frame` -- Each hitch line as a line names it
 Frames.pastHitch = `{HITCH} ms`
 

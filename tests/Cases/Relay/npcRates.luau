@@ -19,6 +19,11 @@ return function (): (boolean, string | nil)
 	local client: any = harness:viewer("Viewer")
 	local npc: number = harness:spawn("Npc", vector.create(150, 0, 0)) -- Inside the example's npcs.near of 197
 
+	--[[
+	    Walks the NPC for a second of relay ticks, counting the records the
+	    viewer was sent of it
+	--]]
+
 	local function second(): number
 		local count: number = 0
 

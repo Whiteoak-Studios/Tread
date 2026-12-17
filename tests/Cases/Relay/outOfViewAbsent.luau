@@ -1,8 +1,7 @@
 --[[
-    With no out-of-view rate the viewer's look changes nothing: a viewer
-    whose look points behind its body is sent run for run what one with no
-    look is, inside the budget and in a squeeze where the view cone's
-    weight, the half space ahead of the body, picks who goes
+    With no out-of-view rate a viewer looking behind its body is sent run for
+    run what one with no look is, inside the budget and in a squeeze where
+    the view cone's weight, the half space ahead, picks who goes
 --]]
 
 --!strict
@@ -16,7 +15,11 @@ local FLOOR: number = 1 -- A far floor low enough that the queue, not the floor,
 local STRIDE: number = 0.1
 local BEHIND: vector = vector.create(0, 0, 1) -- The look, opposite the facing of a body at a facing of 0
 
--- Each run's records of the target ahead and the one behind, as "ahead,behind", inside the budget then in a squeeze
+--[[
+    Each run's records of the target ahead and the one behind, as
+    "ahead,behind", inside the budget then in a squeeze
+--]]
+
 local function drive(look: vector?): ({ string }, number, number)
 	local Constants: any = Environment.load(CONSTANTS)
 	local Harness: any = Environment.load(HARNESS)

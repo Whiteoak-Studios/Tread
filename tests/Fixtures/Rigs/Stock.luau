@@ -92,6 +92,7 @@ function Stock.template(): Model
 	for _, clip: string in CLIPS do
 		add("Animation", clip, add("StringValue", clip, animate))
 	end
+
 	add("BindableFunction", "PlayEmote", animate)
 	add("BodyColors", "Body Colors", model)
 
@@ -113,6 +114,7 @@ function Stock.template(): Model
 			part:Destroy()
 		end
 	end
+
 	add("FaceControls", "FaceControls", model:FindFirstChild("Head") :: Instance)
 
 	-- 3) Nothing anchored, the root, torso and head colliding, and every part queried and touched

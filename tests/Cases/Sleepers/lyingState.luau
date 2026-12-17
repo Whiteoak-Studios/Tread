@@ -17,7 +17,13 @@ local CHAIR: vector = vector.create(3, 9, 3) -- Where the adopted character was 
 local CHAIR_YAW: number = 2.5
 local EPOCH: number = 7 -- The adopted character's, which its sleep keeps
 
--- Why a state does not lie at the place and yaw, or nil when it does
+-- One made body, by its name, its slot and state, where it lies and its kind
+type Made = { name: string, slot: number, state: any, at: vector, yaw: number, kind: string }
+
+--[[
+    Why a state does not lie at the place and yaw, or nil when it does
+--]]
+
 local function lying(state: any, position: vector, yaw: number, eye: number): string?
 	local expected: { [string]: any } = {
 		position = position,
@@ -81,12 +87,12 @@ return function (): (boolean, string | nil)
 		return false, "The sleeper and the body shared one state"
 	end
 
-	local made: { { name: string, slot: number, state: any, at: vector, yaw: number, kind: string } } = {
+	local made: { Made } = {
 		{ name = "sleeper", slot = sleeper, state = sleeperState, at = BED, yaw = BED_YAW, kind = "Sleeper" },
 		{ name = "body", slot = body, state = bodyState, at = GRAVE, yaw = GRAVE_YAW, kind = "Body" },
 	}
 
-	for _, one in made do
+	for _, one: Made in made do
 		local why: string? = lying(one.state, one.at, one.yaw, eye)
 		local generation: number, entry: any = Slots.get(one.slot)
 

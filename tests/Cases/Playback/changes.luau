@@ -36,6 +36,7 @@ return function (): (boolean, string | nil)
 	local log: any = Clip.log(rig)
 	local relay: number = rig.shared.rates.relay
 
+	-- The target's OwnerState at rest at the origin on a tick
 	local function owner(tick: number): { [string]: any }
 		return { slot = TARGET, generation = GENERATION, state = clip.state(vector.zero, tick), lag = LAG }
 	end
@@ -118,7 +119,7 @@ return function (): (boolean, string | nil)
 		},
 	}
 
-	for _, refusal in refusals do
+	for _, refusal: { name: string, ticks: { buffer }, withheld: { buffer }? } in refusals do
 		local played: boolean, problem: any = pcall(handle.play, handle, refusal.ticks, refusal.withheld)
 		if played then
 			return false, `client:play took {refusal.name} with a change record`

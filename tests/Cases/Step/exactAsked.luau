@@ -58,6 +58,12 @@ local function newCommand(): any
 	}
 end
 
+--[[
+    The case's kit: the step, a world whose overlap queries are counted and
+    whose casts can be swapped, and the fixture's casts with and without the
+    part moved into the body
+--]]
+
 local function load(): Kit
 	local Math: any = Environment.load(MATH)
 	local Constants: any = Environment.load(CONSTANTS)

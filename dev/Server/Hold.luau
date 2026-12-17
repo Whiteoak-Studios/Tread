@@ -40,6 +40,7 @@ export type Counter = {
 export type Reading = {
 	read rate: number,
 	read unheld: number,
+	read refused: number,
 	read busyMs: { read p50: number },
 	read limiterUs: { read p95: number },
 }
@@ -57,6 +58,7 @@ export type Checks = {
 	rate: number,
 	rateTolerance: number,
 	unheld: number,
+	refused: number,
 	spinToleranceMs: number,
 	tickRate: number,
 	tickTolerance: number,
@@ -195,7 +197,7 @@ end
 
 --[[
     Judges the hold by its closed windows: check 1, each plain window's
-    Heartbeats a second and unheld; check 2, each spin window's busy p50
+    Heartbeats a second, unheld and refused; check 2, each spin window's busy p50
     against the plain windows' mean plus its spin; check 4, each plain
     window's ticks; check 6, every window's limiter time. It passes when
     all four hold, naming each with its figures, and otherwise names only
@@ -222,7 +224,8 @@ function Hold.judge(windows: { Window }, checks: Checks): (boolean, string)
 	local spins: string = `within {checks.spinToleranceMs} ms of the plain windows' mean {figure(mean)} ms`
 	local ticked: string = `{checks.tickRate} ± {checks.tickTolerance} ticks a second`
 
-	local heartbeats: Check = check("check 1", `plain windows at {rates} with at most {checks.unheld} unheld`)
+	local most: string = `at most {checks.unheld} unheld and {checks.refused} refused`
+	local heartbeats: Check = check("check 1", `plain windows at {rates} with {most}`)
 	local spun: Check = check("check 2", `spin windows' busy p50 {spins} plus the spin`)
 	local tick: Check = check("check 4", `plain windows at {ticked} with none doubled or dropped`)
 	local own: Check = check("check 6", `every window's limiter p95 under {checks.limiterUs} µs`)
@@ -234,8 +237,8 @@ function Hold.judge(windows: { Window }, checks: Checks): (boolean, string)
 		if window.kind == PLAIN then
 			local rate: number = summary.rate
 			local near: boolean = math.abs(rate - checks.rate) <= checks.rateTolerance
-			local steady: boolean = near and summary.unheld <= checks.unheld
-			note(heartbeats, steady, `{at} {figure(rate)} with {summary.unheld} unheld`)
+			local steady: boolean = near and summary.unheld <= checks.unheld and summary.refused <= checks.refused
+			note(heartbeats, steady, `{at} {figure(rate)} with {summary.unheld} unheld and {summary.refused} refused`)
 
 			local ticks: Ticks = window.ticks
 			local paced: boolean = math.abs(ticks.rate - checks.tickRate) <= checks.tickTolerance

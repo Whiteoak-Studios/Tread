@@ -35,7 +35,11 @@ pcall(roblox.implementMethod, "Players", "GetPlayers", function (players: any): 
 	return found
 end)
 
--- A stand-in whose every member is a function giving the values it was made with
+--[[
+    A stand-in whose every member is a function giving the values it was made
+    with
+--]]
+
 local function answering(...: any): any
 	local given: { any } = table.pack(...)
 

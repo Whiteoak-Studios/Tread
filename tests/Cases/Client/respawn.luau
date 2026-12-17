@@ -1,8 +1,7 @@
 --[[
-    A respawn gives the owner a predicted body again: freeing its slot ends
-    the body, puts its rig away and stops its Moves, and its new slot's
-    first OwnerState starts a new body there, numbered past that state's
-    command, with a rig of its own
+    A respawn gives the owner a body again: freeing its slot ends the body,
+    puts its rig away and stops its Moves, and the new slot's first
+    OwnerState starts a new one past its command, with a rig of its own
 --]]
 
 --!strict

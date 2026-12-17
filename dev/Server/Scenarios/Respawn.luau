@@ -34,7 +34,11 @@ type Run = {
 	refusal: string?,
 }
 
--- The real players who have a character now: an NPC has no player, and a bot's is no Instance
+--[[
+    The real players who have a character now: an NPC has no player, and a
+    bot's is no Instance
+--]]
+
 local function owners(server: Tread.Server): { [Player]: boolean }
 	local found: { [Player]: boolean } = {}
 
@@ -48,7 +52,11 @@ local function owners(server: Tread.Server): { [Player]: boolean }
 	return found
 end
 
--- Respawns one player's character and keeps the point it was built at, read before anything yields
+--[[
+    Respawns one player's character and keeps the point it was built at,
+    read before anything yields
+--]]
+
 local function respawn(run: Run)
 	local respawned: boolean, result: any = pcall(Game.respawn, run.player)
 	if not respawned then

@@ -1,8 +1,7 @@
 --[[
-    Turned off after a cut, the slice runs today's order whole from the
-    next slice, whatever the cut left: its timers, walks and drains read no
-    clock and let everything due wait past the deadline; turned on again,
-    it begins at its first step, as a slice after no cut does
+    Turned off after a cut, the next slice runs every step from its first,
+    its timers, walks and drains reading no clock and letting what is due wait
+    past the deadline; turned on again, it begins at its first step too
 --]]
 
 --!strict
@@ -42,13 +41,21 @@ return function (): (boolean, string | nil)
 		heads[index] = vector.create(at.x, box.lift, at.z - box.length / 2)
 	end
 
+	--[[
+	    Each viewer's ask about its own sleeper
+	--]]
+
 	local function ask()
 		for index: number, viewer: any in viewers do
 			AntiEsp.isHidden(viewer, sleepers[index])
 		end
 	end
 
-	-- Whether a slice retested exactly the sleepers named, each by its head ray
+	--[[
+	    Whether a slice retested exactly the sleepers named, each by its head
+	    ray
+	--]]
+
 	local function retested(expected: { number }): boolean
 		if #harness.rays ~= #expected then
 			return false

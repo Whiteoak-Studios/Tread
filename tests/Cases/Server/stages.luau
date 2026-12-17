@@ -1,8 +1,7 @@
 --[[
-    The tick runs decode, simulate, npcs, history, antiEsp and relay in that
-    order, a game's stage added after simulate runs straight after it, one
-    naming no stage is refused, and a game stage that throws is reported as
-    stage with its name while the tick and every later stage go on
+    The tick runs decode, simulate, npcs, history, antiEsp and relay in order,
+    a game stage added after simulate runs right after it, one naming no
+    stage is refused, and one that throws is reported while the tick goes on
 --]]
 
 --!strict

@@ -43,12 +43,19 @@ local ON: { string } = {
 	"true false",
 }
 
--- Each half drives and gives its figures
+--[[
+    Each half drives and gives its figures
+--]]
+
 local function answer(_: string, _: string?): (boolean, string, { [string]: number }?)
 	return true, "drove and cleaned up", { skipped = 1 }
 end
 
--- Each event as the order names it: a half as asked, a table by its title, and the first line as the header
+--[[
+    Each event as the order names it: a half as asked, a table by its title,
+    and the first line as the header
+--]]
+
 local function eventsOf(events: { string }): { string }
 	local named: { string } = {}
 	for index: number, event: string in events do
@@ -65,7 +72,11 @@ local function eventsOf(events: { string }): { string }
 	return named
 end
 
--- Session 2's levers a half asked for, as ON gives them: the dev place's three bands and a crowd cap
+--[[
+    Session 2's levers a half asked for, as ON gives them: the dev place's
+    three bands and a crowd cap
+--]]
+
 local function onOf(asked: Step.Asked): string
 	return `{asked.bands == 3} {asked.crowd}`
 end

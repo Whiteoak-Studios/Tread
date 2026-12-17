@@ -38,6 +38,10 @@ return function (): (boolean, string | nil)
 		table.insert(targets, slot)
 	end
 
+	--[[
+	    The relay's ask about every target
+	--]]
+
 	local function ask()
 		for _, target: number in targets do
 			AntiEsp.isHidden(viewer, target)

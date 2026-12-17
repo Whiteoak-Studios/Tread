@@ -1,8 +1,7 @@
 --[[
-    A jump in a steadily rising lift leaves it with the lift's velocity on
-    top of its own, follows the same path in the lift's space as a jump on
-    a still lift, and lands where it left, boarding the lift again with
-    its velocity its own once more
+    A jump from a rising lift leaves with the lift's velocity on top of its
+    own, keeps a still lift's path in the lift's space, and lands where it
+    left, boarding again with its velocity its own once more
 --]]
 
 --!strict

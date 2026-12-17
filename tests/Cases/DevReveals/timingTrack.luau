@@ -49,10 +49,12 @@ type Script = {
 	reveals: { { tick: number, seen: number?, cleared: number, reason: string } },
 }
 
+-- A tick the target is unsent on
 local function unsent(open: boolean, reason: string): Step
 	return { sent = false, open = open, reason = reason }
 end
 
+-- A tick the target is sent on
 local function sent(open: boolean, reason: string): Step
 	return { sent = true, open = open, reason = reason }
 end
@@ -253,7 +255,7 @@ local function mismatch(script: Script, reveals: { any }): string?
 		return `Script {script.name} made {#reveals} reveals, not {#script.reveals}`
 	end
 
-	for index: number, want in script.reveals do
+	for index: number, want: { tick: number, seen: number?, cleared: number, reason: string } in script.reveals do
 		local got: any = reveals[index]
 		if
 			got.tick ~= want.tick

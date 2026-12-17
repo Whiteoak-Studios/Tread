@@ -1,9 +1,7 @@
 --[[
-    The client's clock starts at the handshake's tick, runs on at the
-    simulation rate while there is no body, follows the owner's drawn tick
-    unwrapped once one starts, across the u16 wrap, and runs on again once
-    it ends; each frame sets the world's clock to its floor, so a step's
-    u16 tick unwraps to the server's, and with no body the world's tick too
+    The client's clock starts at the handshake's tick, runs at the rate with
+    no body and on the owner's unwrapped drawn tick with one, across the u16
+    wrap; frames set the world's clock to its floor, and its tick with no body
 --]]
 
 --!strict
@@ -14,9 +12,14 @@ local GENERATION: number = 1
 local WIRE: number = 2 ^ 16
 local SERVER_TICK: number = 3 * WIRE - 3 -- Three before a u16 wrap, so the clock crosses it
 local SPAWN_TICK: number = (SERVER_TICK + 2) % WIRE -- The owner's first OwnerState's, the tick before the wrap
-local TICK: number = 1 / 20 -- Seconds a simulation tick takes at Frontier Zero's rate
+local TICK: number = 1 / 20 -- Seconds a simulation tick takes at the fixture's 20 Hz
+local IDLE_FRAMES: number = 2 -- Frames run before the handshake
 
--- Why the clock, the world's clock or the world's tick isn't what a frame should leave, or nil when each is
+--[[
+    Why the clock, the world's clock or the world's tick isn't what a frame
+    should leave, or nil when each is
+--]]
+
 local function off(handle: any, label: string, ticks: number, tick: number?): string?
 	local world: any = handle._world
 
@@ -40,7 +43,7 @@ return function (): (boolean, string | nil)
 	local Platforms: any = need(rig.tread.Step.Platforms)
 
 	-- 1) Before the handshake there is no clock, and frames leave the world's alone
-	rig.frames(2)
+	rig.frames(IDLE_FRAMES)
 	if handle._ticks ~= nil or world.clock ~= 0 then
 		return false, `Before the handshake the clock stood at {handle._ticks} and the world's at {world.clock}`
 	end

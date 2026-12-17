@@ -14,6 +14,7 @@ local SCENE: string = "tests/Fixtures/Step/Scene.luau"
 local CASTS: string = "tests/Fixtures/Step/Collision.luau"
 local REFUSAL: string = "A ladder needs a size above 0"
 
+-- Rules that cap no speed
 local function rules(_: any, _: any): number
 	return math.huge
 end

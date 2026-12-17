@@ -24,14 +24,16 @@ local NEAR: string =
 	"near 3: 2 ticks 2, 3 ticks 1, 4 or more 0, sent 2 (Clear 1, FailOpen 1), unseen 1 (Clear 1), unended 0"
 local FAR: string = "far 5: 2 ticks 2, 3 ticks 1, 4 or more 2, sent 3 (Clear 2, Hold 1), unseen 1 (Hidden 1), unended 1"
 local WITHIN: string = "near within 250 studs at its start"
-local SIX: string = "p50/p95 over the reads relayOver 20.000/21.000, relayLeft 740.000/777.000, "
-	.. "farHalved 0.000/0.000, antiEspTests 3983.000/3983.000, antiEspHidden 2.000/4.000, "
-	.. "antiEspFailOpens 50.000/194.000"
+local RELAY_READS: string = "relayOver 20.000/21.000, relayLeft 740.000/777.000, farHalved 0.000/0.000"
+local ANTI_ESP_READS: string =
+	"antiEspTests 3983.000/3983.000, antiEspHidden 2.000/4.000, antiEspFailOpens 50.000/194.000"
+local SIX: string = `p50/p95 over the reads {RELAY_READS}, {ANTI_ESP_READS}`
 local LINE: string = `G8{HEAD}{NEAR}; {FAR}; {WITHIN}; {SIX}`
 
 local NONE: string = "2 ticks 0, 3 ticks 0, 4 or more 0, sent 0, unseen 0, unended 0"
-local NO_READS: string = "p50/p95 over the reads relayOver 0.000/0.000, relayLeft 0.000/0.000, "
-	.. "farHalved 0.000/0.000, antiEspTests 0.000/0.000, antiEspHidden 0.000/0.000, antiEspFailOpens 0.000/0.000"
+local NO_RELAY_READS: string = "relayOver 0.000/0.000, relayLeft 0.000/0.000, farHalved 0.000/0.000"
+local NO_ANTI_ESP_READS: string = "antiEspTests 0.000/0.000, antiEspHidden 0.000/0.000, antiEspFailOpens 0.000/0.000"
+local NO_READS: string = `p50/p95 over the reads {NO_RELAY_READS}, {NO_ANTI_ESP_READS}`
 local EMPTY: string = `G8{HEAD}near 0: {NONE}; far 0: {NONE}; {WITHIN}; {NO_READS}`
 
 -- An episode as the probe finds one, with the rest an episode carries

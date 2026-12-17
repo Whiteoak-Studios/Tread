@@ -14,7 +14,10 @@ local DROPS: number = 4
 local TICKS: number = 60 -- Three windows each
 local SEED: number = 1
 
--- The ticks a bot with one cheat lost its Move on
+--[[
+    The ticks a bot with one cheat lost its Move on
+--]]
+
 local function dropped(harness: Harness.Loaded, kind: string, length: number): ({ number }, Harness.Side)
 	local side: Harness.Side = Harness.side()
 	local cheat: any = { kind = kind, every = EVERY, phase = PHASE, lengths = { length }, ahead = { 1 } }
@@ -36,7 +39,10 @@ local function dropped(harness: Harness.Loaded, kind: string, length: number): (
 	return ticks, side
 end
 
--- The ticks each window of a length drops, from the phase on, every EVERY
+--[[
+    The ticks each window of a length drops, from the phase on, every EVERY
+--]]
+
 local function windows(length: number): string
 	local ticks: { number } = {}
 	for start: number = PHASE, TICKS, EVERY do

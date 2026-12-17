@@ -32,6 +32,7 @@ local OCCLUDERS: { { string } } = {
 	{ "TestContent", "Monuments", "Occluders" },
 }
 
+-- Whether two lengths agree within a 32-bit float's error at these sizes
 local function near(a: number, b: number): boolean
 	return math.abs(a - b) <= CLOSE
 end

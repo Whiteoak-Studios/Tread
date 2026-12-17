@@ -1,9 +1,7 @@
 --[[
-    A clip draws what the live client drew: a 40-tick scene of a walker that
-    rests and moves on, a player hidden, one revealed, a look change and a
-    sleeper's move, fed live at an interpolation delay equal to the clip's
-    view lag and then played as a clip, draws the same rigs, looks and
-    poses at ten times within 1e-6
+    A clip draws what the live client drew: a 40-tick scene of a resting
+    walker, a hide, a reveal, a look change and a sleeper's move, fed live
+    and played back, draws the same rigs, looks and poses within 1e-6
 --]]
 
 --!strict
@@ -40,7 +38,11 @@ local CLOSE: number = 1e-6
 -- The ticks after the keyframe the two are compared at, half an interval past each
 local COMPARED: { number } = { 4, 6, 9, 11, 13, 17, 19, 21, 24, 33 }
 
--- The walker's place on a tick: moving on, but held still from its rest to the tick it moves on
+--[[
+    The walker's place on a tick: moving on, but held still from its rest
+    to the tick it moves on
+--]]
+
 local function walkerAt(index: number): vector
 	local moved: number = index
 	if index >= REST_FROM then
@@ -50,7 +52,11 @@ local function walkerAt(index: number): vector
 	return vector.create(moved * PACE, 0, 0)
 end
 
--- The relay block the target was sent on a tick, the same spec the live client and the clip are both built from
+--[[
+    The relay block the target was sent on a tick, the same spec the live
+    client and the clip are both built from
+--]]
+
 local function blockAt(index: number): { [string]: any }
 	local tick: number = K + index
 	local reveals: { any } = {}
@@ -107,7 +113,11 @@ local function blockAt(index: number): { [string]: any }
 	return { tick = tick, reveals = reveals, hides = hides, looks = looks, records = records }
 end
 
--- The newest look a pool's stand-in gave each slot's rig, from its checkout and every dress since
+--[[
+    The newest look a pool's stand-in gave each slot's rig, from its
+    checkout and every dress since
+--]]
+
 local function worn(pool: any): { [number]: number? }
 	local heads: { [number]: number? } = {}
 	for _, call: any in pool.calls do
@@ -119,7 +129,10 @@ local function worn(pool: any): { [number]: number? }
 	return heads
 end
 
--- Why one draw differs from the other, nil when they match
+--[[
+    Why one draw differs from the other, nil when they match
+--]]
+
 local function differs(
 	live: { [number]: any },
 	played: { [number]: any },

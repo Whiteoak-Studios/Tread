@@ -19,7 +19,10 @@ local MODERATOR_AT: vector = vector.create(3000, 0, 3000)
 -- were left in the three runs before
 local LEFT: { number } = { 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0 }
 
--- Runs the watched target's runs and gives why it went wrong, or nil
+--[[
+    Runs the watched target's runs and gives why it went wrong, or nil
+--]]
+
 local function drive(Harness: any, workers: number?): string?
 	local harness: any = Harness.new(nil, nil, workers)
 	local clients: { any } = {}

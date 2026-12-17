@@ -23,10 +23,12 @@ return function (): (boolean, string | nil)
 
 	local at: vector = vector.create(10, 0, 10)
 
+	-- A record of a slot's life standing at the case's one position
 	local function record(slot: number, generation: number): { [string]: any }
 		return { slot = slot, generation = generation, position = at, word = rig.word({}) }
 	end
 
+	-- A reveal of a slot's life as an NPC
 	local function reveal(slot: number, generation: number): { [string]: any }
 		return { slot = slot, generation = generation, kind = "Npc" }
 	end

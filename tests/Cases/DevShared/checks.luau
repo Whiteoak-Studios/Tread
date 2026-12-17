@@ -1,8 +1,7 @@
 --[[
     The dev game's shared table passes both entry points' checks beside the
-    approved example's server and client settings, the client's given the
-    slide animation the dev table's crouch slide needs, and two loads of it,
-    as the server and a client each make, hash alike
+    approved example's settings, the client's given a slide animation for
+    the crouch slide, and two loads of it, server's and client's, hash alike
 --]]
 
 --!strict

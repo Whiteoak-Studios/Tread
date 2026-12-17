@@ -16,7 +16,11 @@ local OWNED: number = 4 -- The tick its first OwnerState comes before, so its co
 local STOOD: { number } = { 23, 24, 25 } -- The ticks the scripted body stands, inside a loss
 local WRAP: number = 2 ^ 16 -- A command number is a u16
 
--- The ticks a crouched bot counted uncrouched, its body standing before its first crouch arrives and on those given
+--[[
+    The ticks a crouched bot counted uncrouched, its body standing before its
+    first crouch arrives and on those given
+--]]
+
 local function uncrouched(harness: Harness.Loaded, stood: { number }): number
 	local side: Harness.Side = Harness.side()
 	local body: any = harness.State.new()
@@ -24,6 +28,7 @@ local function uncrouched(harness: Harness.Loaded, stood: { number }): number
 	local cheat: any = { kind = "crouchLoss", every = EVERY, phase = PHASE, lengths = { DROPS }, ahead = { 1 } }
 	local faults: any = { lag = 0, loss = 0, cheat = cheat }
 
+	-- Steers forward, holding crouch on every command
 	local bot: any = harness.Bot.new(side.network, harness.context, function (command: any)
 		command.crouch = true
 		command.forward = 1

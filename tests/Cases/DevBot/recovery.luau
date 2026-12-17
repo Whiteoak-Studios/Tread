@@ -41,7 +41,11 @@ local FROZEN: Script = {
 	standIns = { 15 },
 }
 
--- The bot's measure after the ticks run, its body scripted, with any stall called after its tick
+--[[
+    The bot's measure after the ticks run, its body scripted, with any stall
+    called after its tick
+--]]
+
 local function run(harness: Harness.Loaded, faults: any, script: Script, stalls: { number }): any
 	local side: Harness.Side = Harness.side()
 	local body: any = harness.State.new()
@@ -65,7 +69,10 @@ local function run(harness: Harness.Loaded, faults: any, script: Script, stalls:
 	return bot:measure()
 end
 
--- A recovery's figures in one line
+--[[
+    A recovery's figures in one line
+--]]
+
 local function shown(recovery: any): string
 	return `{recovery.ended} ended, {recovery.recovered} recovered, the worst {recovery.worst}`
 end

@@ -1,8 +1,7 @@
 --[[
-    A rider's record carries its platform's id and its place less where the
-    platform stands at the tick, so a rider carried by a moving lift sends
-    nothing new, while with no platforms handed in every record stays in
-    world space with platform 0, as does a rider of a platform not handed in
+    A rider's record carries its platform and its place on it, so a rider on a
+    moving lift sends nothing new, while a record stays in world space with
+    platform 0 when no platforms, or not its own, are handed in
 --]]
 
 --!strict
@@ -20,7 +19,10 @@ local QUANTUM: number = 1 / 32 -- The record's coarsest axis, Y
 local REST: number = 4 -- The reveal and its three rest repeats
 local TICKS: number = 12
 
--- Whether a record read back sits within a quantum of a place
+--[[
+    Whether a record read back sits within a quantum of a place
+--]]
+
 local function near(record: any, at: vector): boolean
 	return vector.magnitude(record.position - at) <= QUANTUM
 end

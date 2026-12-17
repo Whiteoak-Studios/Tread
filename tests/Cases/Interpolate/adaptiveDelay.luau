@@ -15,6 +15,7 @@ return function (): (boolean, string | nil)
 	local settings: { [string]: number } = viewer.settings
 	local ease: number = settings.scaleMax - 1 -- Seconds the delay may shrink a second
 
+	-- Why the render delay isn't the expected one, named for when, or nil when it is
 	local function check(expected: number, when: string): string?
 		local delay: number = Interpolate.delay()
 		if math.abs(delay - expected) > TOLERANCE then

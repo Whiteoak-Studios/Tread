@@ -99,6 +99,7 @@ local UNSPLIT_PAST: string = "of the 2 past 33.3 ms, 1 had a relay block and 1 f
 local UNSPLIT: string = "split off, so no pose, draw, first draw or track switch was wrapped"
 local UNSPLIT_LINE: string = `{LINE}, {STEPPED}, {BLOCKED}, {LOOPS}, {UNSPLIT_SPIKES}, {UNSPLIT_PAST}, {UNSPLIT}`
 
+-- A new instance of a class, named and parented
 local function create(className: string, name: string, parent: any): any
 	local instance: any = roblox.Instance.new(className)
 	instance.Name = name

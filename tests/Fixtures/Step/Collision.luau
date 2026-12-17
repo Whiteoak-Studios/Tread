@@ -34,9 +34,18 @@ local nearest: number = math.huge
 local nearestNormal: vector = vector.zero
 local nearestPoint: vector = vector.zero
 
+--[[
+    The dot product of two vectors, from their components
+--]]
+
 local function dot(a: vector, b: vector): number
 	return a.x * b.x + a.y * b.y + a.z * b.z
 end
+
+--[[
+    A fixture part as the casts read it, its tilted top face worked out
+    once
+--]]
 
 local function solid(part: Part): Solid
 	local radians: number = math.rad(part.tilt)
@@ -54,7 +63,11 @@ local function solid(part: Part): Solid
 	}
 end
 
--- The shares of a move at which it enters and leaves a slab of half width extent whose center lies gap away
+--[[
+    The shares of a move at which it enters and leaves a slab of half width
+    extent whose center lies gap away
+--]]
+
 local function slab(gap: number, extent: number, move: number): (number, number)
 	if move == 0 then
 		if math.abs(gap) < extent then
@@ -73,7 +86,11 @@ local function slab(gap: number, extent: number, move: number): (number, number)
 	return near, far
 end
 
--- A box of half size half swept from center along direction against an axis-aligned part
+--[[
+    A box of half size half swept from center along direction against an
+    axis-aligned part
+--]]
+
 local function sweepBox(target: Solid, center: vector, half: vector, direction: vector)
 	local gap: vector = target.center - center
 	local extent: vector = target.half + half
@@ -101,7 +118,11 @@ local function sweepBox(target: Solid, center: vector, half: vector, direction: 
 	nearestPoint = center + direction * enter - normal * half
 end
 
--- A box, or a sphere of radius half.x, swept against a tilted part's top face
+--[[
+    A box, or a sphere of radius half.x, swept against a tilted part's top
+    face
+--]]
+
 local function sweepFace(target: Solid, center: vector, half: vector, direction: vector, round: boolean)
 	local normal: vector = target.normal
 
@@ -154,6 +175,11 @@ return function (parts: { Part }): Collision
 		material = MATERIAL,
 		instance = nil,
 	}
+
+	--[[
+	    The nearest hit of a shape swept against every part, filled into the
+	    one hit table, or nil when the move meets nothing
+	--]]
 
 	local function cast(center: vector, half: vector, direction: vector, round: boolean): Hit?
 		nearest = math.huge

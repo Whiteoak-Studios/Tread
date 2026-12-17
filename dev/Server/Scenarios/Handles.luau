@@ -6,7 +6,6 @@
 
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 local Packages = ReplicatedStorage.Packages
@@ -14,20 +13,23 @@ local Packages = ReplicatedStorage.Packages
 local Tread = require(Packages.Tread)
 local Volt = require(Packages.Volt)
 
-local Game = require(ServerScriptService.Server.Game)
+local Constants = require(Packages.Tread.Constants)
 
-local FLOOR_TOP: number = 1010 -- Studs: above the 1,000 no content reaches, and inside the record's 1,024-stud window
-local FLOOR_SIZE: Vector3 = Vector3.new(80, 2, 60)
-local LIFT: number = 0.5 -- Studs over the floor the character is built at
-local DROP: number = 6 -- Studs over the floor the NPC is built at, past the landing airtime
-local NPC_X: number = -10 -- Where along X the NPC is built, the character at 0
-local STAND_INS: number = 10 -- The bot's stand-in reports to see before the checks, half a second at 20 Hz
-local SECONDS: number = 10 -- The longest each wait runs before it fails
-local RANGE: number = 5 -- Studs the range queries reach around each body
-local BOX: Vector3 = Vector3.new(1, 4, 1) -- The overlap query's box
-local AWAY: number = 20 -- Studs off the character the second overlap box sits
-local HEIGHT_STEP: number = 1 / 32 -- Studs, the history's height precision
-local MILLISECONDS: number = 1000 -- A second's, which the report gives stage times in
+local Game = require(ServerScriptService.Server.Game)
+local WaitFor = require(ServerScriptService.Server.Functions.WaitFor)
+
+local FLOOR_TOP: number = require(ServerScriptService.Server.Config.Handles).top
+local FLOOR_SIZE: Vector3 = require(ServerScriptService.Server.Config.Handles).floor
+local LIFT: number = require(ServerScriptService.Server.Config.Handles).lift
+local DROP: number = require(ServerScriptService.Server.Config.Handles).drop
+local NPC_X: number = require(ServerScriptService.Server.Config.Handles).npcX
+local STAND_INS: number = require(ServerScriptService.Server.Config.Handles).standIns
+local SECONDS: number = require(ServerScriptService.Server.Config.Handles).seconds
+local RANGE: number = require(ServerScriptService.Server.Config.Handles).range
+local BOX: Vector3 = require(ServerScriptService.Server.Config.Handles).box
+local AWAY: number = require(ServerScriptService.Server.Config.Handles).away
+local HEIGHT_STEP: number = Constants.RECORD_HEIGHT_QUANTUM -- Studs, the history's height precision
+local MILLISECONDS: number = require(ReplicatedStorage.Shared.Dev.Frames).MILLISECONDS -- For the stage times
 local SEPARATOR: string = "; " -- Between the problems in one report
 local PROBE_STAGE: string = "handlesProbe"
 local BOT_NAME: string = "HandlesBot"
@@ -63,21 +65,6 @@ local function stray(value: any, path: string): string?
 	end
 
 	return nil
-end
-
--- Waits a frame at a time until done says so or SECONDS pass, and gives whether it got there
-local function waitFor(done: () -> boolean): boolean
-	local deadline: number = os.clock() + SECONDS
-
-	while not done() do
-		if os.clock() >= deadline then
-			return false
-		end
-
-		RunService.Heartbeat:Wait()
-	end
-
-	return true
 end
 
 -- Builds the floor, anchored and collidable, in a folder under TestContent, which the dev game's casts include
@@ -154,7 +141,7 @@ local function drive(handle: Tread.Server, made: Made, problems: { string }): st
 	table.insert(made.stops, stopLanded)
 	table.insert(made.stops, stopReports)
 
-	local settled: boolean = waitFor(function (): boolean
+	local settled: boolean = WaitFor(SECONDS, function (): boolean
 		return #landings > 0 and npc:getState().grounded and character:getState().grounded and standIns >= STAND_INS
 	end)
 

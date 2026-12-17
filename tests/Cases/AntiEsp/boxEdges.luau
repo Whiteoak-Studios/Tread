@@ -25,7 +25,11 @@ local SHIFT: number = 0.5 -- Studs the target steps across, still behind the wal
 local THIN: number = 1 / 50 -- A wall's thickness under two insets, which no box ray crosses
 local ON: boolean = true -- Verdict memory's switch
 
--- One harness with memory on, a viewer at the origin and a target behind where walls go
+--[[
+    One harness with memory on, a viewer at the origin and a target behind
+    where walls go
+--]]
+
 local function scene(): (any, any, number, any)
 	local Harness: any = Environment.load(HARNESS)
 	local harness: any = Harness.new()
@@ -37,7 +41,11 @@ local function scene(): (any, any, number, any)
 	return harness, viewer, target, Harness
 end
 
--- A Block part standing in the harness's include folder, its rays met as the engine meets them
+--[[
+    A Block part standing in the harness's include folder, its rays met as
+    the engine meets them
+--]]
+
 local function wall(harness: any, Harness: any, size: any, center: any): any
 	local folder: any = harness.server.antiEsp.include[1]
 	local part: any = roblox.Instance.new("Part")
@@ -49,7 +57,11 @@ local function wall(harness: any, Harness: any, size: any, center: any): any
 	return part
 end
 
--- The first test's rays, then the engine rays, box rays and reason of a recheck after the target steps across
+--[[
+    The first test's rays, then the engine rays, box rays and reason of a
+    recheck after the target steps across
+--]]
+
 local function recheck(harness: any, viewer: any, target: number): (number, number, number, string)
 	local AntiEsp: any = harness.AntiEsp
 

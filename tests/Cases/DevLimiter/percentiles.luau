@@ -1,5 +1,5 @@
 --[[
-    The hold's histogram reads a percent at the upper edge of the first bin
+    The limiter's histogram reads a percent at the upper edge of the first bin
     whose count so far reaches its rank, never past the exact maximum, and
     counts a reading past its top bin apart
 --]]

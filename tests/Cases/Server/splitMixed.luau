@@ -1,8 +1,7 @@
 --[[
-    One player's turns in process beside the client's on a worker, both
-    agreeing, deferring: the in-process player's blocks leave on frame 2 and
-    its acknowledgment on frame 3, the client's blocks and acknowledgment
-    together on frame 3, and the history's term follows the finish's measure
+    One player's turns in process beside the client's on a worker, deferring:
+    its blocks leave on frame 2 and its acknowledgment on 3, the client's both
+    on 3, and the history's term follows the finish's measure
 --]]
 
 --!strict

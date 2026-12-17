@@ -1,8 +1,7 @@
 --[[
     A change naming a record this client never received drops that record
-    alone: the block's whole records and the changes it could rebuild are
-    drawn, and the block goes unacknowledged, so the server falls back to
-    an older baseline, which the next block's change rebuilds against
+    alone, drawing the rest and leaving the block unacknowledged, so the next
+    block's change against an older baseline rebuilds
 --]]
 
 --!strict
@@ -27,18 +26,20 @@ return function (): (boolean, string | nil)
 	local changed = Viewer.new()
 	local whole = Viewer.new()
 
-	for _, viewer in { changed, whole } do
+	for _, viewer: Viewer.Viewer in { changed, whole } do
 		for _, slot: number in { LOST, KEPT, WHOLE } do
 			viewer.announce(slot, GENERATION, "A")
 		end
 	end
 
+	-- A slot's record at a relay tick, STRIDE studs along Z a tick from its start
 	local function record(slot: number, tick: number): buffer
 		local at: vector = START + vector.create(slot, 0, (tick - FIRST) * STRIDE)
 
 		return Changes.record({ slot = slot, generation = GENERATION, position = at })
 	end
 
+	-- Draws count frames on both viewers, and why a slot isn't drawn alike on them, or nil when every one is
 	local function frames(count: number, when: string): string?
 		for _ = 1, count do
 			changed.Interpolate.frame(FRAME)

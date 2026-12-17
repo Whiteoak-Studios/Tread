@@ -18,7 +18,11 @@ local SEED: number = 606
 local MODULUS: number = 2 ^ 31 - 1 -- Park and Miller's generator, whose products stay exact in a double
 local MULTIPLIER: number = 16807
 
--- Runs the shuffled list under a budget of 0 and gives why it broke the rule, or nil
+--[[
+    Runs the shuffled list under a budget of 0 and gives why it broke the
+    rule, or nil
+--]]
+
 local function drive(Harness: any, workers: number?): string?
 	local harness: any = Harness.new(nil, nil, workers)
 	local names: { [any]: number } = {}

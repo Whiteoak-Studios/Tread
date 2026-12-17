@@ -1,8 +1,7 @@
 --[[
-    Anti-ESP joins the tick between history and relay, a slice on every
-    Heartbeat with no tick due too, its rays cast against the server's
-    include list: a character behind a wall is not sent, a teammate is,
-    and once the wall goes its recheck sends it; stats counts its tests
+    Anti-ESP's stage, between history and relay and alone on a Heartbeat
+    owing no tick, casts at the include list: a walled character isn't sent,
+    a teammate is, its recheck sends it once the wall goes; stats counts it
 --]]
 
 --!strict

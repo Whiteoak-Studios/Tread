@@ -1,9 +1,7 @@
 --[[
-    A sleeper record at a new place for the same life is a move, drawn as a
-    fall under step.gravity from the block's relay tick: where it lay until
-    the render time reaches the tick, along Math.fall after, its yaw on the
-    shortest arc by the fall's fraction, then at the new place. The move's
-    reveal repeating changes nothing, and a level move shows at its tick
+    A sleeper's move is drawn as a fall along Math.fall from its block's relay
+    tick, its yaw on the shortest arc by the fall's fraction; its reveal's
+    repeats change nothing, and a level move shows at its tick
 --]]
 
 --!strict

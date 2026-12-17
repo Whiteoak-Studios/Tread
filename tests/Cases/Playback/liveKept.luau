@@ -1,8 +1,7 @@
 --[[
-    While a playback runs the live client carries on unseen: play puts the
-    live rigs away, a live reveal checks no rig out, a live footstep is
-    never raised, the Moves still acknowledge each live block, and the end
-    draws every live stretch still open again in its look
+    The live client carries on unseen under a playback: its rigs put away,
+    no checkout or footstep from it, its blocks still acknowledged, and the
+    end draws every live stretch still open again in its look
 --]]
 
 --!strict

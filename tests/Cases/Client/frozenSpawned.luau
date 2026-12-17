@@ -52,6 +52,7 @@ return function (): (boolean, string | nil)
 		now += frames
 	end
 
+	-- Reveals a player at a place in the server's next block
 	local function reveal(slot: number, at: vector)
 		rig.relay({
 			tick = now,
@@ -60,6 +61,7 @@ return function (): (boolean, string | nil)
 		})
 	end
 
+	-- Hides a player in the server's next block, as anti-ESP made the hide or not
 	local function hide(slot: number, culled: boolean)
 		rig.relay({ tick = now, hides = { { slot = slot, generation = GENERATION, culled = culled } } })
 	end

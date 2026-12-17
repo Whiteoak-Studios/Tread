@@ -49,6 +49,7 @@ return function (): (boolean, string | nil)
 		now += frames
 	end
 
+	-- Reveals each slot as its kind at one place in the server's next block
 	local function reveal(kinds: { [number]: string })
 		local reveals: { any } = {}
 		local records: { any } = {}

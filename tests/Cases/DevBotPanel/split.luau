@@ -1,8 +1,7 @@
 --[[
-    The split's switch: its start hands the attribute to the tick loop, an
-    ask sets the attribute and so the loop at its own rate, one during a
-    live run is refused, and a change made to the attribute directly reaches
-    the loop too. The ghosts' label names the state alone inside its bound
+    The split's switch: its start hands the attribute to the tick loop, an ask
+    sets it and so the loop at its rate, one during a live run is refused, and a
+    direct change reaches the loop too; the ghosts' label names the state alone
 --]]
 
 --!strict

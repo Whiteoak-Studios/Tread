@@ -33,6 +33,10 @@ type Side = {
 	clients: { [string]: any },
 }
 
+--[[
+    A seeded Park and Miller generator, so both sides draw the same scene
+--]]
+
 local function generator(seed: number): Generator
 	local value: number = seed
 
@@ -52,6 +56,10 @@ return function (): (boolean, string | nil)
 	local sides: { Side } = { serial, mixed }
 	local random: Generator = generator(SEED)
 
+	--[[
+	    A viewer on both sides, with a body of its own when owned
+	--]]
+
 	local function join(name: string, at: vector, owned: boolean)
 		for _, built: Side in sides do
 			local client: any = built.harness:viewer(name)
@@ -62,6 +70,10 @@ return function (): (boolean, string | nil)
 			end
 		end
 	end
+
+	--[[
+	    A drawn place within the spread around the center
+	--]]
 
 	local function within(): vector
 		return CENTER + vector.create((random() - 0.5) * SPREAD, 0, (random() - 0.5) * SPREAD)
@@ -139,7 +151,11 @@ return function (): (boolean, string | nil)
 			end
 		end
 
-		-- Serial's keyframes before its run and after it, for each viewer joined by then
+		--[[
+		    Serial's keyframes before its run and after it, for each viewer
+		    joined by then
+		--]]
+
 		local function keyframes(names: { string }): { [string]: string }
 			local taken: { [string]: string } = {}
 			for _, name: string in names do

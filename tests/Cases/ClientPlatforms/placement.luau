@@ -1,9 +1,7 @@
 --[[
-    Each frame moves a platform's model pivot to where its path puts it at
-    the drawn tick, between whole ticks through the step's lerp, with the
-    model's turn kept, and only when that place changed; position gives
-    the same place, nil before the first frame and for an unknown id, and
-    the closure takes the copy out with the platform
+    A frame moves a platform's model to its path's place at the drawn tick,
+    turn kept, only when that place changed; position gives it, nil before
+    a frame or for an unknown id, and the closure takes the copy out
 --]]
 
 --!strict
@@ -20,6 +18,7 @@ local BARE: number = 22 -- A platform with no model
 local DRAWN: number = 40.25 -- The drawn tick, a quarter of the way to the next
 local TURN: number = 0.7 -- The model's own turn about Y, in radians
 local TOLERANCE: number = 1e-6 -- How near a CFrame's rotation must keep, past its float32 storage
+local UNKNOWN: number = 99 -- An id no platform holds
 
 -- Each model's pivot, which the stand-in GetPivot and PivotTo read and write, and how many moves each took
 local Pivots: { [any]: any } = {}
@@ -34,7 +33,10 @@ roblox.implementMethod("Model", "PivotTo", function (model: any, cframe: any)
 	Moves[model] = (Moves[model] or 0) + 1
 end)
 
--- A platform sliding along X a tenth of a stud a tick, off the quantum
+--[[
+    A platform sliding along X a tenth of a stud a tick, off the quantum
+--]]
+
 local function sliding(id: number, model: any): { [string]: any }
 	return {
 		id = id,
@@ -45,6 +47,10 @@ local function sliding(id: number, model: any): { [string]: any }
 		model = model,
 	}
 end
+
+--[[
+    Whether two CFrames hold the same rotation, to the tolerance
+--]]
 
 local function sameTurn(a: any, b: any): boolean
 	local ax: any, ay: any, az: any = a.XVector, a.YVector, a.ZVector
@@ -69,7 +75,7 @@ return function (): (boolean, string | nil)
 
 	local remove: () -> () = ClientPlatforms.add(world, sliding(CAR, model))
 	ClientPlatforms.add(world, sliding(BARE, nil))
-	if ClientPlatforms.position(CAR) ~= nil or ClientPlatforms.position(99) ~= nil then
+	if ClientPlatforms.position(CAR) ~= nil or ClientPlatforms.position(UNKNOWN) ~= nil then
 		return false, "position gave a place before the first frame, or for an id no platform holds"
 	end
 

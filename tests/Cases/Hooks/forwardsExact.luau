@@ -13,7 +13,10 @@ local SPOT_Z: number = -10
 local POST_SIZE: vector = vector.create(1, 8, 1) -- Narrower than the hull and taller, so only the exact check finds it
 local ASKED: number = 13 -- A command that is no tenth
 
--- A command with no input, its presses all off
+--[[
+    A command with no input, its presses all off
+--]]
+
 local function newCommand(number: number): any
 	return {
 		number = number,

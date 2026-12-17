@@ -1,8 +1,7 @@
 --[[
-    Across a spectate's start and its end, a change naming a record from
-    before the new view's tick is dropped and its block left unacknowledged,
-    though the view before sent a record at that tick, while a change
-    against the new view's own records rebuilds
+    Across a spectate's start and end, a change naming a record from before
+    the new view's tick drops, its block unacknowledged though the old view
+    sent a record then, while a change against the new view's records rebuilds
 --]]
 
 --!strict
@@ -44,6 +43,10 @@ local STEPS: { Step } = {
 	{ sequence = 4, tick = BACK + 1, base = 3, acknowledged = false }, -- Names TARGET + 2, the spectate's
 	{ sequence = 5, tick = BACK + 2, base = 2, acknowledged = true }, -- Names BACK
 }
+
+--[[
+    The slot's record at a relay tick, STRIDE studs along Z a tick from START
+--]]
 
 local function record(tick: number): buffer
 	local at: vector = START + vector.create(0, 0, (tick - OWN) * STRIDE)

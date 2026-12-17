@@ -20,6 +20,11 @@ return function (): (boolean, string | nil)
 	local hidden: number = harness:body("Player", vector.create(0, 0, -50))
 	local sleeper: number = harness:body("Sleeper", vector.create(0, 0, 50))
 
+	--[[
+	    The relay's asks: the viewer about each target and the other viewer
+	    about the hidden player and the viewer's own slot
+	--]]
+
 	local function ask()
 		for _, target: number in { hidden, sleeper, otherSlot } do
 			AntiEsp.isHidden(viewer, target)

@@ -6,7 +6,6 @@
 
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 local Packages = ReplicatedStorage.Packages
@@ -18,6 +17,7 @@ local Constants = require(Packages.Tread.Constants)
 local Fleet = require(ServerScriptService.Server.Bots.Fleet)
 local Game = require(ServerScriptService.Server.Game)
 local Shots = require(ServerScriptService.Server.Fixtures.Shots)
+local WaitFor = require(ServerScriptService.Server.Functions.WaitFor)
 
 local DELAY: number = require(ServerScriptService.Server.Bots.Config).delay
 local CENTER: Vector3 = require(ServerScriptService.Server.Config.Fixtures).scenario.center
@@ -28,7 +28,7 @@ local SLOT: number = require(ServerScriptService.Server.Config.Fixtures).scenari
 local SETTLE: number = require(ServerScriptService.Server.Config.Fixtures).scenario.settle
 local WAIT: number = require(ServerScriptService.Server.Config.Fixtures).scenario.wait
 local ANGLE_STEPS: number = Constants.ANGLE_STEPS -- A shot's packed yaw and pitch step through a turn in these
-local RENDER_TICKS: number = 2 ^ 16 -- A shot's renderTick holds the low 16 bits of its render tick
+local RENDER_TICKS: number = Constants.U16_VALUES -- A shot's renderTick holds the low 16 bits of its render tick
 local TURN: number = 2 * math.pi
 local SEED: number = 1 -- Neither bot has faults, so nothing either draws ever matters
 local SEPARATOR: string = "; " -- Between the problems in one report
@@ -38,21 +38,6 @@ type Made = {
 	shooter: Fleet.Entry?,
 	target: Fleet.Entry?,
 }
-
--- Waits a frame at a time until done says so or WAIT seconds pass, and gives whether it got there
-local function waitFor(done: () -> boolean): boolean
-	local deadline: number = os.clock() + WAIT
-
-	while not done() do
-		if os.clock() >= deadline then
-			return false
-		end
-
-		RunService.Heartbeat:Wait()
-	end
-
-	return true
-end
 
 -- The resolved shot the shooter fired, or nil before it resolves
 local function resultOf(shooter: Tread.Character): Shots.Result?
@@ -84,6 +69,7 @@ local function drive(made: Made, shared: Tread.Shared, settings: Tread.ServerSet
 	local fireAt: number = os.clock() + SETTLE
 	local fired: boolean = false
 
+	-- The shooter's program, which fires once both bots stand and the settle has passed
 	local function steer(command: Tread.Command, _: number, _: vector)
 		local shooter: Fleet.Entry? = made.shooter
 		local target: Fleet.Entry? = made.target
@@ -132,7 +118,7 @@ local function drive(made: Made, shared: Tread.Shared, settings: Tread.ServerSet
 	local shooter: Tread.Character = (made.shooter :: Fleet.Entry).character
 	local target: Tread.Character = (made.target :: Fleet.Entry).character
 
-	local resolved: boolean = waitFor(function (): boolean
+	local resolved: boolean = WaitFor(WAIT, function (): boolean
 		return resultOf(shooter) ~= nil
 	end)
 

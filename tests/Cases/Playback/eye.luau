@@ -1,8 +1,7 @@
 --[[
-    While a playback runs, getEye gives the target's cleared eye drawn
-    between its two OwnerStates around the clip tick, looking along the
-    newest command it stepped by the drawn tick, never a blend of two
-    looks; before the first render and after the end it gives the live eye
+    During a playback getEye gives the target's eye between its OwnerStates
+    around the clip tick, looking along the newest command stepped, never a
+    blend; before the first render and after the end, the live eye
 --]]
 
 --!strict

@@ -1,8 +1,7 @@
 --[[
-    A culled enemy walking or sprinting inside earshot reaches the viewer as
-    footstep entries in its record's place: one each time it covers its
-    gait's stride, each at the exact place the stride ended, with its kind
-    and ground material
+    A culled enemy walking or sprinting in earshot reaches the viewer as
+    footstep entries in its record's place: one per stride of its gait, each
+    exactly where the stride ended, with its kind and ground material
 --]]
 
 --!strict

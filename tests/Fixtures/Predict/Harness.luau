@@ -5,6 +5,7 @@
 --]]
 
 --!strict
+local CopyWire = require("./CopyWire")
 local Environment = require("../../Environment")
 
 local PREDICT: string = "src/Client/Predict.luau"
@@ -25,7 +26,7 @@ local GEOMETRY: string = "tests/Fixtures/Step/Geometry.luau"
 local EXAMPLE: string = "tests/Fixtures/Config/Example.luau"
 
 local SIMULATION_RATE: number = 20 -- Frontier Zero's rates.simulation
-local WRAP: number = 2 ^ 16
+local WRAP: number = 2 ^ 16 -- The values a u16 command number holds
 local SPAWN_COMMAND: number = 0 -- The spawn OwnerState's command and tick, unless a case gives its own
 local SPAWN_TICK: number = 100
 local SPAWN_DEPTH: number = 1 -- Its queue, inside the band, so the clock starts unnudged
@@ -59,25 +60,6 @@ export type Options = {
 }
 
 local Harness = {}
-
--- A wire command copied, since the Move's sender reuses its wires
-local function copyWire(wire: any): any
-	local fields: buffer = buffer.create(buffer.len(wire.fields))
-	buffer.copy(fields, 0, wire.fields, 0, buffer.len(wire.fields))
-
-	return {
-		moveX = wire.moveX,
-		moveZ = wire.moveZ,
-		buttons = wire.buttons,
-		yaw = wire.yaw,
-		pitch = wire.pitch,
-		lean = wire.lean,
-		headYaw = wire.headYaw,
-		headPitch = wire.headPitch,
-		fields = fields,
-		check = wire.check,
-	}
-end
 
 -- Whether two copies of a command hold the same inputs, by the fields the server compares, so never the check
 local function sameWire(a: any, b: any): boolean
@@ -143,6 +125,7 @@ function Harness.new(options: Options?): { [string]: any }
 		looks = 0, -- How many times Predict read it
 	}
 
+	-- A rules function that refuses nothing
 	local function free(_: any, _: any): number
 		return math.huge
 	end
@@ -158,13 +141,15 @@ function Harness.new(options: Options?): { [string]: any }
 		return rules(step, allow)
 	end
 
+	-- The twin's rules function, which never throws
 	local function serverRules(step: any, allow: any): number
 		return rules(step, allow)
 	end
 
 	local step: any = given.step or Scene.settings
-	local world: any = World.new(step, SIMULATION_RATE, collision, nil, clientRules, false)
-	local twinWorld: any = World.new(step, SIMULATION_RATE, collision, nil, serverRules, true)
+	local onClient: boolean, onServer: boolean = false, true -- Each world's isServer, the client's and the twin's
+	local world: any = World.new(step, SIMULATION_RATE, collision, nil, clientRules, onClient)
+	local twinWorld: any = World.new(step, SIMULATION_RATE, collision, nil, serverRules, onServer)
 	rig.world = world
 	rig.twinWorld = twinWorld
 	rig.delta = world.delta
@@ -231,7 +216,7 @@ function Harness.new(options: Options?): { [string]: any }
 
 			local first: any = rig.wires[number]
 			if first == nil then
-				rig.wires[number] = copyWire(wire)
+				rig.wires[number] = CopyWire(wire)
 			elseif not sameWire(first, wire) then
 				rig.tampered = true
 			end
@@ -247,6 +232,7 @@ function Harness.new(options: Options?): { [string]: any }
 		})
 	end
 
+	-- The newest relay sequence the stub says it received, and its mask
 	local function acknowledged(): (number, number)
 		return SEQUENCE_ACKED, MASK
 	end
@@ -327,7 +313,8 @@ function Harness.new(options: Options?): { [string]: any }
 
 	-- Hands Predict the spawn OwnerState, and starts the twin from exactly what it read
 	function rig.spawn(command: number?, tick: number?, depth: number?)
-		local spawned: any = Scene.state(given.spawn or vector.create(SPAWN_X, Geometry.floor, SPAWN_Z), true)
+		local grounded: boolean = true
+		local spawned: any = Scene.state(given.spawn or vector.create(SPAWN_X, Geometry.floor, SPAWN_Z), grounded)
 		spawned.command = command or SPAWN_COMMAND
 		spawned.tick = tick or SPAWN_TICK
 		spawned.fields = { beingRevived = false }

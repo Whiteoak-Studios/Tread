@@ -14,7 +14,11 @@ local VALUE_BYTES: number = 8
 local BOX_BYTES: number = BOX_VALUES * VALUE_BYTES
 local SPILL: number = 792 -- Recorded boxes past one whole piece, so a second message carries them
 
--- Recorded boxes, each box's center x its place among them from 0, so a piece shows which boxes it holds
+--[[
+    Recorded boxes, each box's center x its place among them from 0, so a
+    piece shows which boxes it holds
+--]]
+
 local function recorded(count: number): buffer
 	local boxes: buffer = buffer.create(count * BOX_BYTES)
 	for box: number = 0, count - 1 do
@@ -24,7 +28,11 @@ local function recorded(count: number): buffer
 	return boxes
 end
 
--- Why a message's boxes are not that many recorded boxes from that place, or nil when they are
+--[[
+    Why a message's boxes are not that many recorded boxes from that place,
+    or nil when they are
+--]]
+
 local function wrongBoxes(boxes: buffer, from: number, count: number): string?
 	if buffer.len(boxes) ~= count * BOX_BYTES then
 		return `it holds {buffer.len(boxes) // BOX_BYTES} boxes, not {count}`
@@ -40,7 +48,11 @@ local function wrongBoxes(boxes: buffer, from: number, count: number): string?
 	return nil
 end
 
--- A clone's answers to a message, each its box's place among every box it was sent, so the whole shows where each went
+--[[
+    A clone's answers to a message, each its box's place among every box it
+    was sent, so the whole shows where each went
+--]]
+
 local function answering(message: any): any
 	local count: number = message.count + buffer.len(message.boxes) // BOX_BYTES
 	local answers: buffer = buffer.create(count * VALUE_BYTES)

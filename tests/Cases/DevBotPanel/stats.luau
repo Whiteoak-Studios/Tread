@@ -90,7 +90,10 @@ local HEARTBEAT_TIME: number = 2.25 -- Milliseconds, as the panel's send hands i
 local REAL: number = 1
 local BOTS: number = 12
 
--- One stage as the tick loop keeps it, its ring the size the case gives
+--[[
+    One stage as the tick loop keeps it, its ring the size the case gives
+--]]
+
 local function stage(ring: Ring): any
 	local times: { number } = {}
 	for index: number = 1, CAPACITY do

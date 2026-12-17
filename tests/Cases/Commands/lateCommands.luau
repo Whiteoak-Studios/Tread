@@ -16,7 +16,11 @@ local SHOTS: { { [string]: number } } = {
 	{ sequence = 2, fraction = -5, yaw = 20, class = 0 },
 }
 
--- Names the first measurement that differs between two lists, or nil when they match
+--[[
+    Names the first measurement that differs between two lists, or nil when
+    they match
+--]]
+
 local function differs(actual: { number | string }, expected: { number }): string?
 	if #actual ~= #expected then
 		return `{#actual} were reported, not {#expected}`

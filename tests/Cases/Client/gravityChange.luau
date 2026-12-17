@@ -1,9 +1,7 @@
 --[[
-    A gravity change reaches the owner's prediction through the client
-    handle and applies from its tick: a body falling over no parts beside a
-    server twin changed at tick T takes exactly one correction when the
-    change arrives after the client predicted T, and none when it arrives
-    before
+    A gravity change reaches the owner's prediction and applies from its
+    tick: a body falling beside a server twin changed at tick T takes one
+    correction when the change arrives after T was predicted, none before
 --]]
 
 --!strict

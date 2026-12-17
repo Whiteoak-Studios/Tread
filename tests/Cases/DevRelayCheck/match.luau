@@ -22,7 +22,10 @@ local CROWD: { size: number, rate: number, floor: number } = { size = 32, rate =
 -- The relay members a layout must call between runs
 local MEMBERS: { string } = { "setLook", "setInvisible", "shotNear", "reveal", "revealAll", "setDistance", "remove" }
 
--- One copy of the relay's modules, from an environment of its own
+--[[
+    One copy of the relay's modules, from an environment of its own
+--]]
+
 local function copyOf(globals: any): any
 	local tread: any = globals.game:GetService("ReplicatedStorage").Packages.Tread
 

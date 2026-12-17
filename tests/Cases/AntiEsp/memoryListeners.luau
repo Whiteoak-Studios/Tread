@@ -16,6 +16,13 @@ local ONE: number = 1
 local ON: boolean = true -- Verdict memory's switch
 local OFF: boolean = false
 
+-- One switch of memory, nil for none, and the connections each signal holds after it
+type Step = {
+	name: string,
+	on: boolean?,
+	count: number,
+}
+
 return function (): (boolean, string | nil)
 	local Harness: any = Environment.load(HARNESS)
 	local harness: any = Harness.new(function (_: any, server: any)
@@ -28,7 +35,11 @@ return function (): (boolean, string | nil)
 	local AntiEsp: any = Harness.AntiEsp
 	local include: { any } = harness.server.antiEsp.include
 
-	-- The first signal of an include instance that holds other than count connections, nil when none does
+	--[[
+	    The first signal of an include instance that holds other than count
+	    connections, nil when none does
+	--]]
+
 	local function differs(count: number): string?
 		for _, instance: any in include do
 			for _, name: string in SIGNALS do
@@ -43,7 +54,7 @@ return function (): (boolean, string | nil)
 	end
 
 	-- Each switch in turn, and the connections each signal holds after it
-	local steps: { { name: string, on: boolean?, count: number } } = {
+	local steps: { Step } = {
 		{ name = "before memory was ever on", on = nil, count = NONE },
 		{ name = "with memory on", on = ON, count = ONE },
 		{ name = "with memory turned on twice in a row", on = ON, count = ONE },
@@ -52,7 +63,7 @@ return function (): (boolean, string | nil)
 		{ name = "with memory on again", on = ON, count = ONE },
 	}
 
-	for _, step in steps do
+	for _, step: Step in steps do
 		if step.on ~= nil then
 			AntiEsp.useMemory(step.on)
 		end

@@ -1,8 +1,7 @@
 --[[
-    server:setGravity refuses what is no finite number above 0, changing
-    and sending nothing; a call after tick n reaches joined clients as n + 1,
-    sets Workspace.Gravity, steps bodies under it from n + 1, follows the
-    handshake for a later joiner and rides the keyframe
+    server:setGravity refuses what is no finite number above 0, sending
+    nothing; a call after tick n reaches clients as n + 1, steps bodies from
+    n + 1, sets Workspace.Gravity, and reaches later joiners and the keyframe
 --]]
 
 --!strict

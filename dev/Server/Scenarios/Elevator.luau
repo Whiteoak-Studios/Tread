@@ -6,7 +6,6 @@
 
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 local Packages = ReplicatedStorage.Packages
 
@@ -18,11 +17,12 @@ local Math = require(Packages.Tread.Step.Math)
 
 local Elevator = require(ReplicatedStorage.Shared.Dev.Elevator)
 local Game = require(ServerScriptService.Server.Game)
+local WaitFor = require(ServerScriptService.Server.Functions.WaitFor)
 
-local LIFT: number = 0.5 -- Studs over the deck's top the bot's character is built at
-local BOARD_SECONDS: number = 10 -- The longest the wait for the bot to board runs before it fails
-local AFTER: number = 1 -- Seconds of rest past the ride the bot is still checked through
-local SLACK: number = 5 -- Seconds the ride's wait runs past its ticks before it fails, for a server running late
+local LIFT: number = require(ServerScriptService.Server.Config.Elevator).lift
+local BOARD_SECONDS: number = require(ServerScriptService.Server.Config.Elevator).board
+local AFTER: number = require(ServerScriptService.Server.Config.Elevator).after
+local SLACK: number = require(ServerScriptService.Server.Config.Elevator).slack
 local SKIN: number = Constants.SKIN -- What a grounded body keeps between its feet and its ground
 local QUANTUM: number = Constants.POSITION_QUANTUM
 local PROBE_STAGE: string = "elevatorProbe"
@@ -85,21 +85,6 @@ local function probe(tick: number)
 	end
 end
 
--- Waits a frame at a time until done says so or the seconds pass, and gives whether it got there
-local function waitFor(seconds: number, done: () -> boolean): boolean
-	local deadline: number = os.clock() + seconds
-
-	while not done() do
-		if os.clock() >= deadline then
-			return false
-		end
-
-		RunService.Heartbeat:Wait()
-	end
-
-	return true
-end
-
 --[[
     The bot built on the resting deck and boarded, the call, one whole ride
     and the rest after it checked by the probe, then the bot back at rest.
@@ -114,7 +99,7 @@ local function drive(handle: Tread.Server, made: Made, rate: number): (string?, 
 	local character: Tread.Character = handle:create(bot, CFrame.new(rest.X, rest.Y + RIDE + LIFT, rest.Z))
 	made.character = character
 
-	local boarded: boolean = waitFor(BOARD_SECONDS, function (): boolean
+	local boarded: boolean = WaitFor(BOARD_SECONDS, function (): boolean
 		return character:getState().platform == PLATFORM.id
 	end)
 
@@ -137,7 +122,7 @@ local function drive(handle: Tread.Server, made: Made, rate: number): (string?, 
 	Riding = ride
 	handle:callPlatform(PLATFORM.id)
 
-	local rode: boolean = waitFor(Elevator.cycle + AFTER + SLACK, function (): boolean
+	local rode: boolean = WaitFor(Elevator.cycle + AFTER + SLACK, function (): boolean
 		return Present >= ride.last or ride.failure ~= nil
 	end)
 

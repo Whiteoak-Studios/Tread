@@ -1,7 +1,7 @@
 --[[
     The step benchmark's table gives fixed records fixed text: each row's
-    halves, change and percent, a missing half reading missing, the drift
-    flag past 5% only, no row neither half carries, nor a quiet one at 0 in both
+    halves, change and percent, a missing half reading missing, the drift flag
+    past 5% only, no row neither half carries, nor a quiet one at 0 in both
 --]]
 
 --!strict

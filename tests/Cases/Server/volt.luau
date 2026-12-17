@@ -1,8 +1,7 @@
 --[[
-    Over Volt.mock a joining client gets the shared table's hash with the
-    server's tick and the slot table, a Move it fires runs on its tick in
-    place of a stand-in, its OwnerState comes back after that command, and
-    its relay block reveals the NPC beside it
+    Over Volt.mock a joining client gets the shared hash with the server's
+    tick and the slot table, its Move runs in place of a stand-in, its
+    OwnerState follows that command, and its relay block reveals the NPC
 --]]
 
 --!strict

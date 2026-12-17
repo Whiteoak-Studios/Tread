@@ -25,6 +25,7 @@ return function (): (boolean, string | nil)
 	local client: any = loaded.require(shared.Network.Client)
 	local player: any = loaded.mock.players[1]
 
+	-- Steps the mock until a fire has reached the server
 	local function deliver()
 		for _ = 1, STEPS do
 			loaded.mock:step()

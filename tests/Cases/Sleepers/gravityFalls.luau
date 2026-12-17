@@ -1,9 +1,7 @@
 --[[
-    A moved sleeper is sampled under the gravity the world gives each render
-    time: an 18-stud drop under 68.1 changed to 30 from 8 ticks after its
-    move follows Math.fall under 68.1 before that tick and 30 from it, going
-    from 5.448 studs fallen to 2.4 and at rest from about 1.095 s, and a move
-    after the change falls under 30 from its start
+    A moved sleeper falls under the gravity each render time's world gives:
+    an 18-stud drop with 68.1 changed to 30 eight ticks in follows Math.fall
+    under each, resting at about 1.095 s, and a later move falls under 30
 --]]
 
 --!strict
@@ -47,7 +45,11 @@ return function (): (boolean, string | nil)
 	local changeAt: number = MOVED + CHANGE_AFTER
 	local slot: number = Sleepers.create("Sleeper", HIGH, 0)
 
-	-- The gravity a relay time is under, 68.1 before the change's tick and 30 from it
+	--[[
+	    The gravity a relay time is under, 68.1 before the change's tick and
+	    30 from it
+	--]]
+
 	local function under(time: number): number
 		if time < changeAt then
 			return gravity
@@ -56,7 +58,11 @@ return function (): (boolean, string | nil)
 		return CHANGED
 	end
 
-	-- Why the sleeper doesn't lie where Math.fall puts it at a relay time under that time's gravity, or nil
+	--[[
+	    Why the sleeper doesn't lie where Math.fall puts it at a relay time
+	    under that time's gravity, or nil
+	--]]
+
 	local function follows(from: vector, to: vector, start: number, time: number): string?
 		local expected: vector = Math.fall(from, to, under(time), (time - start) / relay)
 		local sample: any = Sleepers.sampleAt(slot, time)

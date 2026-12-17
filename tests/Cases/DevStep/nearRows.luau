@@ -10,8 +10,8 @@ local fs = require("@lune/fs")
 local Harness = require("../../Fixtures/DevServer/Harness")
 local Window = require("../../Fixtures/DevStep/Window")
 
-local RUN: string = "dev/Server/Bots/Run.luau"
-local CALL: string = "\n%s*Run%.near%(([^%)]*)%)" -- A call of Run.near on a line of its own, its arguments captured
+local RUN: string = "dev/Server/Bots/Run/Window.luau"
+local CALL: string = "\n%s*Reads%.near%(([^%)]*)%)" -- A call of Run.near, through Reads, on a line of its own
 local ARGUMENTS: string = ", " -- Between a call's arguments
 local SECONDS_AT: number = 4 -- Where among Run.near's arguments the read's seconds go
 local HALVES: { string } = { "before", "after" }

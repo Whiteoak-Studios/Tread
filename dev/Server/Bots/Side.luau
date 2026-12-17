@@ -28,13 +28,11 @@ type Network = typeof(require(Packages.Tread.Network.Client))
 return function (bot: Volt.Bot): Network
 	local transport: Volt.Transport = Volt.connectBot(bot, SCOPE)
 	local copy: ModuleScript = ClientModule:Clone()
-	local start = Volt.start
+	local start: typeof(Volt.start) = Volt.start
 
 	-- A server-only home while it loads, so no client ever sees the copy
 	copy.Parent = ServerStorage
 
-	-- A generated module starts itself through Volt.start with no transport of its own, so the one require of the copy
-	-- gets a Volt.start that hands it the bot's
 	Volt.start = function (schema: Volt.Schema, _: Volt.Transport?): Volt.Runtime
 		return start(schema, transport)
 	end

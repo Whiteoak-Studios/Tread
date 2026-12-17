@@ -1,12 +1,14 @@
 --[[
-    A client more than the resync behind its target lead snaps forward:
-    it skips the numbers between, so its next command is numbered for the
-    target, the Move after carries no command from before the skip, and a
+    A client more than the resync behind its lead snaps forward, skipping
+    to the target's number with no command from before the skip, and a
     state sent before the snap took hold changes the clock no more
 --]]
 
 --!strict
 local Harness = require("../../Fixtures/Predict/Harness")
+
+local ONE_QUEUED: number = 1
+local EMPTY_QUEUE: number = 0
 
 return function (): (boolean, string | nil)
 	local rig: any = Harness.new()
@@ -14,12 +16,12 @@ return function (): (boolean, string | nil)
 	rig.frames(6)
 
 	-- A queue of 1 behind command 2, with the client at 6, shows a round trip of 3 commands
-	rig.Predict.receive(rig.owner(rig.twin(2), 1))
+	rig.Predict.receive(rig.owner(rig.twin(2), ONE_QUEUED))
 	rig.frames(1)
 
 	-- An empty queue at the client's newest, 7, puts the lead at 0 less that trip, 3 ticks late: 5 short of the
 	-- band's middle of 2, so 5 numbers are skipped
-	rig.Predict.receive(rig.owner(rig.twin(7), 0))
+	rig.Predict.receive(rig.owner(rig.twin(7), EMPTY_QUEUE))
 	rig.frames(1)
 
 	local move: any = rig.moves[#rig.moves]
@@ -33,7 +35,7 @@ return function (): (boolean, string | nil)
 	local late: any = rig.twin(7)
 	late.command = 8
 	late.tick = 108
-	rig.Predict.receive(rig.owner(late, 0))
+	rig.Predict.receive(rig.owner(late, EMPTY_QUEUE))
 	rig.frames(1)
 
 	move = rig.moves[#rig.moves]

@@ -13,7 +13,10 @@ local STEP: vector = vector.create(0.5, 0, 0) -- What the target walks a run, so
 local JUMP: vector = vector.create(600, 0, 0) -- Past the 512 studs an i16 of 1/64 stud holds, viewer and target alike
 local LAG: number = 1 -- Runs the new life's reveal takes to be acknowledged
 
--- Whether a client's run carried the slot's one record whole, or why not
+--[[
+    Whether a client's run carried the slot's one record whole, or why not
+--]]
+
 local function whole(Harness: any, client: any, slot: number, what: string): string?
 	local records: number = Harness.count(client.seen.records, slot)
 	if records ~= 1 then
@@ -25,7 +28,11 @@ local function whole(Harness: any, client: any, slot: number, what: string): str
 	return nil
 end
 
--- Whether a client's run carried the slot's one record as a change, or why not
+--[[
+    Whether a client's run carried the slot's one record as a change, or why
+    not
+--]]
+
 local function changed(Harness: any, client: any, slot: number, what: string): string?
 	if Harness.count(client.seen.records, slot) ~= 1 or not Harness.find(client.seen.changes, slot) then
 		return `{what}: the record did not come as a change`
@@ -44,6 +51,10 @@ return function (): (boolean, string | nil)
 	local client: any = harness:viewer("Viewer")
 	local slot: number = harness:spawn("Player", vector.create(10, 0, 0))
 	local state: any = harness.states[slot]
+
+	--[[
+	    Walks the target a step and takes one run
+	--]]
 
 	local function walk()
 		state.position += STEP

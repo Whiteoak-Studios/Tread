@@ -13,6 +13,7 @@ local State = require(script.Parent.State)
 type Command = State.Command
 type Settings = State.Settings
 type State = State.State
+type Water = State.Water
 type WaterLevel = State.WaterLevel
 type World = State.World
 
@@ -24,7 +25,7 @@ local Swim = {}
 --]]
 
 function Swim.surface(state: State, world: World): number?
-	local water = world.water
+	local water: Water? = world.water
 	if not water then
 		return nil
 	end

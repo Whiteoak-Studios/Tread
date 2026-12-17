@@ -20,7 +20,11 @@ local RECORD_BYTES: number = 16
 local WITHHELD_BIT: number = 7
 local PLAYER_CODE: number = 0
 
--- Each character's raw kind byte in a keyframe, in its order, walking its records, looks and held items
+--[[
+    Each character's raw kind byte in a keyframe, in its order, walking its
+    records, looks and held items
+--]]
+
 local function kindBytes(data: buffer): { number }
 	local codes: { number } = {}
 	local offset: number = HEADER_BYTES

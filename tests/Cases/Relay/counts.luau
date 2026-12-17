@@ -1,8 +1,7 @@
 --[[
-    Relay.counts gives the running totals of the records the tier ticks
-    placed and of those a viewer's room left out: with room to spare every
-    record a client reads past its reveals is counted sent and none cut, and
-    with the soft budget leaving room for one record a tick the rest are cut
+    Relay.counts totals the records tier ticks placed and those a viewer's
+    room left out: with room to spare each record read past the reveals is
+    sent and none cut, and with room for one record a tick the rest are cut
 --]]
 
 --!strict

@@ -28,7 +28,7 @@ local DATA: string = "Stats.DataReceiveKbps" -- Each figure's name as the A0 arm
 local PHYSICS: string = "Stats.PhysicsReceiveKbps"
 local RECEIVING: { string } = { "receiv", "recv", "incoming" } -- What a StatsItem's lowercased name holds to be read
 local LINE_BYTES: number = 2048 -- The most clientCost's line carries, string(1..2048) in dev/Schemas/Dev.volt
-local MILLISECONDS: number = 1000 -- A second's, which the frame figures take each frame's delta in
+local MILLISECONDS: number = Frames.MILLISECONDS -- A second's, which the frame figures take each frame's delta in
 local FRAME_STEP: string = "DevReceiveFrames" -- The render step an open window samples its frames on
 
 -- A render step, as Tread's client frame is, ahead of every other, so each frame's heap reads as the frame begins
@@ -60,19 +60,6 @@ local Running: boolean = false
 local Open: Window? = nil -- The window sampling, nil between windows
 
 local Receive = {}
-
--- A rate's percentiles and its samples counted, as the A0 arm's client prints them. It sorts the list in place
-local function spread(samples: { number }): string
-	local parts: { string } = {}
-	for _, share: number in PERCENTILES do
-		local figure: string = string.format(FIGURE, Frames.percentile(samples, share))
-		table.insert(parts, `p{math.round(share * PERCENT)} {figure}`)
-	end
-
-	table.insert(parts, `n {#samples}`)
-
-	return table.concat(parts, " ")
-end
 
 -- Whether a StatsItem's name says it counts what this client receives
 local function receiving(name: string): boolean
@@ -161,6 +148,19 @@ function Receive.frame(window: Window, delta: number, kilobytes: number, stats: 
 	table.insert(window.frames, delta * MILLISECONDS)
 	table.insert(window.cpu, stats.RenderCPUFrameTime)
 	table.insert(window.gpu, stats.RenderGPUFrameTime)
+end
+
+-- A rate's percentiles and its samples counted, as the A0 arm's client prints them. It sorts the list in place
+local function spread(samples: { number }): string
+	local parts: { string } = {}
+	for _, share: number in PERCENTILES do
+		local figure: string = string.format(FIGURE, Frames.percentile(samples, share))
+		table.insert(parts, `p{math.round(share * PERCENT)} {figure}`)
+	end
+
+	table.insert(parts, `n {#samples}`)
+
+	return table.concat(parts, " ")
 end
 
 -- A candidate's figure: its percentiles and count, or once any read failed, how many did and the first's failure

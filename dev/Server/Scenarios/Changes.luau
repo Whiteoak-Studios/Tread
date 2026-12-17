@@ -5,9 +5,7 @@
 --]]
 
 --!strict
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 local Packages = ReplicatedStorage.Packages
@@ -18,6 +16,7 @@ local Fleet = require(ServerScriptService.Server.Bots.Fleet)
 local Game = require(ServerScriptService.Server.Game)
 local Programs = require(ServerScriptService.Server.Bots.Programs)
 local Seeded = require(ServerScriptService.Server.Bots.Seeded)
+local WaitFor = require(ServerScriptService.Server.Functions.WaitFor)
 
 local CENTER: Vector3 = require(ServerScriptService.Server.Config.Changes).center
 local FLOOR_SIZE: Vector3 = require(ServerScriptService.Server.Config.Changes).floor
@@ -50,32 +49,6 @@ type Made = {
 	moved: boolean, -- Whether the player was set down, so it is respawned after
 }
 
--- Waits a frame at a time until done says so or WAIT seconds pass, and gives whether it got there
-local function waitFor(done: () -> boolean): boolean
-	local deadline: number = os.clock() + WAIT
-	while not done() do
-		if os.clock() >= deadline then
-			return false
-		end
-
-		RunService.Heartbeat:Wait()
-	end
-
-	return true
-end
-
--- The first real player holding a character, with it, or nil
-local function playerOf(): (Player?, Tread.Character?)
-	for _, player: Player in Players:GetPlayers() do
-		local character: Tread.Character? = Game.characterOf(player)
-		if character then
-			return player, character
-		end
-	end
-
-	return nil, nil
-end
-
 -- Reads one observed frame's blocks into what the player has been shown
 local function read(seen: Seen, frame: buffer)
 	local decoded: { [string]: any } = Tread.decode(Tread.CODEC_VERSION, "tap", frame)
@@ -105,7 +78,7 @@ local function drive(
 	made.moved = true
 	character:teleport(CFrame.new(CENTER + Vector3.new(0, LIFT, 0)))
 
-	local landed: boolean = waitFor(function (): boolean
+	local landed: boolean = WaitFor(WAIT, function (): boolean
 		local offset: Vector3 = character:getState().root - CENTER
 
 		return Vector2.new(offset.X, offset.Z).Magnitude <= LANDED
@@ -195,7 +168,7 @@ return function (): (boolean, string | nil)
 		return false, `another run's {#Fleet.entries()} bots are still on the server`
 	end
 
-	local player: Player?, character: Tread.Character? = playerOf()
+	local player: Player?, character: Tread.Character? = Game.firstPlayer()
 	if not player or not character then
 		return false, "no real player has a character to set down among the bots"
 	end

@@ -25,7 +25,11 @@ local FLAGS: { { boolean } } = {
 	{ true, true },
 }
 
--- The picks' problem: a part with a flag off, one picked twice, or one of the wrong count
+--[[
+    The picks' problem: a part with a flag off, one picked twice, or one of
+    the wrong count
+--]]
+
 local function check(picked: { any }, count: number): string?
 	if #picked ~= count then
 		return `{count} slots gave {#picked} parts`

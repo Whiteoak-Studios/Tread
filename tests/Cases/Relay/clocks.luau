@@ -154,7 +154,10 @@ local function clocked(layout: (workers: number?) -> Result, workers: number?, W
 	return result, seen
 end
 
--- A section's seconds summed over the runs its ring holds
+--[[
+    A section's seconds summed over the runs its ring holds
+--]]
+
 local function total(ring: any): number
 	local sum: number = 0
 	for index: number = 1, ring.held do

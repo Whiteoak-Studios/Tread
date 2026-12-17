@@ -16,7 +16,11 @@ local MODERATOR_LOOK: { [string]: any } = { shirt = 6 }
 local HELD: { [string]: any } = { item = 12 }
 local RUNS: number = 6 -- Enough for every look entry to be carried and acknowledged
 
--- Why a keyframe's own character is not the slot given wearing the look and held item given, or nil when it is
+--[[
+    Why a keyframe's own character is not the slot given wearing the look and
+    held item given, or nil when it is
+--]]
+
 local function wrong(Record: any, own: any, slot: number, generation: number, look: string, held: string): string?
 	if own == nil then
 		return "it carries no own character"

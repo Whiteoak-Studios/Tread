@@ -1,8 +1,7 @@
 --[[
-    With checks on and bots.agree, a bot's command with a check of 0 is
-    acknowledged on every tick that ran it and its stand-in gets the full
-    OwnerState, a Player's never is, and with the setting off the bot gets
-    full OwnerStates too
+    With checks and bots.agree on, a bot's check-0 command is acknowledged on
+    each tick that ran it and its stand-in gets the full OwnerState; a Player's
+    never is, and with agree off the bot gets full OwnerStates too
 --]]
 
 --!strict

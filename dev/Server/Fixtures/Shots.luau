@@ -133,7 +133,7 @@ local function strike(
 	return nearest
 end
 
--- Why no shot may be tested at a render time this far behind the present, history past its length and cap past its ceiling
+-- Why no shot may be tested this far behind the present: history past its length, cap past its ceiling
 local function beyond(renderTime: number, now: number): string?
 	local behind: number = now - renderTime
 	if behind > HistoryTicks then

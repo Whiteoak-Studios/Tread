@@ -1,9 +1,7 @@
 --[[
-    Under perFrame.ragdolls a dying rig is re-keyed to its body at once and
-    holds its pose, and the frame's end starts its ragdoll up to the cap a
-    frame: those that waited from frames before first, in the order they
-    came, then the new ones nearest first, until every one has started; a
-    rig released while it waits goes back to the pool unragdolled
+    Under perFrame.ragdolls a dying rig is its body's at once, holding its
+    pose, and each frame's end starts ragdolls up to the cap, the longest
+    waiting then the nearest; one released waiting goes back unragdolled
 --]]
 
 --!strict

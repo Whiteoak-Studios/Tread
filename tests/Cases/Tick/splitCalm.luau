@@ -42,8 +42,9 @@ return function (): (boolean, string | nil)
 
 	-- 4) A deferred tick's next is 3 Heartbeats on, so each tick after it is calm and defers too
 	got = Split.calm(loop, 2)
-	local expected: string = "slices 7, split 7, poll 7, after 7, slices 7, before 8, slices 8, early 8, "
-		.. "slices 8, split 8, poll 8, after 8, slices 8, before 9, slices 9, early 9"
+	local first: string = "slices 7, split 7, poll 7, after 7, slices 7, before 8, slices 8, early 8"
+	local second: string = "slices 8, split 8, poll 8, after 8, slices 8, before 9, slices 9, early 9"
+	local expected: string = `{first}, {second}`
 	if got ~= expected then
 		return false, `The two calm ticks after a deferred one ran {got}`
 	end

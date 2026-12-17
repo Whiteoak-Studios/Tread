@@ -31,6 +31,7 @@ local CHECK: number = 5 -- Seconds checked once the bound has passed
 local function bound(trip: number, ticks: any): number
 	local step: number = math.max(math.round((ticks.leadMin + ticks.leadMax) / 2), 1)
 
+	-- The ticks the search's rounds take to climb to a trip of the ticks given, and the skip after them
 	local function climb(to: number): number
 		local rounds: number = to // step + 1
 
@@ -47,7 +48,11 @@ local function bound(trip: number, ticks: any): number
 	return total
 end
 
--- Runs the link until the client reads its first OwnerState, and opens a window from there
+--[[
+    Runs the link until the client reads its first OwnerState, and opens a
+    window from there
+--]]
+
 local function started(rig: any): (boolean, string | nil)
 	local waited: number = 0
 	while rig.Predict.state() == nil do
@@ -92,6 +97,7 @@ return function (): (boolean, string | nil)
 	local rate: number = rig.shared.rates.simulation
 	local turn: number = 0
 
+	-- Runs the link a count of ticks, each with the jitter's next delays
 	local function run(count: number)
 		for _ = 1, count do
 			local off: number = JITTER[turn % #JITTER + 1]

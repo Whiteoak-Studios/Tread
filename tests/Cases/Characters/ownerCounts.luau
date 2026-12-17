@@ -1,7 +1,6 @@
 --[[
-    The owner counters stats gives, ownerFull, ownerAcks, ownerChecked and
-    ownerMismatches, count the same on every tick whether the owners' part
-    runs early or inside the relay stage, over the mock's player, whose
+    The owner counters stats gives count the same each tick whether the
+    owners' part runs early or inside the relay stage, over a player whose
     checks agree, miss and are 0, beside a bot whose checks are all 0
 --]]
 

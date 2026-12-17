@@ -12,6 +12,7 @@ local RIG: string = "tests/Fixtures/Rigs/Rig.luau"
 
 local TOLERANCE: number = 1e-6
 
+-- Whether two vectors lie within TOLERANCE of each other
 local function near(a: vector, b: vector): boolean
 	return vector.magnitude(a - b) < TOLERANCE
 end

@@ -12,7 +12,7 @@ local Work = require(script.Parent.Work)
 
 local P50: number = 0.5
 local P95: number = 0.95
-local MILLISECONDS: number = 1000
+local MILLISECONDS: number = Frames.MILLISECONDS
 local PERCENT: number = 100
 local LINE_BYTES: number = 2048 -- The most clientCost's line carries, string(1..2048) in dev/Schemas/Dev.volt
 local SHARE: string = "%.1f%%" -- A share of a count, as a line prints it
@@ -188,7 +188,7 @@ end
 --]]
 
 function Lines.landing(event: string, samples: { { number } }, events: number): string
-	local layout = Work.LANDING
+	local layout: typeof(Work.LANDING) = Work.LANDING
 	local names: { string } = Work.EVENTS
 	local callbacks: number = 0
 	local waits: { number } = {}
@@ -240,7 +240,7 @@ function Lines.arm(
 	samples: { { number } },
 	lags: { number }
 ): Arm
-	local layout = Work.BENDING
+	local layout: typeof(Work.BENDING) = Work.BENDING
 	local spans: { number } = {}
 
 	for step: number, pre: number in pres do

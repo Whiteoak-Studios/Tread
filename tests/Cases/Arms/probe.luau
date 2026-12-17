@@ -108,6 +108,10 @@ local CASES: { Case } = {
 	},
 }
 
+--[[
+    A new instance of that class and name under parent
+--]]
+
 local function child(className: string, name: string, parent: any): any
 	local made: any = roblox.Instance.new(className)
 	made.Name = name
@@ -116,8 +120,13 @@ local function child(className: string, name: string, parent: any): any
 	return made
 end
 
--- Requires each module of the files once, with script set to it and the scope's game, task, print and datatypes
+--[[
+    Requires each module of the files once, with script set to it and the
+    scope's game, task, print and datatypes
+--]]
+
 local function loader(scope: { [string]: any }, files: { [any]: string }, results: { [any]: any }): (target: any) -> any
+	-- The stand-in require: a result already held, or the target's file run once
 	local function load(target: any): any
 		local result: any = results[target]
 		if result ~= nil then
@@ -157,6 +166,7 @@ local function check(case: Case, index: number): (boolean, string?)
 	local doneAtProbe: any = nil
 	local done: string = ""
 
+	-- A line through the stand-in Output, reaching its listeners a frame late
 	local function emit(line: string, kind: any)
 		task.defer(function ()
 			for _, listener: (string, any) -> () in table.clone(listeners) do

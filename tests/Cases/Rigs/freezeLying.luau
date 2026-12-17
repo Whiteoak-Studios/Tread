@@ -91,6 +91,7 @@ return function (): (boolean, string | nil)
 		slotOf[models[slot]] = slot
 	end
 
+	-- A state on the ground in a posture at a place
 	local function state(posture: string, place: vector): any
 		local made = State.new()
 		made.mode = "Ground"

@@ -17,7 +17,10 @@ local VICTIM_Z: number = -5 -- The NPC the landing destroys, in the slot after t
 local OTHER_Z: number = 5
 local NEW_Z: number = 15 -- Where the landing makes an NPC
 
--- The live NPCs' slots in the order Npcs.each visits them, as one line
+--[[
+    The live NPCs' slots in the order Npcs.each visits them, as one line
+--]]
+
 local function visited(stage: any): string
 	local slots: { string } = {}
 	stage.Npcs.each(function (npc: any)

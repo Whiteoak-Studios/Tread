@@ -16,6 +16,10 @@ local CLOSE: number = 1e-3 -- Studs a marker may sit from its step, since a part
 local LIFE: number = 2 -- Seconds the ESP shows a footstep's marker
 local MARGIN: number = 0.25
 
+--[[
+    Whether one of the markers showing sits where a step fell
+--]]
+
 local function shows(markers: { any }, at: vector): boolean
 	for _, position: any in markers do
 		if math.abs(position.X - at.x) < CLOSE and math.abs(position.Y - at.y) < CLOSE then

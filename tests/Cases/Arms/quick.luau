@@ -35,6 +35,10 @@ PROBED.parallelProbe = true
 
 local PROBED_LENGTH: number = OWN_LENGTH + 11
 
+--[[
+    A new instance of that class and name under parent
+--]]
+
 local function child(className: string, name: string, parent: any): any
 	local made: any = roblox.Instance.new(className)
 	made.Name = name
@@ -43,7 +47,10 @@ local function child(className: string, name: string, parent: any): any
 	return made
 end
 
--- Whether two areas are both missing, or alike in center and size
+--[[
+    Whether two areas are both missing, or alike in center and size
+--]]
+
 local function same(ours: any, theirs: any): boolean
 	if ours == nil or theirs == nil then
 		return ours == theirs
@@ -56,7 +63,7 @@ return function (): (boolean, string | nil)
 	local loaded: Harness.Loaded = Harness.load()
 	local dataModel: any = loaded.game
 	local serverScripts: any = dataModel:GetService("ServerScriptService")
-	local bench: { [string]: any } = loaded.require(serverScripts.Server.Bots.Config).scenarios
+	local bench: { [string]: any } = loaded.require(serverScripts.Server.Bots.Config.Scenarios)
 
 	-- A0's modules where arm-a0.project.json puts them, with stand-ins for the bots and the run
 	local shared: any = child("Folder", "Arm", dataModel:GetService("ReplicatedStorage"))

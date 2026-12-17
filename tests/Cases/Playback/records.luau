@@ -1,8 +1,7 @@
 --[[
-    A clip draws a character from the samples that had arrived by the clip
-    tick, at the render time the target's view lag puts it at: nothing
-    before its first record, the keyframe's alone until the next arrives,
-    and between the two once it has
+    A clip draws a character from the samples arrived by the clip tick, at
+    the render time the target's view lag gives: nothing before its first
+    record, the keyframe's alone until the next arrives, then between them
 --]]
 
 --!strict

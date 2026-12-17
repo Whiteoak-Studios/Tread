@@ -1,8 +1,7 @@
 --[[
-    A reveal opens a stretch once, handing on the slot table's player and
-    the look its block brought; repeats change nothing, a newer kind is told
-    again, an older reveal is a stale repeat, and the slot draws from its
-    first record once the render time reaches it
+    A reveal opens a stretch once with the slot table's player and its look;
+    repeats and older reveals change nothing, a newer kind is told again, and
+    the slot draws from its first record once the render time reaches it
 --]]
 
 --!strict
@@ -24,6 +23,7 @@ return function (): (boolean, string | nil)
 	viewer.announce(SLOT, GENERATION, "A", player)
 	viewer.announce(OTHER, GENERATION, "A")
 
+	-- Sends SLOT's block at a tick with its look and a record, and its reveal as the kind given
 	local function send(tick: number, kind: string?)
 		local reveals: { any }? = nil
 		if kind then

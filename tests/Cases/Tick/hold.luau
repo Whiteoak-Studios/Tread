@@ -41,6 +41,7 @@ return function (): (boolean, string | nil)
 		return got
 	end
 
+	-- A stage that logs and counts each run, and as the holder holds on the ticks holds names
 	local function stage(name: string, between: boolean): { name: string, between: boolean, run: (tick: number) -> () }
 		return {
 			name = name,

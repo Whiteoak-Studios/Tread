@@ -1,9 +1,7 @@
 --[[
-    A dying rig laid down keeps its rig with no ragdoll, re-keyed to its
-    body's slot: its tracks stop at once, its next pose draws it as any
-    other rig, and it goes back to the pool on release. The local player's
-    own rig shows again as a body and gives its copy back. It refuses a
-    ragdoll, a body slot that has a rig, and a slot with none
+    A dying rig laid down is re-keyed to its body's slot with no ragdoll, its
+    tracks stopped, drawn and pooled as any other, the own rig shown with its
+    copy given back; it refuses a ragdoll, a taken body slot and an empty slot
 --]]
 
 --!strict

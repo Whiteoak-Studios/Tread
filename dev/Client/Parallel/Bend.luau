@@ -1,5 +1,5 @@
 --[[
-    A copy of the leg bend's maths in src/Client/Rigs/Animate.luau: its
+    A copy of the leg bend's maths in src/Client/Rigs/Animate/Bend.luau: its
     rotation helpers and the bend of one leg, which solves the hip's, knee's
     and ankle's Transforms and gives them back for its caller to write
 --]]

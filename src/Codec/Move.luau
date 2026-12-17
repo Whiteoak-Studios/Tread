@@ -12,7 +12,7 @@ local Fields = require(script.Parent.Fields)
 local Sequence = require(script.Parent.Sequence)
 local State = require(script.Parent.Parent.Step.State)
 
-local WRAP: number = 2 ^ 16 -- A command number is a u16
+local WRAP: number = Constants.U16_VALUES -- A command number is a u16
 
 type Layout = Fields.Layout
 type Limits = Command.Limits

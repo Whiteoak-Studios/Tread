@@ -6,7 +6,6 @@
 
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 local Packages = ReplicatedStorage.Packages
@@ -20,6 +19,7 @@ local Connections = require(Packages.Tread.Server.Connections)
 local Fleet = require(ServerScriptService.Server.Bots.Fleet)
 local Game = require(ServerScriptService.Server.Game)
 local Programs = require(ServerScriptService.Server.Bots.Programs)
+local WaitFor = require(ServerScriptService.Server.Functions.WaitFor)
 
 local CENTER: Vector3 = require(ServerScriptService.Server.Config.OutOfView).center
 local FLOOR_SIZE: Vector3 = require(ServerScriptService.Server.Config.OutOfView).floor
@@ -67,20 +67,7 @@ type Made = {
 	stop: (() -> ())?,
 }
 
--- Waits a frame at a time until done says so or WAIT seconds pass, and gives whether it got there
-local function waitFor(done: () -> boolean): boolean
-	local deadline: number = os.clock() + WAIT
-	while not done() do
-		if os.clock() >= deadline then
-			return false
-		end
-
-		RunService.Heartbeat:Wait()
-	end
-
-	return true
-end
-
+-- A point as the step's vector type, which a program's goal is worked in
 local function toVector(value: Vector3): vector
 	return vector.create(value.X, value.Y, value.Z)
 end
@@ -198,7 +185,7 @@ local function drive(
 
 	-- Each target built on its circle, CIRCLE studs along +X from its spot
 	local slots: { number } = {}
-	for index: number, spot in SPOTS do
+	for index: number, spot: { name: string, at: Vector3 } in SPOTS do
 		local center: Vector3 = from + spot.at
 		local target: Fleet.Entry = Fleet.add({
 			name = `OutOfView{spot.name}`,
@@ -233,11 +220,12 @@ local function drive(
 		read(seen, frame, slots, look ~= nil and look.z > 0)
 	end)
 
+	-- Whether a frame from a run with the viewer's look turned has come
 	local function turned(): boolean
 		return seen.turned
 	end
 
-	if not waitFor(turned) then
+	if not WaitFor(WAIT, turned) then
 		return false, `the viewer's turned look reached no relay run within {WAIT} s`
 	end
 

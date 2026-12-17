@@ -20,6 +20,7 @@ local CLASHING: Vector3 = roblox.Vector3.new(1006, 1100, 2)
 
 type Pair = { label: string, first: any, second: any }
 
+-- Rules that cap no speed
 local function rules(_: any, _: any): number
 	return math.huge
 end

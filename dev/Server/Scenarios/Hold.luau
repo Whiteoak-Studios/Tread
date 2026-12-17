@@ -1,7 +1,7 @@
 --[[
-    Calibrates the dev server's hold: with a player in, reads eight windows
-    of it, plain and under spins of its own, with Tread's tick read once a
-    frame, publishes each window and judges the hold by its checks
+    Calibrates the dev server's frame limiter at 60 Hz: with a player in,
+    reads eight windows, plain and under spins of its own, with Tread's tick
+    read once a frame, publishes each and judges the readings by its checks
 --]]
 
 --!strict
@@ -29,7 +29,7 @@ local EXTRA_MS: number = require(ServerScriptService.Server.Config.Hold).mixed.e
 local EVERY: number = require(ServerScriptService.Server.Config.Hold).mixed.every
 local CHECKS: Hold.Checks = require(ServerScriptService.Server.Config.Hold).checks
 local FOLDER: string = require(ServerScriptService.Server.Config.Limiter).folder
-local MILLISECONDS_PER_SECOND: number = 1000
+local MILLISECONDS_PER_SECOND: number = require(ReplicatedStorage.Shared.Dev.Frames).MILLISECONDS
 local NAME: string = "Hold" -- What each window is named and published under, before its place in the run
 local MIXED: string = "mixed" -- The kind of window spinning extra every so many Heartbeats
 
@@ -44,12 +44,15 @@ type Made = {
 	counter: Hold.Counter?, -- And its tick counter, which the read feeds
 }
 
--- Spins the thread for that many ms by os.clock()
+--[[
+    Spins the thread for that many ms by os.clock()
+--]]
+
 local function spinFor(spinMs: number)
-	local releaseAt: number = os.clock() + spinMs / MILLISECONDS_PER_SECOND
+	local ends: number = os.clock() + spinMs / MILLISECONDS_PER_SECOND
 	repeat
 		local spinning: number = os.clock()
-	until spinning >= releaseAt
+	until spinning >= ends
 end
 
 --[[
@@ -78,7 +81,11 @@ local function spin(row: Row): RBXScriptConnection?
 	end)
 end
 
--- Waits for a player, a look every POLL seconds until JOIN seconds pass, and gives whether one joined
+--[[
+    Waits for a player, a look every POLL seconds until JOIN seconds pass,
+    and gives whether one joined
+--]]
+
 local function joined(): boolean
 	local deadline: number = os.clock() + JOIN
 

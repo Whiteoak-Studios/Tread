@@ -91,6 +91,7 @@ function Owner.wear(rig: Model, name: string, onto: BasePart, weld: string): Bas
 		joint.Part0 = onto
 		joint.Part1 = piece
 	end
+
 	joint.Parent = piece
 
 	return piece

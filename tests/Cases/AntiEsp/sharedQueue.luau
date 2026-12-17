@@ -25,7 +25,11 @@ local PAIRS: { Pair } = {
 	{ place = vector.create(-DISTANCE, 0, 0), askedAfter = 1 },
 }
 
--- How many of a slice's rays end past halfway out along a pair's axis, which only that pair's rays do
+--[[
+    How many of a slice's rays end past halfway out along a pair's axis,
+    which only that pair's rays do
+--]]
+
 local function castTo(harness: any, place: vector): number
 	local count: number = 0
 
@@ -53,7 +57,11 @@ return function (): (boolean, string | nil)
 		nextAt[index] = pair.askedAfter + 1
 	end
 
-	-- The first slice at or past a test's clock plus the interval, with the sum the module makes
+	--[[
+	    The first slice at or past a test's clock plus the interval, with the
+	    sum the module makes
+	--]]
+
 	local function dueSlice(tested: number): number
 		local due: number = tested * STEP + interval
 		local slice: number = tested + 1
@@ -64,6 +72,10 @@ return function (): (boolean, string | nil)
 
 		return slice
 	end
+
+	--[[
+	    The relay's ask about each pair first asked by a slice
+	--]]
 
 	local function ask(slice: number)
 		for index: number, pair: Pair in PAIRS do

@@ -10,10 +10,10 @@ local Step = require("../../Fixtures/DevStep/Step")
 local Window = require("../../Fixtures/DevStep/Window")
 
 local HALVES: { string } = { "before", "after" }
-local NOTHING: string = "Bots Rooms150/after: verdict memory showed no test answered from memory and no ray a kept box blocked, so the run "
-	.. "showed nothing"
-local OFF_SHOWED: string = "Bots Rooms150/before: with verdict memory off, it showed 2.5 tests answered from memory and "
-	.. "0.0 rays a kept box blocked a tick at p50"
+local NO_TEST: string = "Bots Rooms150/after: verdict memory showed no test answered from memory"
+local NOTHING: string = `{NO_TEST} and no ray a kept box blocked, so the run showed nothing`
+local OFF_TESTS: string = "Bots Rooms150/before: with verdict memory off, it showed 2.5 tests answered from memory"
+local OFF_SHOWED: string = `{OFF_TESTS} and 0.0 rays a kept box blocked a tick at p50`
 
 -- Each read of the running totals and its ticks, from totals of 100 and 1,000 as the window opened: 40 tests and 800
 -- rays over 20 ticks, a read whose ticks all dropped, then 5 and 50 over 10 ticks from that read's totals, and a read
@@ -40,7 +40,11 @@ local TABLE: { string } = {
 	"antiEsp hidden results: 10 5 -5 -50.0%",
 }
 
--- A memory run's stand-in halves, each showing the figures given for it, or failing for false
+--[[
+    A memory run's stand-in halves, each showing the figures given for it, or
+    failing for false
+--]]
+
 local function answers(before: { [string]: number } | false, after: { [string]: number } | false): Step.Answer
 	return function (_: string, half: string?): (boolean, string, { [string]: number }?)
 		local figures: { [string]: number } | false = after

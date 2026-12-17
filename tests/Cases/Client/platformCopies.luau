@@ -1,9 +1,7 @@
 --[[
-    Each frame places a platform's copy where its path puts it at the
-    drawn tick: nowhere before the handshake names the server's tick, then
-    at the clock while there is no body, at the owner's drawn tick once its
-    body starts, and at a spectated target's drawn feed tick while the
-    client views it, until the spectate ends
+    A frame places a platform's copy on its path at the drawn tick: nowhere
+    before the handshake, then at the clock with no body, the owner's drawn
+    tick with one, and a spectated target's drawn feed tick while it views
 --]]
 
 --!strict
@@ -24,8 +22,9 @@ local FEED_TICK: number = SERVER_TICK + 1 -- The target's first feed's, behind t
 local VIEW_TICK: number = 60 -- The relay tick the target's view starts at
 local END_TICK: number = 70
 local RISE: number = 0.125 -- Studs the lift rises a tick
-local TICK: number = 1 / 20 -- Seconds a simulation tick takes at Frontier Zero's rate
+local TICK: number = 1 / 20 -- Seconds a simulation tick takes at the fixture's 20 Hz
 local CLOSE: number = 1e-4 -- Studs a copy may stand from the path's place, past a fraction's float rounding
+local IDLE_FRAMES: number = 2 -- Frames run before the handshake
 
 return function (): (boolean, string | nil)
 	local Riders: any = Environment.load(RIDERS)
@@ -84,7 +83,7 @@ return function (): (boolean, string | nil)
 	handle:addPlatform(Riders.lift(LIFT, roblox.Vector3.new(0, 80, 0), SERVER_TICK - 10, RISE))
 
 	-- 1) Before the handshake the copy has no place
-	rig.frames(2)
+	rig.frames(IDLE_FRAMES)
 	if ClientPlatforms.position(LIFT) ~= nil then
 		return false, "The lift's copy was placed before the handshake named the server's tick"
 	end

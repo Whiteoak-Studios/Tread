@@ -11,7 +11,7 @@ local Hulls = require(script.Parent.Hulls)
 local Math = require(script.Parent.Math)
 local State = require(script.Parent.State)
 
-local TURN: number = 2 * math.pi -- Radians a turn, which a u16 angle counts in ANGLE_STEPS
+local TURN: number = Math.TURN -- Radians a turn, which a u16 angle counts in ANGLE_STEPS
 local PITCH_LIMIT: number = Constants.PITCH_LIMIT / Constants.ANGLE_STEPS * TURN -- A quarter turn either way
 
 type LyingBox = State.LyingBox

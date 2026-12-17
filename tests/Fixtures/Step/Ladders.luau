@@ -28,19 +28,19 @@ type Collision = State.Collision
 type Command = State.Command
 type LadderPlace = Course.LadderPlace
 type State = State.State
+type Trial = Course.Trial
 type World = State.World
-
-type Trial = {
-	name: string,
-	run: (collision: Collision) -> string?,
-}
 
 local near = Course.near
 local is = Course.is
 
 local Ladders = {}
 
--- A world over the course with the ladders given registered, and the closure that takes out the first
+--[[
+    A world over the course with the ladders given registered, and the
+    closure that takes out the first
+--]]
+
 local function withLadders(collision: Collision, places: { LadderPlace }): (World, () -> ())
 	local world: World = Course.world(collision)
 	local removeFirst: () -> () = function () end
@@ -55,7 +55,11 @@ local function withLadders(collision: Collision, places: { LadderPlace }): (Worl
 	return world, removeFirst
 end
 
--- A body walking along +X into the ladder at z from short of it, and the command walking it
+--[[
+    A body walking along +X into the ladder at z from short of it, and the
+    command walking it
+--]]
+
 local function walker(z: number): (State, Command)
 	local state: State = Course.state(vector.create(START_X, GROUND, z), true)
 	local order: Command = Course.command()
@@ -65,7 +69,11 @@ local function walker(z: number): (State, Command)
 	return state, order
 end
 
--- Steps a body until it is on a ladder or the ticks run out, and gives why it never got there, or nil
+--[[
+    Steps a body until it is on a ladder or the ticks run out, and gives
+    why it never got there, or nil
+--]]
+
 local function mount(state: State, world: World, order: Command): string?
 	for _ = 1, MOUNT_TICKS do
 		Course.advance(state, world, order, 1)
@@ -77,7 +85,10 @@ local function mount(state: State, world: World, order: Command): string?
 	return `it walked into the ladder's box and was still {state.mode} after {MOUNT_TICKS} ticks`
 end
 
--- A body halfway up the ladder, and the command it climbed on
+--[[
+    A body halfway up the ladder, and the command it climbed on
+--]]
+
 local function halfway(world: World): (State, Command, string?)
 	local state: State, order: Command = walker(0)
 	local failure: string? = mount(state, world, order)

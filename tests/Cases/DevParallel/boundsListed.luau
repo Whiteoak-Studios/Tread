@@ -22,7 +22,11 @@ local SECONDS_A_MINUTE: number = 60
 -- single-seed loads of 150 players allow: BenchWorkers' 11 minutes for four runs of a 30 s warm-up and 120 s
 local BUILD: number = 15
 
--- Why a timing is no bot harness Timing, nil for one that is: seeds whole numbers, a warm-up from 0, the rest above 0
+--[[
+    Why a timing is no bot harness Timing, nil for one that is: seeds whole
+    numbers, a warm-up from 0, the rest above 0
+--]]
+
 local function refusal(timing: any): string?
 	if type(timing) ~= "table" or type(timing.seeds) ~= "table" or #timing.seeds == 0 then
 		return "has no seeds"
@@ -47,7 +51,11 @@ local function refusal(timing: any): string?
 	return nil
 end
 
--- The bots a scenario's groups build, NPCs and sleepers aside, since the sampler reads the fleet's bots alone
+--[[
+    The bots a scenario's groups build, NPCs and sleepers aside, since the
+    sampler reads the fleet's bots alone
+--]]
+
 local function bots(scenario: any): number
 	local count: number = 0
 	for _, group: any in scenario.groups do
@@ -66,7 +74,7 @@ return function (): (boolean, string | nil)
 	local shared: any = dataModel:GetService("ReplicatedStorage").Shared
 	local LiveRuns: any = loaded.require(shared.Dev.LiveRuns)
 	local parallel: any = loaded.require(server.Config.Parallel)
-	local scenarios: any = loaded.require(server.Bots.Config).scenarios
+	local scenarios: any = loaded.require(server.Bots.Config.Scenarios)
 	local rate: number = DevShared.load().shared.rates.simulation
 	local bounds: any = parallel.bounds
 

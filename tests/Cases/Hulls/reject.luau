@@ -10,6 +10,7 @@ local Environment = require("../../Environment")
 local HULLS: string = "src/Step/Hulls.luau"
 local SCENE: string = "tests/Fixtures/Step/Scene.luau"
 local CASTS: string = "tests/Fixtures/Step/Collision.luau"
+local SCATTER: string = "tests/Fixtures/Hulls/Scatter.luau"
 local CONSTANTS: string = "src/Constants.luau"
 local SEED: number = 7349
 local CASES: number = 4000
@@ -40,20 +41,8 @@ local LEAST_HITS: number = 500
 local LEAST_GRAZES: number = 150
 local LEAST_BLOCKS: number = 6000
 
--- Downed covers a sleeper too, which lies Downed and walking
-local POSTURES: { string } = { "Stand", "Crouch", "Downed" }
-local MODES: { string } = { "Ground", "Air", "Swim" }
-local MOVE_MODES: { string } = { "Walk", "Walk", "Walk", "Walk", "Noclip", "Parked" }
 local DIRECTIONS: { string } = { "level", "down", "up", "diagonal", "x", "z", "zero" }
 local REACHES: { number } = { 0.1, 1, 4, 25 } -- Studs a move spans on an axis at most, up to a fast tick's cast
-
-local function between(low: number, high: number): number
-	return low + (high - low) * math.random()
-end
-
-local function pick<T>(list: { T }): T
-	return list[math.random(#list)]
-end
 
 -- Whether a body's hull blocks others, as the module reads it
 local function blocks(other: any, state: any): boolean
@@ -145,30 +134,14 @@ local function block(Hulls: any, state: any, world: any): boolean
 	return false
 end
 
--- A move of one kind, each axis it runs on up to reach either way
-local function move(kind: string, reach: number): vector
-	if kind == "level" then
-		return vector.create(between(-reach, reach), 0, between(-reach, reach))
-	elseif kind == "down" then
-		return vector.create(0, -between(0, reach), 0)
-	elseif kind == "up" then
-		return vector.create(0, between(0, reach), 0)
-	elseif kind == "diagonal" then
-		return vector.create(between(-reach, reach), between(-reach, reach), between(-reach, reach))
-	elseif kind == "x" then
-		return vector.create(between(-reach, reach), 0, 0)
-	elseif kind == "z" then
-		return vector.create(0, 0, between(-reach, reach))
-	end
-
-	return vector.zero
-end
-
 return function (): (boolean, string | nil)
 	local Hulls: any = Environment.load(HULLS)
 	local Scene: any = Environment.load(SCENE)
+	local Scatter: any = Environment.load(SCATTER)
 	local Constants: any = Environment.load(CONSTANTS)
 	local collision: any = Environment.load(CASTS)({})
+	local between: (number, number) -> number = Scatter.between
+	local pick: <T>(list: { T }) -> T = Scatter.pick
 	local skin: number = Constants.SKIN
 	local quantum: number = Constants.POSITION_QUANTUM
 	local bound: number = Constants.PLAY_BOUND - ROOM
@@ -235,9 +208,7 @@ return function (): (boolean, string | nil)
 		end
 
 		local state: any = Scene.state(start, true)
-		state.posture = pick(POSTURES)
-		state.mode = pick(MODES)
-		state.moveMode = pick(MOVE_MODES)
+		Scatter.restyle(state)
 
 		local radius: number = settings.radius
 		local size: vector
@@ -252,7 +223,7 @@ return function (): (boolean, string | nil)
 		end
 
 		local center: vector = start + vector.create(0, size.y / 2, 0)
-		local direction: vector = move(pick(DIRECTIONS), pick(REACHES))
+		local direction: vector = Scatter.move(pick(DIRECTIONS), pick(REACHES))
 		local endX: number = center.x + direction.x
 		local endY: number = center.y + direction.y
 		local endZ: number = center.z + direction.z
@@ -270,9 +241,7 @@ return function (): (boolean, string | nil)
 		local others: { any } = {}
 		for _ = 1, math.random(MOST_BODIES) do
 			local other: any = Scene.state(start, true)
-			other.posture = pick(POSTURES)
-			other.mode = pick(MODES)
-			other.moveMode = pick(MOVE_MODES)
+			Scatter.restyle(other)
 
 			local height: number = Hulls.height(other, settings)
 			local roll: number = math.random()

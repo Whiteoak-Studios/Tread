@@ -10,6 +10,8 @@ local Harness = require("../../Fixtures/Predict/Harness")
 local FRAMES: number = 4
 local COMMAND: number = 900 -- The new body's first OwnerState's command, far past the old body's
 local TICK: number = 400
+local OFF: vector = vector.create(5, 0, 0) -- How far off the new body's server state is, past any tolerance
+local DEPTH: number = 1
 
 return function (): (boolean, string | nil)
 	local rig: any = Harness.new()
@@ -59,9 +61,9 @@ return function (): (boolean, string | nil)
 	rig.view.yaw = 0
 	local corrections: number = #rig.corrections
 	local far: any = rig.twin(COMMAND + 1)
-	far.position += vector.create(5, 0, 0)
+	far.position += OFF
 	far.tick = TICK + 1
-	Predict.receive(rig.owner(far, 1))
+	Predict.receive(rig.owner(far, DEPTH))
 
 	if #rig.corrections ~= corrections + 1 then
 		return false, "A replay after the reset reached no correction callback"

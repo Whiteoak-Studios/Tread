@@ -1,8 +1,7 @@
 --[[
-    server:createSleeper lays a sleeper wearing its look, refusing a bad
-    place or look before any slot is taken; sleeper:moveTo reveals it again
-    to its viewers, retests its anti-ESP pairs at once and places its hit
-    shapes along the fall from the next relay tick; destroy removes it
+    server:createSleeper lays a sleeper in its look, refusing a bad place or
+    look before taking a slot; moveTo reveals it again, retests its anti-ESP
+    pairs and drops its hit shapes from the next relay tick; destroy ends it
 --]]
 
 --!strict

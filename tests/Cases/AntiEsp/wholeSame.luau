@@ -1,12 +1,12 @@
 --[[
-    A slice running whole whose deadline is never reached is the slice not
-    running whole: through steps of walks, moves, holds and timers, two
-    twins cast every ray the same in the same order and keep every verdict
-    and count the same, with no cut
+    A slice running whole that never reaches its deadline is one not running
+    whole: through walks, moves, holds and timers, two twins cast the same rays
+    in the same order and keep every verdict and count the same, with no cut
 --]]
 
 --!strict
 local Environment = require("../../Environment")
+local Twins = require("../../Fixtures/AntiEsp/Twins")
 
 local HARNESS: string = "tests/Fixtures/AntiEsp/Harness.luau"
 local STEPS: number = 80
@@ -29,7 +29,7 @@ local STRAY_AT: number = 4
 local MOVED: { string } = { "Side", "Back" } -- The players made due
 
 -- Each body's name, kind and place, and whether it is a viewer
-local BODIES: { { name: string, kind: string, at: vector, sees: boolean } } = {
+local BODIES: { Twins.Body } = {
 	{ name = "First", kind = "Player", at = vector.create(0, 0, 0), sees = true },
 	{ name = "Second", kind = "Player", at = vector.create(40, 0, 0), sees = true },
 	{ name = "Near", kind = "Player", at = vector.create(0, 0, -30), sees = false },
@@ -49,6 +49,8 @@ local EYE_ASKS: { string } = { "Near", "Sleeper", "Body" }
 local MIRROR_ASKS: { string } = { "Sleeper", "Body" }
 local MIRROR_AT: vector = vector.create(0, 0, 12)
 
+local sameRays: (rays: { any }, others: { any }) -> boolean = Twins.sameRays
+
 -- One harness and its bodies and viewers, built the same on both twins
 type Twin = {
 	harness: any,
@@ -58,6 +60,11 @@ type Twin = {
 	eye: any,
 	mirror: any,
 }
+
+--[[
+    One twin, running whole or not, over a wall that opens one ray end in
+    PATTERN by the step, with its bodies, viewers, eye and mirror
+--]]
 
 local function twin(whole: boolean, step: () -> number): Twin
 	local Harness: any = Environment.load(HARNESS)
@@ -74,7 +81,7 @@ local function twin(whole: boolean, step: () -> number): Twin
 
 	local built: Twin =
 		{ harness = harness, AntiEsp = Harness.AntiEsp, slots = {}, viewers = {}, eye = nil, mirror = nil }
-	for _, body in BODIES do
+	for _, body: Twins.Body in BODIES do
 		local slot: number = harness:body(body.kind, body.at)
 		built.slots[body.name] = slot
 
@@ -90,24 +97,13 @@ local function twin(whole: boolean, step: () -> number): Twin
 	return built
 end
 
--- Every ray's origin and end the same and in the same order
-local function sameRays(rays: { any }, others: { any }): boolean
-	if #rays ~= #others then
-		return false
-	end
-
-	for index: number, ray: any in rays do
-		local other: any = others[index]
-		if ray.origin ~= other.origin or ray.to ~= other.to then
-			return false
-		end
-	end
-
-	return true
-end
-
 return function (): (boolean, string | nil)
 	local step: number = 0
+
+	--[[
+	    The step the twins are at, which their walls read
+	--]]
+
 	local function current(): number
 		return step
 	end
@@ -116,7 +112,10 @@ return function (): (boolean, string | nil)
 	local whole: Twin = twin(true, current)
 	local twins: { Twin } = { plain, whole }
 
-	-- Each twin's asks, in one order, giving every answer in it
+	--[[
+	    Each twin's asks, in one order, giving every answer in it
+	--]]
+
 	local function ask(side: Twin): { boolean }
 		local answers: { boolean } = {}
 
@@ -124,13 +123,13 @@ return function (): (boolean, string | nil)
 			table.insert(answers, side.AntiEsp.isHidden(side.mirror, side.slots[name]))
 		end
 
-		for _, body in BODIES do
+		for _, body: Twins.Body in BODIES do
 			local viewer: any = side.viewers[body.name]
 			if viewer == nil then
 				continue
 			end
 
-			for _, other in BODIES do
+			for _, other: Twins.Body in BODIES do
 				if other.name ~= body.name then
 					table.insert(answers, side.AntiEsp.isHidden(viewer, side.slots[other.name]))
 				end
@@ -205,7 +204,7 @@ return function (): (boolean, string | nil)
 			end
 		end
 
-		for _, body in BODIES do
+		for _, body: Twins.Body in BODIES do
 			for viewer: string, plainViewer: any in plain.viewers do
 				local plainReason: string = plain.AntiEsp.reason(plainViewer.key, plain.slots[body.name])
 				local wholeReason: string = whole.AntiEsp.reason(whole.viewers[viewer].key, whole.slots[body.name])

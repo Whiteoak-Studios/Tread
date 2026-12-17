@@ -1,9 +1,7 @@
 --[[
-    A spectate's start puts away every character drawn from before its tick
-    and starts the Move's acknowledgment again; while it lasts every other
-    player is outlined and never a sleeper or the owner, and a player the
-    withheld block carries is drawn with its Slot's withheld set. Its end
-    restarts the moderator's own view and takes every outline off
+    A spectate's start puts away what was drawn before its tick and restarts
+    acknowledgments, outlines every other player but sleepers and the owner,
+    marks the withheld, and its end brings back the own view, outlines off
 --]]
 
 --!strict

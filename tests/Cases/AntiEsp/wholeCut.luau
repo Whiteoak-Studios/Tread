@@ -1,8 +1,7 @@
 --[[
-    Running whole on a clock that stays past the deadline once it gets
-    there, as a live one does, a slice cut in its drains casts no ray, and
-    the pairs it let wait are tested in the next slice, which begins at its
-    tests, before its own drains let the rest wait for the slice after
+    Running whole on a clock that stays past the deadline, a slice cut in its
+    drains casts no ray, and the next begins at its tests, testing the pairs
+    the cut let wait before its own drains leave the rest for the slice after
 --]]
 
 --!strict
@@ -32,7 +31,10 @@ return function (): (boolean, string | nil)
 		return math.round((origin + direction).z) == WALLED.z
 	end
 
-	-- How many of a slice's rays end at a player
+	--[[
+	    How many of a slice's rays end at a player
+	--]]
+
 	local function raysAt(slot: number): number
 		local feet: vector = harness.states[slot].position
 		local count: number = 0

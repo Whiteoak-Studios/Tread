@@ -29,6 +29,11 @@ local EXPECTED_REST: string = "1 1 1 1 0 0 0 1 0 0 0 1 1 1 1 1"
 -- What one side's runs gave: the two targets' records each run, the candidates held out, or why it went wrong
 type Ran = { member: string, rest: string, held: number }
 
+--[[
+    The runs on a harness, in process or on workers, the cap set and taken
+    off between runs: what they gave, or why they went wrong
+--]]
+
 local function drive(Harness: any, workers: number?): (Ran?, string?)
 	local harness: any = Harness.new(nil, nil, workers)
 	local Relay: any = Harness.Relay

@@ -19,6 +19,11 @@ return function (): (boolean, string | nil)
 
 	local shared: any = Example.shared()
 	local settings: any = { shared = shared, server = Example.server(), layout = Fields.compile(shared.fields) }
+
+	--[[
+	    A function that does nothing, for each of the start's sends and ports
+	--]]
+
 	local function nothing() end
 
 	for _, value: any in NOT_FUNCTIONS do

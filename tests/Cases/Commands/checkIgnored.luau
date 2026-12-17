@@ -12,7 +12,11 @@ local COUNT: number = 3 -- Commands in each Move
 local LARGEST: number = 2 ^ 32 - 1
 local MOVED: number = 5 -- A differing copy's move steps along X
 
--- Encodes commands newest first from newest, sets each one's check, and delivers them from the rig's bot
+--[[
+    Encodes commands newest first from newest, sets each one's check, and
+    delivers them from the rig's bot
+--]]
+
 local function send(rig: Intake.Intake, newest: number, check: (position: number) -> number): any
 	local move: any = rig:encode(rig:commands(newest, COUNT))
 	for position: number, wire: any in move.commands do
@@ -24,7 +28,11 @@ local function send(rig: Intake.Intake, newest: number, check: (position: number
 	return move
 end
 
--- Runs the stream with lazy decode on or off, and gives how far Commands.skipped rose at the repeat, or why it failed
+--[[
+    Runs the stream with lazy decode on or off, and gives how far
+    Commands.skipped rose at the repeat, or why it failed
+--]]
+
 local function stream(rig: Intake.Intake): (number, string?)
 	rig:take(START)
 

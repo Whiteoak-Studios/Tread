@@ -1,5 +1,6 @@
 --[[
-    The step refuses a mode or a move mode it has no tick for, naming it
+    The step refuses a mode or a move mode it has no tick for, a Mounted mode
+    and a Flying move mode, naming the one it was handed
 --]]
 
 --!strict

@@ -17,8 +17,8 @@ local SLOTS: number = Constants.SLOTS
 local DEPTH: number = Constants.CHANGE_DEPTH
 
 -- A change's base and mask, after its slot and generation
-local BASE_AT: number = 2
-local MASK_AT: number = 3
+local BASE_AT: number = Constants.CHANGE_BASE_AT
+local MASK_AT: number = Constants.CHANGE_MASK_AT
 
 -- Where each field sits in a 16 B record, as Record writes it
 local X_AT: number = 2
@@ -28,6 +28,8 @@ local YAW_AT: number = 10
 local PITCH_AT: number = 12
 local WORD_AT: number = 13
 local LAST_AT: number = 15
+local U16_BYTES: number = 2 -- The bytes of Y, yaw and the state word, each a u16
+local U8_BYTES: number = 1 -- The bytes of pitch and the last byte, each a u8
 
 -- Each mask bit, low bit first, in the order its field follows the header, with Y's whole u16 in Y's place
 local X_FLAG: number = 1 -- An i16 wrapped difference of the whole u24, so the platform and selector bits ride along
@@ -248,27 +250,27 @@ function Change.read(
 		buffer.writeu16(into, intoAt + Y_AT, buffer.readu16(into, intoAt + Y_AT) + buffer.readi8(data, offset))
 		offset += 1
 	elseif bit32.btest(mask, Y_FLAG) then
-		buffer.copy(into, intoAt + Y_AT, data, offset, 2)
+		buffer.copy(into, intoAt + Y_AT, data, offset, U16_BYTES)
 		offset += 2
 	end
 
 	if bit32.btest(mask, YAW_FLAG) then
-		buffer.copy(into, intoAt + YAW_AT, data, offset, 2)
+		buffer.copy(into, intoAt + YAW_AT, data, offset, U16_BYTES)
 		offset += 2
 	end
 
 	if bit32.btest(mask, PITCH_FLAG) then
-		buffer.copy(into, intoAt + PITCH_AT, data, offset, 1)
+		buffer.copy(into, intoAt + PITCH_AT, data, offset, U8_BYTES)
 		offset += 1
 	end
 
 	if bit32.btest(mask, WORD_FLAG) then
-		buffer.copy(into, intoAt + WORD_AT, data, offset, 2)
+		buffer.copy(into, intoAt + WORD_AT, data, offset, U16_BYTES)
 		offset += 2
 	end
 
 	if bit32.btest(mask, LAST_FLAG) then
-		buffer.copy(into, intoAt + LAST_AT, data, offset, 1)
+		buffer.copy(into, intoAt + LAST_AT, data, offset, U8_BYTES)
 	end
 
 	return bytes

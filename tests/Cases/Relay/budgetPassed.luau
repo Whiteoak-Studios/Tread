@@ -1,8 +1,7 @@
 --[[
-    Anti-ESP's passed port is called once for each viewer the relay budget
-    leaves, with the viewer table its asks are handed and the slots its view
-    tracks with their count, never for a viewer that took its turn, in
-    process and on 2 stand-in workers, where it waits for the round's finish
+    Anti-ESP's passed port is called once for each viewer the budget leaves,
+    with its asks' viewer table and its view's tracked slots, never for one
+    that took its turn, and on workers only at the round's finish
 --]]
 
 --!strict
@@ -17,7 +16,11 @@ local RUNS: number = 8
 local STRIDE: number = 0.1 -- Studs the targets move a run, so every viewer always has a record to send
 local TARGETS: { vector } = { vector.create(0, 0, -60), vector.create(40, 0, -80) }
 
--- Runs the budget's runs and gives why the port was called otherwise, or nil
+--[[
+    Runs the budget's runs and gives why the port was called otherwise, or
+    nil
+--]]
+
 local function drive(Harness: any, workers: number?): string?
 	local harness: any = Harness.new(nil, nil, workers)
 	local clients: { [any]: any } = {}

@@ -17,6 +17,7 @@ local Spectate = require(Packages.Tread.Server.Spectate)
 
 local Game = require(ServerScriptService.Server.Game)
 local Testbed = require(ServerScriptService.Server.Scenarios.Staff.Testbed)
+local Types = require(ServerScriptService.Server.Scenarios.Staff.Config.Types.Testbed)
 
 local MAX_WATCHERS: number = Constants.MAX_WATCHERS
 local CENTER: Vector3 = require(ServerScriptService.Server.Config.Staff).spectate.center
@@ -28,14 +29,14 @@ local SETTLE: number = require(ServerScriptService.Server.Config.Staff).waits.se
 local CLOSE: number = require(ServerScriptService.Server.Config.Staff).close
 local NAME: string = "Spectate"
 local TARGETS: number = 6 -- The spots the targets and the bot moderator take, before the watchers'
-local SEPARATOR: string = "; " -- Between the parts of a report
+local AHEAD: number = 0 -- The step's yaw that looks along -Z, as every bot is built
 
 -- Where the bot of a spot index stands on the floor's grid, row after row
-local function spot(testbed: Testbed.Testbed, index: number): CFrame
+local function spot(testbed: Types.Testbed, index: number): CFrame
 	local column: number = (index - 1) % COLUMNS
 	local row: number = (index - 1) // COLUMNS
 
-	return testbed:place(Vector3.new((column - COLUMNS / 2) * SPACING, 0, row * SPACING), 0)
+	return testbed:place(Vector3.new((column - COLUMNS / 2) * SPACING, 0, row * SPACING), AHEAD)
 end
 
 -- Whether a player's focus part, its ReplicationFocus, sits at a point
@@ -54,7 +55,7 @@ end
     followed, its ends of its own, and each refusal
 --]]
 
-local function drive(testbed: Testbed.Testbed, problems: { string }, figures: { string })
+local function drive(testbed: Types.Testbed, problems: { string }, figures: { string })
 	local server: Tread.Server = Game.get()
 
 	local player: Player?, character: Tread.Character? = testbed:real()
@@ -245,6 +246,7 @@ local function drive(testbed: Testbed.Testbed, problems: { string }, figures: { 
 	local refusals: number = 0
 	local asked: number = 0
 
+	-- Asks server:spectate for what it must refuse, and puts the moderator back to watching no one if it took it
 	local function refuse(what: string, key: Player | Tread.Bot, target: Tread.Character)
 		asked += 1
 
@@ -295,31 +297,5 @@ local function drive(testbed: Testbed.Testbed, problems: { string }, figures: { 
 end
 
 return function (): (boolean, string | nil)
-	local built: boolean, made: any = pcall(Testbed.new, NAME, CENTER)
-	if not built then
-		return false, `its floor could not be laid: {made}`
-	end
-
-	local testbed: Testbed.Testbed = made
-	local problems: { string } = {}
-	local figures: { string } = {}
-
-	local ran: boolean, failure: any = pcall(drive, testbed, problems, figures)
-	if not ran then
-		table.insert(problems, `the checks threw: {failure}`)
-	end
-
-	-- Everything it made goes, whatever the checks found
-	for _, problem: string in testbed:clean() do
-		table.insert(problems, problem)
-	end
-
-	local line: string = table.concat(figures, SEPARATOR)
-	print(`{NAME}: {line}`)
-
-	if #problems > 0 then
-		return false, table.concat(problems, SEPARATOR)
-	end
-
-	return true, line
+	return Testbed.run(NAME, CENTER, drive)
 end

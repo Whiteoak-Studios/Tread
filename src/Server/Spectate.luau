@@ -9,6 +9,7 @@
 local Command = require(script.Parent.Parent.Codec.Command)
 local Constants = require(script.Parent.Parent.Constants)
 local Feed = require(script.Parent.Parent.Codec.Feed)
+local Math = require(script.Parent.Parent.Step.Math)
 local State = require(script.Parent.Parent.Step.State)
 local Types = require(script.Parent.Parent.Types)
 
@@ -17,7 +18,7 @@ local LOOK_BYTES: number = Constants.FEED_LOOK_BYTES
 local COUNT_BYTES: number = 2 * Constants.PREFIX_BYTES -- The feed's OwnerState length and its count of looks
 local MIN_OWNER_STATE: number = Constants.OWNER_STATE_BYTES + 2 * Constants.PREFIX_BYTES -- With both game blocks empty
 local MAX_OWNER_STATE: number = Constants.MAX_OWNER_STATE
-local WRAP: number = 2 ^ 16 -- The values a u16 wire number holds
+local WRAP: number = Constants.U16_VALUES -- The values a u16 wire number holds
 
 type Bot = Types.Bot
 type Key = Player | Bot
@@ -56,11 +57,6 @@ local Spectate = {}
 -- Whether a value is a whole number a u16 wire field holds
 local function wire(value: number): boolean
 	return type(value) == "number" and value % 1 == 0 and value >= 0 and value < WRAP
-end
-
--- Whether a value is a number above 0 and short of infinity, which NaN never is
-local function positive(value: number): boolean
-	return type(value) == "number" and value > 0 and value < math.huge
 end
 
 -- A target's record, made when its first watcher comes, with a table for each look a feed can carry
@@ -124,7 +120,7 @@ function Spectate.start(settings: Settings)
 	end
 
 	local limits: Limits = settings.limits
-	if not (type(limits) == "table" and positive(limits.lean) and positive(limits.headCone)) then
+	if not (type(limits) == "table" and Math.positive(limits.lean) and Math.positive(limits.headCone)) then
 		error("Spectate.start takes limits with lean and headCone in degrees above 0", 2)
 	end
 

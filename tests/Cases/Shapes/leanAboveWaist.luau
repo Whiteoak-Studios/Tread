@@ -18,6 +18,12 @@ local LEVEL: number = 0 -- The aim pitch, radians, so only the lean tilts
 
 local SIDE: number = 0.3 -- Studs right of the body's line, where a point on the waist would show a tilt
 
+-- A placed point the lean must leave where it stands upright
+type Kept = { name: string, got: vector, want: vector }
+
+-- A placed point the lean must tip, and its own-space height
+type Tipped = { name: string, got: vector, height: number }
+
 -- A capsule in own space on Vector3, as the shared table gives one, upright between two heights at a side
 local function capsule(fromY: number, toY: number, side: number?): any
 	local x: number = side or 0
@@ -54,14 +60,14 @@ return function (): (boolean, string | nil)
 	end
 
 	-- 2) Every point at or below the waist stays where it stands upright
-	local still: { { name: string, got: vector, want: vector } } = {
+	local still: { Kept } = {
 		{ name = "body's bottom", got = leaning.body.from, want = upright.body.from },
 		{ name = "legs' bottom", got = leaning.zones.legs.from, want = upright.zones.legs.from },
 		{ name = "legs' top", got = leaning.zones.legs.to, want = upright.zones.legs.to },
 		{ name = "hips' top, on the waist", got = leaning.zones.hips.to, want = upright.zones.hips.to },
 	}
 
-	for _, point in still do
+	for _, point: Kept in still do
 		if point.got ~= point.want then
 			return false, `The lean moved the {point.name}, at or below the waist, to {point.got} from {point.want}`
 		end
@@ -69,13 +75,13 @@ return function (): (boolean, string | nil)
 
 	-- 3) Every point above it tips right about the waist, keeping its distance from it
 	local tilt: number = math.rad(LEAN)
-	local tipped: { { name: string, got: vector, height: number } } = {
+	local tipped: { Tipped } = {
 		{ name = "body's top", got = leaning.body.to, height = 4 },
 		{ name = "head's bottom", got = leaning.zones.head.from, height = 3.5 },
 		{ name = "head's top", got = leaning.zones.head.to, height = 4 },
 	}
 
-	for _, point in tipped do
+	for _, point: Tipped in tipped do
 		local up: number = point.height - WAIST
 		local want: vector = FEET + vector.create(up * math.sin(tilt), WAIST + up * math.cos(tilt), 0)
 

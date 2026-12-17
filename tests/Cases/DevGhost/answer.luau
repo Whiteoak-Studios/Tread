@@ -1,8 +1,7 @@
 --[[
-    An ask is answered, in its own order, with the feet and velocity of
-    each asked slot the asker is sent that holds another player's or bot's
-    character: an unsent slot, an NPC, the asker's own slot, a free slot
-    and one past the slot table get no ghost
+    An ask is answered, in its own order, with the feet and velocity of each
+    asked slot the asker is sent that holds another player's or bot's
+    character; unsent, NPC, own, free and out-of-table slots get no ghost
 --]]
 
 --!strict
@@ -29,6 +28,7 @@ local BOT_VELOCITY: any = roblox.Vector3.new(0, 0, -24)
 local ELSEWHERE: any = roblox.Vector3.new(500, 10, 500) -- Where every other character stands, still
 local STILL: any = roblox.Vector3.new(0, 0, 0)
 
+-- A player by its name
 local function player(name: string): any
 	local made: any = roblox.Instance.new("Player")
 	made.Name = name

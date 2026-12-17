@@ -1,7 +1,6 @@
 --[[
     A stand-in for the client's rig pool with the Rigs module's members,
-    which writes down every call and lets a case raise a marker, since Lune
-    can load no animation and ragdoll no rig
+    which writes down every call and lets a case raise a marker
 --]]
 
 --!strict
@@ -33,10 +32,12 @@ function Pool.new(): Pool
 	local placed: { [any]: vector } = {} -- Where each rig's last pose inside the draw distance put its feet
 	local listeners: { [{ nil }]: (slot: number, marker: string, value: string) -> () } = {}
 
+	-- Writes one call down, in the order it came
 	local function record(call: Call)
 		table.insert(pool.calls, call)
 	end
 
+	-- The rig a slot has checked out, erroring naming the member when it has none
 	local function entry(slot: number, member: string): any
 		local rig: any = slots[slot]
 		if not rig then
@@ -48,6 +49,7 @@ function Pool.new(): Pool
 
 	local rigs: { [string]: any } = {}
 
+	-- Checks a fresh Model out to a slot, refusing a second checkout for it
 	function rigs.checkout(_: any, slot: number, outfit: { [string]: any }): any
 		if slots[slot] then
 			error(`Slot {slot} already has a rig checked out`)
@@ -61,6 +63,7 @@ function Pool.new(): Pool
 		return rig
 	end
 
+	-- Frees a slot's rig and forgets where it stood and whether it froze
 	function rigs.release(_: any, slot: number)
 		local rig: any = entry(slot, "release")
 		slots[slot] = nil
@@ -108,10 +111,12 @@ function Pool.new(): Pool
 		return placed[rig]
 	end
 
+	-- The head's turn, written down beside the slot's rig
 	function rigs.turn(_: any, slot: number, headYaw: number, headPitch: number)
 		record({ member = "turn", slot = slot, headYaw = headYaw, headPitch = headPitch, rig = entry(slot, "turn") })
 	end
 
+	-- Hands a slot's rig to its body's slot as a ragdoll, which never freezes
 	function rigs.ragdoll(_: any, slot: number, body: number, push: vector?)
 		local rig: any = entry(slot, "ragdoll")
 		if body ~= slot and slots[body] then
@@ -125,10 +130,12 @@ function Pool.new(): Pool
 		record({ member = "ragdoll", slot = slot, body = body, push = push, rig = rig })
 	end
 
+	-- An outfit put on a slot's rig, written down beside it
 	function rigs.dress(_: any, slot: number, outfit: { [string]: any })
 		record({ member = "dress", slot = slot, outfit = outfit, rig = entry(slot, "dress") })
 	end
 
+	-- What a slot's rig holds, written down beside it
 	function rigs.hold(_: any, slot: number, held: { [string]: any }?)
 		record({ member = "hold", slot = slot, held = held, rig = entry(slot, "hold") })
 	end
@@ -136,15 +143,18 @@ function Pool.new(): Pool
 	-- The frame's end, which the stand-in has no move or cap for, so it writes nothing down
 	function rigs.frame(_: any) end
 
+	-- The speed the pool's tracks were set to play at
 	function rigs.setSpeed(_: any, speed: number)
 		record({ member = "setSpeed", speed = speed })
 	end
 
+	-- The draw distance every later pose is measured against
 	function rigs.setDrawDistance(_: any, distance: number)
 		pool.drawDistance = distance
 		record({ member = "setDrawDistance", distance = distance })
 	end
 
+	-- Listens for the markers a case raises, returning its own disconnect
 	function rigs.onMarker(_: any, callback: (slot: number, marker: string, value: string) -> ()): () -> ()
 		local token: { nil } = {}
 		listeners[token] = callback
@@ -154,6 +164,7 @@ function Pool.new(): Pool
 		end
 	end
 
+	-- The pool's teardown, written down
 	function rigs.destroy(_: any)
 		record({ member = "destroy" })
 	end
@@ -179,6 +190,7 @@ function Pool.new(): Pool
 		return found
 	end
 
+	-- The Rigs module the handle requires, whose new hands back this pool's rigs
 	pool.module = {
 		new = function (settings: any, drawDistance: number, collision: any): any
 			pool.made += 1

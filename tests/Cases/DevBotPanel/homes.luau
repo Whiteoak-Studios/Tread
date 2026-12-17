@@ -1,20 +1,16 @@
 --[[
-    On a server started with relay workers, the bot panel's spawn has the
-    relay make its bots' views on the workers, a run inside the build and
-    the first after it, and a view made later in process. With no workers
-    started, the spawn leaves the relay's mode alone
+    With relay workers, the bot panel's spawn has the relay make its bots'
+    views on the workers, a run inside the build and the first after it, and a
+    later view in process; with none, the spawn leaves the relay's mode alone
 --]]
 
 --!strict
-local fs = require("@lune/fs")
-local luau = require("@lune/luau")
 local roblox: any = require("@lune/roblox") -- Its typedefs leave out the datatypes
-local task = require("@lune/task")
 
 local Harness = require("../../Fixtures/DevServer/Harness")
+local Kit = require("../../Fixtures/Exploits/Kit")
 
 local BOT_PANEL: string = "dev/Server/BotPanel.luau"
-local DATATYPE: string = "^%u" -- A name Lune's library holds a Roblox datatype, Enum or Instance under
 local GROUND: number = 12 -- The height the stand-in ground answers every cast at
 local FRAME: number = 1 / 60 -- Seconds a stand-in Heartbeat gives
 local WORKERS: number = 4
@@ -35,6 +31,11 @@ type World = {
 	waits: number, -- The Heartbeats the panel waited
 	refused: { string },
 }
+
+--[[
+    One relay run of the stand-in server: its tick, and a view for every
+    viewer that has none yet, on the workers or in process as they stand
+--]]
 
 local function relayRun(world: World)
 	world.ran += 1
@@ -74,6 +75,8 @@ local function start(workers: number): (World, Callback)
 	relayRun(world)
 
 	local listeners: { [string]: Callback } = {}
+
+	-- A stand-in inbound endpoint that keeps its listener under name
 	local function listen(name: string): any
 		return {
 			on = function (callback: Callback): () -> ()
@@ -207,29 +210,16 @@ local function start(workers: number): (World, Callback)
 
 	-- The panel runs with the stand-in game and Lune's datatypes in scope, and RaycastParams, which Lune lacks, as a
 	-- plain table to set the casts' filter on
-	local scope: { [string]: any } = { game = panelGame, script = server.BotPanel, task = task }
-	for name: string, value: any in roblox do
-		if name:match(DATATYPE) then
-			scope[name] = value
-		end
-	end
-
-	scope.RaycastParams = {
-		new = function (): { [string]: any }
-			return {}
-		end,
+	local globals: { [string]: any } = {
+		RaycastParams = {
+			new = function (): { [string]: any }
+				return {}
+			end,
+		},
 	}
 
-	scope.require = function (target: any): any
-		local result: any = results[target]
-		if result ~= nil then
-			return result
-		end
-
-		return loaded.require(target)
-	end
-
-	local BotPanel: any = luau.load(fs.readFile(BOT_PANEL), { debugName = BOT_PANEL, environment = scope })()
+	local files: { [any]: string } = { [server.BotPanel] = BOT_PANEL }
+	local BotPanel: any = Kit.loader(panelGame, files, results, loaded.require, globals)(server.BotPanel)
 	BotPanel.start(function (): string?
 		return nil
 	end)
@@ -237,7 +227,11 @@ local function start(workers: number): (World, Callback)
 	return world, listeners.botSpawn
 end
 
--- The homes of every viewer but the real player, in the order made, each name's
+--[[
+    The homes of every viewer but the real player, in the order made, each
+    name's
+--]]
+
 local function botHomes(world: World): { string }
 	local homes: { string } = {}
 	for _, name: string in world.viewers do

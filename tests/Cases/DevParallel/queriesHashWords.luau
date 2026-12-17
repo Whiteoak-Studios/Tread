@@ -14,6 +14,9 @@ local F64_ONE: number = 4198930381 -- The words 0 and 0x3FF00000, the f64 1 low 
 local WORD_BYTES: number = 4
 local CUT_BYTES: number = 6
 
+-- A stream beside the hash it must give and what it is called
+type Answer = { stream: buffer, expected: number, name: string }
+
 return function (): (boolean, string | nil)
 	local loaded: any = Harness.load()
 	local Queries: any = loaded.require(loaded.game:GetService("ServerScriptService").Server.Parallel.Queries)
@@ -24,14 +27,14 @@ return function (): (boolean, string | nil)
 	local double: buffer = buffer.create(2 * WORD_BYTES)
 	buffer.writef64(double, 0, 1)
 
-	local answers: { { stream: buffer, expected: number, name: string } } = {
+	local answers: { Answer } = {
 		{ stream = buffer.create(0), expected = OFFSET_BASIS, name = "no words" },
 		{ stream = buffer.create(WORD_BYTES), expected = ZERO_WORD, name = "a zero word" },
 		{ stream = one, expected = ONE_WORD, name = "the word 1" },
 		{ stream = double, expected = F64_ONE, name = "the f64 1" },
 	}
 
-	for _, answer in answers do
+	for _, answer: Answer in answers do
 		local hashed: number = Queries.hash(answer.stream)
 		if hashed ~= answer.expected then
 			return false, `{answer.name} hashed to {hashed}, not {answer.expected}`

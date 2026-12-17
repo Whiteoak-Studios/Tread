@@ -1,9 +1,7 @@
 --[[
-    A withheld block opens a stretch for a player the target isn't sent,
-    with no reveal of its own, its look applied and the slot withheld while
-    its records keep coming. It never moves the acknowledgment, a copy's
-    hide of a slot it carries closes nothing, a copy's reveal ends the
-    withholding, and a slot it stops carrying is dropped after 4 intervals
+    A withheld block draws a player the target isn't sent, with its look and
+    no reveal, never moving the acknowledgment; a copy's hide closes nothing,
+    its reveal ends the withholding, and an uncarried slot goes in 4 intervals
 --]]
 
 --!strict

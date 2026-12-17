@@ -16,8 +16,13 @@ local STALE_AT: number = 20 -- The frame after whose OwnerState the stale acknow
 local EARLY_TICK: number = 500 -- Newer than the spawn's tick, so only the missing body keeps it out
 local FULL_QUEUE: number = 9 -- Past the band and the ahead limit, which a clock that heard it would hold back for
 local NUDGED_QUEUE: number = 4 -- Past the band's top, which a clock that heard it would nudge down for
+local EMPTY_QUEUE: number = 0 -- Nothing queued at the server
+local EARLY_FRAMES: number = 3 -- Frames run before any body
 
--- An acknowledgment's bytes: the command, the tick and the queue depth
+--[[
+    An acknowledgment's bytes: the command, the tick and the queue depth
+--]]
+
 local function ack(command: number, tick: number, depth: number): buffer
 	local data: buffer = buffer.create(ACK_BYTES)
 	buffer.writeu16(data, 0, command)
@@ -27,7 +32,11 @@ local function ack(command: number, tick: number, depth: number): buffer
 	return data
 end
 
--- Where the two predictors first differ in what a game or a test can read of them, or nil
+--[[
+    Where the two predictors first differ in what a game or a test can read
+    of them, or nil
+--]]
+
 local function differ(clean: any, probed: any): string?
 	if #clean.moves ~= #probed.moves or clean.samples ~= probed.samples then
 		return `{#clean.moves} and {#probed.moves} Moves went, from {clean.samples} and {probed.samples} samples`
@@ -58,9 +67,9 @@ return function (): (boolean, string | nil)
 
 	-- Before any body: one acknowledgment would hold the clock back, and one would leave it nothing queued
 	probed.Predict.receive(ack(9, EARLY_TICK, FULL_QUEUE))
-	probed.Predict.receive(ack(10, EARLY_TICK + 1, 0))
-	clean.frames(3)
-	probed.frames(3)
+	probed.Predict.receive(ack(10, EARLY_TICK + 1, EMPTY_QUEUE))
+	clean.frames(EARLY_FRAMES)
+	probed.frames(EARLY_FRAMES)
 
 	local before: string? = differ(clean, probed)
 	if before then

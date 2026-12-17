@@ -12,6 +12,7 @@ local WRAP: number = 2 ^ 16 -- A block's relay tick is a u16
 type Frame = { render: number, drawn: boolean }
 type Place = { x: number, z: number }
 
+-- A client frame at a render time, with the rig drawn or not
 local function frame(render: number, drawn: boolean): Frame
 	return { render = render, drawn = drawn }
 end

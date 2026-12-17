@@ -1,8 +1,7 @@
 --[[
-    A pool handed the world plants each foot through the world's casts as
-    they stand at the plant, so once a platform registered after the start
-    wraps them, a foot over the platform meets its box; a pool handed only
-    casts keeps those, and one handed no world refuses anything else
+    A pool handed the world plants through the world's casts as they stand at
+    the plant, so a platform registered later is met underfoot; one handed
+    only casts keeps those, and a world that is no table is refused
 --]]
 
 --!strict
@@ -22,6 +21,8 @@ local LIFT: number = 4
 local DISTANCE: number = 4 -- Studs from the eye, inside every detail range
 local TOP: number = 1200 -- The lift's floor's top, away from every part of the step's fixture
 local DROP: number = 20 -- How far above the top the check's cast starts, and how far it reaches
+local HOLD: number = 0 -- The tick the lift holds at its bottom until
+local RISE: number = 0 -- Studs the lift rises a tick after that, so it stands still at TOP
 
 -- One plant the pool asked for: the casts it was handed and whether the feet plant
 type Plant = { collision: any, planting: boolean }
@@ -79,7 +80,7 @@ return function (): (boolean, string | nil)
 	local kept = Rigs.new(Rig.settings({}), Rig.drawDistance, casts)
 
 	-- The lift registers after both pools started, so its wrapper replaces the world's casts
-	Platforms.add(world, Riders.lift(LIFT, roblox.Vector3.new(0, TOP, 0), 0, 0))
+	Platforms.add(world, Riders.lift(LIFT, roblox.Vector3.new(0, TOP, 0), HOLD, RISE))
 	if world.collision == casts then
 		return false, "Registering the lift left the world's casts unwrapped"
 	end

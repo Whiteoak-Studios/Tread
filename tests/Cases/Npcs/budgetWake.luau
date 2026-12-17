@@ -15,7 +15,11 @@ local SPACING: number = 10 -- Studs between the NPCs along Z
 type Turn = "steps" | "waits" | "sleeps"
 type Tally = { waits: number }
 
--- Steps one tick and gives why an NPC's turn on it was not the one given, or nil, adding each wait to the tally
+--[[
+    Steps one tick and gives why an NPC's turn on it was not the one given,
+    or nil, adding each wait to the tally
+--]]
+
 local function run(stage: any, npcs: { any }, tick: number, turns: { Turn }, label: string, tally: Tally): string?
 	stage.Npcs.step(tick)
 

@@ -1,8 +1,7 @@
 --[[
-    server:spectate starts a moderator on a target, switches it and ends it,
-    each sending the moderator its Spectate with the target's id and the
-    next relay tick; the target's feed reaches it while it watches, and the
-    target's death ends the spectate
+    server:spectate starts, switches and ends a moderator's watch, each with a
+    Spectate naming the target and the next relay tick; the target's feed
+    reaches it meanwhile, and the target's death ends the spectate
 --]]
 
 --!strict

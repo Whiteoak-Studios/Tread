@@ -21,7 +21,10 @@ local MODERATOR_AT: vector = vector.create(3000, 0, 3000)
 local ONE_RUN: number = 2 / 20 -- The credit one run adds the NPC, its 2 Hz farRate over the 20 Hz relay
 local SLACK: number = 1e-6 -- A credit's f32 rounding
 
--- Each footstep a client read this run, as one line
+--[[
+    Each footstep a client read this run, as one line
+--]]
+
 local function heard(client: any): string
 	local lines: { string } = {}
 	for index: number, step: any in client.seen.footsteps do
@@ -31,7 +34,11 @@ local function heard(client: any): string
 	return table.concat(lines, ";")
 end
 
--- Whether a run passed a key's viewer to anti-ESP, which is how the case knows the budget left it
+--[[
+    Whether a run passed a key's viewer to anti-ESP, which is how the case
+    knows the budget left it
+--]]
+
 local function left(harness: any, key: any): boolean
 	for _, call: any in harness.passed do
 		if call.key == key then
@@ -65,11 +72,21 @@ return function (): (boolean, string | nil)
 	harness:hide(watched, enemy, true)
 	local npc: number = harness:spawn("Npc", NPC_AT)
 
+	--[[
+	    The NPC's credit as the viewer's view stores it
+	--]]
+
 	local function credit(): number
 		return buffer.readf32(Turn.view(viewer.viewer.key).aim, npc * 4)
 	end
 
 	local run: number = 0
+
+	--[[
+	    Walks the enemy a pace and the NPC a stride, back and forth, and
+	    takes a run
+	--]]
+
 	local function walk()
 		run += 1
 		local sign: number = run % 2 == 0 and -1 or 1

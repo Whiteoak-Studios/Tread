@@ -20,7 +20,7 @@ return function (): (boolean, string | nil)
 	local Example: any = Environment.load(EXAMPLE)
 	History.start(Example.shared(), Example.server())
 
-	local state = State.new()
+	local state: any = State.new()
 	state.position = vector.create(10.5, 4, -2)
 	state.facing = 0
 	History.write(SLOT, 20, state, 0)
@@ -30,7 +30,7 @@ return function (): (boolean, string | nil)
 	state.posture = "Crouch"
 	History.write(SLOT, 21, state, 0)
 
-	local quarter = History.sampleAt(SLOT, 20.25)
+	local quarter: any = History.sampleAt(SLOT, 20.25)
 	local want: vector = vector.create(11, 4.25, -3)
 	if quarter == nil or quarter.position ~= want then
 		return false, `A quarter of the way between the samples read {quarter and quarter.position}, not {want}`
@@ -47,17 +47,17 @@ return function (): (boolean, string | nil)
 		return false, `Between the samples the legs' bottom sat at {legs}, not at {feetLegs}`
 	end
 
-	local late = History.sampleAt(SLOT, 20.75)
+	local late: any = History.sampleAt(SLOT, 20.75)
 	if late == nil or late.posture ~= "Stand" then
 		return false, `Three quarters of the way the posture read {late and late.posture}, not the earlier Stand`
 	end
 
-	local on = History.sampleAt(SLOT, 20)
+	local on: any = History.sampleAt(SLOT, 20)
 	if on == nil or on.position ~= vector.create(10.5, 4, -2) or on.yaw ~= 0 then
 		return false, `Exactly on the first sample read {on and on.position}, yaw {on and on.yaw}`
 	end
 
-	local second = History.sampleAt(SLOT, 21)
+	local second: any = History.sampleAt(SLOT, 21)
 	if second == nil or second.position ~= vector.create(12.5, 5, -6) or second.posture ~= "Crouch" then
 		return false, `Exactly on the second sample read {second and second.position}, {second and second.posture}`
 	end

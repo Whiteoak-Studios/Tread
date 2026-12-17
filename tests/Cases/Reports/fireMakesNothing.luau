@@ -16,6 +16,7 @@ return function (): (boolean, string | nil)
 	local Reports = Environment.load(REPORTS)
 	local calls: number = 0
 
+	-- A callback that only counts its calls
 	local function count()
 		calls += 1
 	end

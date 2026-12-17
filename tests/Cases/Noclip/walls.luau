@@ -13,7 +13,10 @@ local Kit = require("../../Fixtures/Exploits/Kit")
 local REACH: number = 2 -- Studs the body moves toward the wall
 local WALL_AT: number = 0.5 -- Studs ahead the wall's hit lies
 
--- A hit as the step's casts give one, facing a way
+--[[
+    A hit as the step's casts give one, facing a way
+--]]
+
 local function hit(normal: vector): { [string]: any }
 	return {
 		distance = WALL_AT,

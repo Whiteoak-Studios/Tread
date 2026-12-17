@@ -10,7 +10,7 @@ local Collide = require(script.Parent.Collide)
 local Math = require(script.Parent.Math)
 local State = require(script.Parent.State)
 
-local DEGREES: number = math.pi / 180 -- Radians a degree, which the game's steer is given in
+local DEGREES: number = Math.DEGREES -- Radians a degree, which the game's steer is given in
 
 type Settings = State.Settings
 type SlideSettings = State.Slide

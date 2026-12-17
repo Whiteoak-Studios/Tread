@@ -1,8 +1,7 @@
 --[[
-    Switched on, the hitboxes draw the owner's body and every other drawn
-    character at the state Tread draws it in: its hull standing or crouched,
-    the lying box only while downed or lying, and the hit shapes of the
-    posture it is hit through, placed at its feet, facing, lean and aim pitch
+    The hitboxes draw the owner and every drawn character as Tread draws it:
+    hull standing or crouched, the lying box only while downed or lying, and
+    its posture's hit shapes at its feet, facing, lean and aim pitch
 --]]
 
 --!strict
@@ -32,7 +31,10 @@ local PITCH_STEP: number = (math.pi / 2) / 127 -- Radians a record's i8 pitch st
 local LEVEL: number = 0 -- The aim pitch the level placement the crouched NPC's head moves back from takes
 local CLOSE: number = 1e-3
 
--- Why an adornment sits off where it was due, or nil when it sits there
+--[[
+    Why an adornment sits off where it was due, or nil when it sits there
+--]]
+
 local function placed(name: string, got: any, want: any): string?
 	if got == nil then
 		return `The {name} was never drawn`
@@ -45,7 +47,11 @@ local function placed(name: string, got: any, want: any): string?
 	return nil
 end
 
--- Why a drawn capsule sits off a placed shape, or nil when its cylinder and both spheres sit on it
+--[[
+    Why a drawn capsule sits off a placed shape, or nil when its cylinder and
+    both spheres sit on it
+--]]
+
 local function onShape(anchor: any, name: string, shape: any): string?
 	local from: any = Vector3.new(shape.from.x, shape.from.y, shape.from.z)
 	local to: any = Vector3.new(shape.to.x, shape.to.y, shape.to.z)
@@ -67,12 +73,19 @@ local function onShape(anchor: any, name: string, shape: any): string?
 	return nil
 end
 
--- Whether two sizes match within a property's float32 rounding
+--[[
+    Whether two sizes match within a property's float32 rounding
+--]]
+
 local function same(a: any, b: any): boolean
 	return (a - b).Magnitude <= CLOSE
 end
 
--- Whether two CFrames stand at the same place turned the same way, within a property's float32 rounding
+--[[
+    Whether two CFrames stand at the same place turned the same way, within a
+    property's float32 rounding
+--]]
+
 local function aligned(a: any, b: any): boolean
 	return same(a.Position, b.Position) and same(a.LookVector, b.LookVector) and same(a.UpVector, b.UpVector)
 end

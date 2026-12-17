@@ -71,7 +71,11 @@ local EXPECTED: { [string]: number } = {
 	["clock back p95"] = 2,
 }
 
--- Whether two records hold the same names, each figure within the tolerance, or the first name that differs
+--[[
+    Whether two records hold the same names, each figure within the
+    tolerance, or the first name that differs
+--]]
+
 local function differs(got: { [string]: number }, expected: { [string]: number }): string?
 	for name: string, value: number in expected do
 		local figure: number? = got[name]

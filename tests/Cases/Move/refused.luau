@@ -1,8 +1,7 @@
 --[[
     A Move whose one command fails its game fields is refused whole, its
-    acknowledgments included, with the index of the first field that
-    failed, and an encode of more than 8 commands or of commands out of
-    order is refused
+    acknowledgments included, with the first failing field's index, and an
+    encode of more than 8 commands or of commands out of order is refused
 --]]
 
 --!strict

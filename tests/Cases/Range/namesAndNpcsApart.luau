@@ -14,7 +14,7 @@ local NPC: number = 1
 local SWITCHED: number = 2
 
 return function (): (boolean, string | nil)
-	local Range = Environment.load(RANGE)
+	local Range: any = Environment.load(RANGE)
 	local place: vector = vector.create(10, 0, 10)
 
 	Range.set(PLAYER, place, "Player")

@@ -5,18 +5,15 @@
 --]]
 
 --!strict
-local fs = require("@lune/fs")
-local luau = require("@lune/luau")
 local roblox: any = require("@lune/roblox") -- Its typedefs leave out the datatypes
-local task = require("@lune/task")
 
 local Handle = require("../Client/Handle")
+local Kit = require("../Exploits/Kit")
 
 local SHOTS: string = "dev/Client/Shots.luau"
 local CONFIG: string = "dev/Client/Config.luau"
 local BALLISTICS: string = "dev/Shared/Ballistics.luau"
 local BALLISTICS_CONFIG: string = "dev/Shared/BallisticsConfig.luau"
-local DATATYPE: string = "^%u" -- A name Lune's library holds a Roblox datatype, Enum or Instance under
 local MODULUS: number = 2 ^ 31 - 1 -- Park and Miller's minimal standard, as the bot harness draws
 local MULTIPLIER: number = 48271
 
@@ -46,14 +43,6 @@ export type Options = {
 	input: ((command: { [string]: any }) -> ())?,
 }
 
-local function create(className: string, name: string, parent: any): any
-	local instance: any = roblox.Instance.new(className)
-	instance.Name = name
-	instance.Parent = parent
-
-	return instance
-end
-
 -- A stand-in for Roblox's Random over Park and Miller's generator, drawing a number between two
 local FakeRandom = {
 	new = function (seed: number): any
@@ -73,6 +62,18 @@ local FakeRandom = {
 }
 
 local Mount = {}
+
+--[[
+    An instance of a class, named and parented
+--]]
+
+local function create(className: string, name: string, parent: any): any
+	local instance: any = roblox.Instance.new(className)
+	instance.Name = name
+	instance.Parent = parent
+
+	return instance
+end
 
 --[[
     A started rig whose input sample runs the options' input, reads the
@@ -125,31 +126,8 @@ function Mount.new(options: Options?): Mounted
 	files[config] = CONFIG
 	files[shots] = SHOTS
 
-	local function load(target: any): any
-		local result: any = results[target]
-		if result ~= nil then
-			return result
-		end
-
-		local path: string? = files[target]
-		if not path then
-			return rig.globals.require(target)
-		end
-
-		local scope: { [string]: any } = { game = dataModel, script = target, require = load, task = task }
-		for name: string, value: any in roblox do
-			if name:match(DATATYPE) then
-				scope[name] = value
-			end
-		end
-
-		scope.Random = FakeRandom
-
-		local chunk: () -> any = luau.load(fs.readFile(path), { debugName = path, environment = scope })
-		results[target] = chunk()
-
-		return results[target]
-	end
+	local load: (target: any) -> any =
+		Kit.loader(dataModel, files, results, rig.globals.require, { Random = FakeRandom })
 
 	local shotsConfig: { [string]: any }? = given.shots
 	if shotsConfig then

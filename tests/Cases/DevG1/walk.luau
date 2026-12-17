@@ -58,9 +58,9 @@ end
 -- The counts two seeded runs must share, joined
 local function counts(figures: any): string
 	local steps: any = figures.stepEnds
+	local timed: string = `{figures.draws} {#figures.samples} {#figures.ground} {figures.grounded} {figures.outside}`
 
-	return `{figures.draws} {#figures.samples} {#figures.ground} {figures.grounded} {figures.outside} {steps.checked}`
-		.. ` {steps.overlaps} {steps.sunk} {figures.reports}`
+	return `{timed} {steps.checked} {steps.overlaps} {steps.sunk} {figures.reports}`
 end
 
 return function (): (boolean, string | nil)

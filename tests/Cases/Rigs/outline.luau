@@ -1,9 +1,7 @@
 --[[
-    An outlined rig is drawn in one model under one Highlight, made the
-    first time and set from spectate.outline to show through walls; every
-    outlined rig shares it, a rig leaves it when no longer outlined or when
-    released, and a body is never outlined. It refuses no boolean, a slot
-    with no rig, and a pool given no spectate settings
+    Outlined rigs share one model under one Highlight set from
+    spectate.outline, left when unoutlined, released or dead, a body never
+    outlined; it refuses no boolean, an empty slot and no spectate settings
 --]]
 
 --!strict

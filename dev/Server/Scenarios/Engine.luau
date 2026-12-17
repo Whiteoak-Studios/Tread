@@ -10,22 +10,21 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local Engine = require(ReplicatedStorage.Packages.Tread.Step.Engine)
+local FixtureParts = require(ServerScriptService.Server.Functions.FixtureParts)
 local Geometry = require(ServerScriptService.Fixtures.Step.Geometry)
+local ProbeCameras = require(ServerScriptService.Server.Functions.ProbeCameras)
 local State = require(ReplicatedStorage.Packages.Tread.Step.State)
 local Walks = require(ServerScriptService.Fixtures.Step.Walks)
 
-local CROSSINGS: number = 100000 -- Crossings timed each way
-local NANOSECONDS: number = 1e9
+local CROSSINGS: number = require(ServerScriptService.Server.Config.Engine).crossings
+local SAMPLE: Vector3 = require(ServerScriptService.Server.Config.Engine).sample
+local NANOSECONDS: number = 1e9 -- A second's, which each crossing's cost prints in
 local SEPARATOR: string = "; " -- Between the problems in one report
-
--- A value at the play bound's edge, one float32 rounds and a quantized height, each kept whole by a copy
-local SAMPLE: Vector3 = Vector3.new(8191.998046875, 0.1, -1100.01953125)
 
 type Collision = State.Collision
 type GameCollision = State.GameCollision
 type GameHit = State.GameHit
 type Hit = State.Hit
-type Piece = Geometry.Part
 
 --[[
     Roblox's side of the crossing: a copy each way keeps every component,
@@ -67,22 +66,11 @@ local function crossing(problems: { string })
 	print(`Engine crossing: {kinds}; {costs} over {CROSSINGS} each, sink {sink}`)
 end
 
--- Builds every fixture part, anchored and collidable, into the folder
-local function build(folder: Folder)
-	for _, piece: Piece in Geometry.parts do
-		local part: Part = Instance.new("Part")
-		part.Name = piece.name
-		part.Anchored = true
-		part.CanCollide = true
-		part.CanQuery = true
-		part.CanTouch = false
-		part.Size = Engine.toVector3(piece.size)
-		part.CFrame = CFrame.new(Engine.toVector3(piece.center)) * CFrame.Angles(0, 0, math.rad(piece.tilt))
-		part.Parent = folder
-	end
-end
+--[[
+    Runs every trial on a collision, and collects why each one that failed
+    did under the route's name
+--]]
 
--- Runs every trial on a collision, and collects why each one that failed did under the route's name
 local function trials(collision: Collision, route: string, problems: { string })
 	for _, name: string in Walks.names do
 		local passed: boolean, reason: string? = Walks.run(name, collision)
@@ -91,6 +79,11 @@ local function trials(collision: Collision, route: string, problems: { string })
 		end
 	end
 end
+
+--[[
+    An engine hit handed out on Vector3 as a game's function gives it, or
+    nil for none
+--]]
 
 local function toGameHit(found: Hit?): GameHit?
 	if not found then
@@ -107,8 +100,8 @@ local function toGameHit(found: Hit?): GameHit?
 end
 
 --[[
-    A game's own four functions, as Frontier Zero passes its cast wrapper's:
-    here the engine's casts over the fixture handed out on Vector3, with no
+    A game's own four functions, as a game passes its cast wrapper's: here
+    the engine's casts over the fixture handed out on Vector3, with no
     include list beside them, so the overlap probe tests every collidable part
 --]]
 
@@ -132,21 +125,9 @@ local function gameFunctions(casts: Collision): GameCollision
 	}
 end
 
--- How many overlap probe cameras Workspace holds, the running world's own among them
-local function probes(): number
-	local count: number = 0
-	for _, child: Instance in Workspace:GetChildren() do
-		if child.Name == "TreadProbe" then
-			count += 1
-		end
-	end
-
-	return count
-end
-
 return function (): (boolean, string | nil)
 	local problems: { string } = {}
-	local before: number = probes()
+	local before: number = ProbeCameras()
 	crossing(problems)
 
 	local root: Instance? = Workspace:FindFirstChild("SpikeFixtures")
@@ -160,7 +141,7 @@ return function (): (boolean, string | nil)
 
 	local folder: Folder = Instance.new("Folder")
 	folder.Name = "StepEngine"
-	build(folder)
+	FixtureParts(Geometry.parts, folder)
 	folder.Parent = root
 
 	local made: { Collision } = {}
@@ -189,7 +170,7 @@ return function (): (boolean, string | nil)
 	end
 
 	-- The running world keeps a probe of its own for the server's life, so only a rise over the trials is a leak
-	local after: number = probes()
+	local after: number = ProbeCameras()
 	if after > before then
 		table.insert(problems, `overlap probe cameras in Workspace went from {before} to {after} over the trials`)
 	end

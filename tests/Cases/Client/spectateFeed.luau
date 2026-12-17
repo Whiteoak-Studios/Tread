@@ -1,9 +1,7 @@
 --[[
-    While the client spectates, the target's rig comes out at its first
-    feed, dressed in its look and handed to the pool as the watched rig,
-    and is drawn between its last two feed states; getEye gives the
-    target's cleared eye and its newest feed look as the frame drew them,
-    and the spectate's end puts the rig away, the next frame the owner's eye
+    Spectating, the target's rig comes out dressed and watched at its first
+    feed and is drawn between its last two; getEye gives its eye and newest
+    feed look, and the spectate's end puts it away for the owner's eye
 --]]
 
 --!strict
@@ -20,6 +18,10 @@ local FIRST_AT: vector = vector.create(10, 0, 0)
 local SECOND_AT: vector = vector.create(12, 0, 0)
 local EYE_HEIGHT: number = 4.15625 -- Studs, on OwnerState's 1/32 grid
 local HEAD: number = 7 -- The target's look, a slot-table field the example declares
+local FIRST_YAW: number = 0.5 -- Radians, the command the first feed carries
+local FIRST_PITCH: number = 0.2
+local SECOND_YAW: number = -0.4 -- The second feed's, looking level
+local LEVEL: number = 0
 local CLOSE: number = 1e-4
 
 return function (): (boolean, string | nil)
@@ -114,8 +116,8 @@ return function (): (boolean, string | nil)
 	end
 
 	-- 1) The first feed draws the target's rig, dressed in its look, at the feed's place, and watched
-	local firstLook: vector = Public.look(0.5, 0.2, 0, 0, shared.step.headCone)
-	feed(FIRST_AT, FEED_TICK, 0.5, 0.2)
+	local firstLook: vector = Public.look(FIRST_YAW, FIRST_PITCH, 0, 0, shared.step.headCone)
+	feed(FIRST_AT, FEED_TICK, FIRST_YAW, FIRST_PITCH)
 	rig.frames(1)
 
 	local checkout: any = pool.of("checkout")[2]
@@ -138,8 +140,8 @@ return function (): (boolean, string | nil)
 
 	-- 2) A second feed draws it between the two over the tick between them, and a straggler changes nothing. Until
 	-- the next frame the eye stays as the last one drew it
-	local secondLook: vector = Public.look(-0.4, 0, 0, 0, shared.step.headCone)
-	feed(SECOND_AT, FEED_TICK + 1, -0.4, 0)
+	local secondLook: vector = Public.look(SECOND_YAW, LEVEL, 0, 0, shared.step.headCone)
+	feed(SECOND_AT, FEED_TICK + 1, SECOND_YAW, LEVEL)
 	problem = eyes(FIRST_AT, firstLook)
 	if problem then
 		return false, `On the second feed's arrival: {problem}`
@@ -152,7 +154,7 @@ return function (): (boolean, string | nil)
 		return false, `Halfway to the second feed: {problem}`
 	end
 
-	feed(FIRST_AT, FEED_TICK, 0.5, 0.2)
+	feed(FIRST_AT, FEED_TICK, FIRST_YAW, FIRST_PITCH)
 	rig.frames(1, tickSeconds)
 	problem = eyes(SECOND_AT, secondLook)
 	if problem then

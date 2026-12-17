@@ -27,6 +27,7 @@ return function (): (boolean, string | nil)
 		viewer.announce(slot, GENERATION, "A")
 	end
 
+	-- A slot's record, standing at its slot number along X
 	local function record(slot: number): { [string]: any }
 		return { slot = slot, generation = GENERATION, position = vector.create(slot, 0, 0) }
 	end

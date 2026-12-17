@@ -14,6 +14,7 @@ type Frame = { render: number, drawn: boolean }
 -- One tick as the tracker sees it, only whether the target stood in the zone and the body set found it varying
 type Tick = { tick: number, zone: boolean, body: boolean }
 
+-- A client frame at a render time, with the rig drawn or not
 local function frame(render: number, drawn: boolean): Frame
 	return { render = render, drawn = drawn }
 end

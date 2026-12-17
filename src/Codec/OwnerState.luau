@@ -16,9 +16,9 @@ local StateWord = require(script.Parent.StateWord)
 local POSITION_SCALE: number = 1 / Constants.POSITION_QUANTUM -- Steps a stud of a position axis, the apex and ground
 local VELOCITY_SCALE: number = 1 / Constants.VELOCITY_QUANTUM
 local EYE_SCALE: number = 1 / Constants.EYE_QUANTUM -- Steps a stud of the eye height and the mantle's rise
-local YAW_SCALE: number = Constants.ANGLE_STEPS / (2 * math.pi)
+local YAW_SCALE: number = Constants.YAW_SCALE
 local U8: number = 2 ^ 8 -- The values each unsigned width holds
-local U16: number = 2 ^ 16
+local U16: number = Constants.U16_VALUES
 local I16: number = 2 ^ 15 -- Each signed width's values either side of 0
 local I24: number = 2 ^ 23
 
@@ -51,6 +51,7 @@ local function signed(value: number, scale: number, half: number, field: string)
 	return steps % (half * 2)
 end
 
+-- An i24 or i16 read as its two's complement, back to its signed steps
 local function fromSigned(value: number, half: number): number
 	if value >= half then
 		return value - half * 2

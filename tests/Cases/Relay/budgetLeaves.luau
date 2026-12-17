@@ -1,8 +1,7 @@
 --[[
-    In process, once a run reaches its relay budget the last viewers in its
-    order, a quarter of them at most, get no block that run, and take their
-    turns first in the next, ahead of where its rest begin, each carrying
-    what it was owed
+    In process, the last viewers past a run's budget, a quarter at most, get
+    no block that run and take their turns first in the next, ahead of where
+    its rest begin, each carrying what it was owed
 --]]
 
 --!strict

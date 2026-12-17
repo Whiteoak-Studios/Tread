@@ -30,6 +30,11 @@ local WRAPPED: { Step } = {
 	{ sequence = 1, acknowledged = 1, received = 0b10 },
 }
 
+--[[
+    Hands a fresh bot each step's block and ticks it once, and says how the
+    Move it fired first acknowledged a step wrong, or nil
+--]]
+
 local function run(harness: Harness.Loaded, steps: { Step }): string?
 	local side: Harness.Side = Harness.side()
 	local bot: any = harness.Bot.new(side.network, harness.context, function () end, nil, SEED)

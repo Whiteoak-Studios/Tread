@@ -1,8 +1,7 @@
 --[[
-    Running whole with verdict memory on, a recheck a kept answer could
-    settle with no ray waits at a cut as any test does: the slice whose
-    deadline comes at its tests settles nothing, and the next slice, begun
-    at its tests, settles it from its kept answer, casting no ray
+    Running whole with verdict memory on, a recheck its kept answer settles
+    waits at a cut as any test does: the cut slice settles nothing, and the
+    next, begun at its tests, settles it from the kept answer with no ray
 --]]
 
 --!strict

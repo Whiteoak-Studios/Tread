@@ -66,6 +66,12 @@ export type LadderPlace = {
 	size: Vector3,
 }
 
+-- A trial by name, and its run, which gives why it ended away from where it should, or nil
+export type Trial = {
+	name: string,
+	run: (collision: Collision) -> string?,
+}
+
 local Course = {}
 
 Course.settings = SETTINGS
@@ -86,7 +92,11 @@ Course.edgeTop = SURFACE + EDGE_RISE
 Course.blockFace = BLOCK_FACE
 Course.blockTop = FLOOR + BLOCK_HEIGHT
 
--- A box part by its center's X and Z, its bottom and top, its depth along X and its width along Z
+--[[
+    A box part by its center's X and Z, its bottom and top, its depth along
+    X and its width along Z
+--]]
+
 local function box(name: string, x: number, z: number, bottom: number, top: number, depth: number, width: number): Part
 	return {
 		name = name,
@@ -96,22 +106,35 @@ local function box(name: string, x: number, z: number, bottom: number, top: numb
 	}
 end
 
--- A mantle row's ledge, from the face along +X, centered on z
+--[[
+    A mantle row's ledge, from the face along +X, centered on z
+--]]
+
 local function ledge(name: string, z: number, top: number): Part
 	return box(name, FACE + LEDGE_DEPTH / 2, z, FLOOR, top, LEDGE_DEPTH, ROW_WIDTH)
 end
 
--- A ceiling over a row's ledge, its underside room over the ledge's top
+--[[
+    A ceiling over a row's ledge, its underside room over the ledge's top
+--]]
+
 local function ceiling(name: string, row: Part, room: number): Part
 	local underside: number = row.center.y + row.size.y / 2 + room
 
 	return box(name, row.center.x, row.center.z, underside, underside + CEILING_THICKNESS, LEDGE_DEPTH, ROW_WIDTH)
 end
 
--- A shelf in the pool whose top lies depth under the surface
+--[[
+    A shelf in the pool whose top lies depth under the surface
+--]]
+
 local function shelf(name: string, z: number, depth: number): Part
 	return box(name, SHELF_X, z, FLOOR, SURFACE - depth, SHELF_LENGTH, ROW_WIDTH)
 end
+
+--[[
+    The height of a part's top face
+--]]
 
 local function top(part: Part): number
 	return part.center.y + part.size.y / 2
@@ -190,7 +213,10 @@ function Course.water(x: number, z: number): number?
 	return nil
 end
 
--- A rules function that refuses nothing and caps no speed
+--[[
+    A rules function that refuses nothing and caps no speed
+--]]
+
 local function free(_: RuleStep, _: Allow): number
 	return math.huge
 end
@@ -232,7 +258,10 @@ function Course.swimmer(feet: vector): State
 	return state
 end
 
--- A command with no input, numbered 1, its presses all off
+--[[
+    A command with no input, numbered 1, its presses all off
+--]]
+
 function Course.command(): Command
 	return {
 		number = 1,
@@ -278,7 +307,10 @@ function Course.advance(state: State, world: World, order: Command, ticks: numbe
 	return landing
 end
 
--- Why a value ended away from where it should, or nil
+--[[
+    Why a value ended away from where it should, or nil
+--]]
+
 function Course.near(label: string, got: number, want: number): string?
 	if math.abs(got - want) <= TOLERANCE then
 		return nil
@@ -287,7 +319,10 @@ function Course.near(label: string, got: number, want: number): string?
 	return `{label} ended at {got}, where {want} was expected`
 end
 
--- Why a value is not exactly what it should be, or nil
+--[[
+    Why a value is not exactly what it should be, or nil
+--]]
+
 function Course.is(label: string, got: any, want: any): string?
 	if got == want then
 		return nil
@@ -302,12 +337,8 @@ end
     where it should, with the reason when it did not
 --]]
 
-function Course.run(
-	trials: { { name: string, run: (collision: Collision) -> string? } },
-	name: string,
-	collision: Collision?
-): (boolean, string | nil)
-	for _, trial in trials do
+function Course.run(trials: { Trial }, name: string, collision: Collision?): (boolean, string | nil)
+	for _, trial: Trial in trials do
 		if trial.name == name then
 			local failure: string? = trial.run(collision or Casts(Course.parts))
 			if failure then

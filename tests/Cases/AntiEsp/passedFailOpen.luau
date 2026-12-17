@@ -1,10 +1,7 @@
 --[[
-    A hidden pair whose fail-open comes due inside a run that leaves its
-    viewer out: a twin asked that run fails it open at once and counts it,
-    while the left one, kept by AntiEsp.passed, stays hidden; starved until
-    its next ask, the left one fails open there, a run late, and once both
-    are tested they cast the same rays, and a slice that tests the left one
-    before its next ask spares it the fail-open
+    A fail-open due in a run that leaves the viewer out: an asked twin fails
+    open at once, the twin kept by AntiEsp.passed a run late at its next ask,
+    the two then casting the same rays, or never if a slice tests it first
 --]]
 
 --!strict
@@ -15,7 +12,7 @@ local REACH: number = 4 -- Studs across the ground from a body's feet that every
 local STARVED: number = 2 -- A slice's late read: the deadline, then its first item's, found passed, so it takes none
 
 -- Each body's name, kind and place, whether it is a viewer, and whether rays to it are walled
-local BODIES: { { name: string, kind: string, at: vector, sees: boolean, walled: boolean } } = {
+local BODIES: { Body } = {
 	{ name = "Left", kind = "Player", at = vector.create(0, 0, 0), sees = true, walled = false },
 	{ name = "Other", kind = "Player", at = vector.create(0, 0, 50), sees = true, walled = false },
 	{ name = "Failing", kind = "Player", at = vector.create(0, 0, -30), sees = false, walled = true },
@@ -23,6 +20,9 @@ local BODIES: { { name: string, kind: string, at: vector, sees: boolean, walled:
 	{ name = "Seen", kind = "Player", at = vector.create(20, 0, 0), sees = false, walled = false },
 }
 
+type Body = { name: string, kind: string, at: vector, sees: boolean, walled: boolean }
+
+-- One side: its harness on a stand-in clock, its bodies' slots and its viewers by name
 type Twin = {
 	harness: any,
 	clock: any,
@@ -31,6 +31,11 @@ type Twin = {
 	viewers: { [string]: any },
 }
 
+--[[
+    One side with the whole slice on: the bodies, the viewers among them,
+    and a wall that blocks each ray ending at a walled body
+--]]
+
 local function twin(): Twin
 	local Harness: any = Environment.load(HARNESS)
 	local clock: any = Harness.clock()
@@ -38,7 +43,7 @@ local function twin(): Twin
 	Harness.AntiEsp.useWhole(true)
 
 	local built: Twin = { harness = harness, clock = clock, AntiEsp = Harness.AntiEsp, slots = {}, viewers = {} }
-	for _, body in BODIES do
+	for _, body: Body in BODIES do
 		built.slots[body.name] = harness:body(body.kind, body.at)
 		if body.sees then
 			built.viewers[body.name] = harness:viewer(body.name, built.slots[body.name])
@@ -49,7 +54,7 @@ local function twin(): Twin
 	harness.wall = function (origin: vector, direction: vector): boolean
 		local finish: vector = origin + direction
 
-		for _, body in BODIES do
+		for _, body: Body in BODIES do
 			local offset: vector = finish - body.at
 			if body.walled and math.sqrt(offset.x * offset.x + offset.z * offset.z) < REACH then
 				return true
@@ -62,12 +67,15 @@ local function twin(): Twin
 	return built
 end
 
--- The bodies a slice's rays end at, in the order its tests cast them
+--[[
+    The bodies a slice's rays end at, in the order its tests cast them
+--]]
+
 local function order(side: Twin): { string }
 	local named: { string } = {}
 
 	for _, ray: any in side.harness.rays do
-		for _, body in BODIES do
+		for _, body: Body in BODIES do
 			local offset: vector = ray.to - body.at
 			if math.sqrt(offset.x * offset.x + offset.z * offset.z) < REACH and named[#named] ~= body.name then
 				table.insert(named, body.name)
@@ -78,9 +86,17 @@ local function order(side: Twin): { string }
 	return named
 end
 
+--[[
+    Whether two lists of names are the same, in the same order
+--]]
+
 local function same(names: { string }, others: { string }): boolean
 	return table.concat(names, " ") == table.concat(others, " ")
 end
+
+--[[
+    A side's fail-opens since start
+--]]
 
 local function failOpens(side: Twin): number
 	local _, _, count: number = side.AntiEsp.counts()
@@ -88,7 +104,11 @@ local function failOpens(side: Twin): number
 	return count
 end
 
--- One run: the other viewer's ask, then the left viewer's asks, or passed in their place, and the answers
+--[[
+    One run: the other viewer's ask, then the left viewer's asks, or
+    passed in their place, and the answers
+--]]
+
 local function run(side: Twin, names: { string }, left: boolean): { boolean }
 	local AntiEsp: any = side.AntiEsp
 	local answers: { boolean } = {}
@@ -110,8 +130,13 @@ local function run(side: Twin, names: { string }, left: boolean): { boolean }
 	return answers
 end
 
--- Two twins through the runs before the left one: the walled pair tested at 0 s, then starved past 0.15 s, the other
--- walled pair first asked at 0.1 s, and the asked twin's ask of the run at 0.2 s failing the first open
+--[[
+    Two twins through the runs before the left one: the walled pair tested
+    at 0 s, then starved past 0.15 s, the other walled pair first asked at
+    0.1 s, and the asked twin's ask of the run at 0.2 s failing the first
+    open
+--]]
+
 local function upToTheLeftRun(): (Twin, Twin, string?)
 	local asked: Twin = twin()
 	local passed: Twin = twin()

@@ -1,8 +1,7 @@
 --[[
-    The history's send term reaches server:rewindFor and a tap frame's view
-    lag, on a stand-in clock: with the split on and a finish's measure in,
-    both move by the term against a server without the split; with it off
-    both are that server's; and a rewind still stops at rewind.ceiling
+    The history's send term reaches server:rewindFor and a tap frame's lag on
+    a stand-in clock: with the split on both move by it against a server
+    without, with it off both match, and a rewind still stops at the ceiling
 --]]
 
 --!strict

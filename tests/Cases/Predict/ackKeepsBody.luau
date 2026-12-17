@@ -16,7 +16,10 @@ local PROBE_OFF: vector = vector.create(5, 0, 0) -- How far off the probe's stat
 -- The queue each state gives in turn, some past the band's top, so the clock nudges
 local DEPTHS: { number } = { 2, 4, 4, 3, 1, 2, 4 }
 
--- Walk ahead, weaving side to side, and jump twice
+--[[
+    Walk ahead, weaving side to side, and jump twice
+--]]
+
 local function input(command: any, sample: number)
 	command.forward = 1
 	command.right = sample % 20 < 10 and 0.5 or -0.5
@@ -25,7 +28,11 @@ local function input(command: any, sample: number)
 	command.fields.shots = {}
 end
 
--- Where the two predictors first differ in what a game or a test can read of them, or nil
+--[[
+    Where the two predictors first differ in what a game or a test can read
+    of them, or nil
+--]]
+
 local function differ(full: any, acked: any): string?
 	local fullMove: any, ackedMove: any = full.moves[#full.moves], acked.moves[#acked.moves]
 	if #full.moves ~= #acked.moves or full.samples ~= acked.samples then

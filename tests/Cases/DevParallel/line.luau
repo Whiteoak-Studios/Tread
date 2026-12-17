@@ -14,7 +14,10 @@ local WORKERS: number = 2
 local REPEATS: number = 6 -- One more than the batches, so the line shows one missing
 local EMPTY_WORKERS: number = 16
 
--- A batch sent at SENT whose workers start and finish at those ms after it
+--[[
+    A batch sent at SENT whose workers start and finish at those ms after it
+--]]
+
 local function batchOf(starts: { number }, finishes: { number }, byNext: boolean): { [string]: any }
 	local startsAt: { number } = {}
 	local finishesAt: { number } = {}

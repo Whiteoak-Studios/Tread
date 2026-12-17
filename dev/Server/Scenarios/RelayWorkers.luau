@@ -69,7 +69,10 @@ local function probe(): Run.Probe
 	return { start = start, stop = stop }
 end
 
--- A module of a copy's clone, required, erroring with what stopped it
+--[[
+    A module of a copy's clone, required, erroring with what stopped it
+--]]
+
 local function load(module: any): any
 	local loaded: boolean, result: any = pcall(require, module)
 	if not loaded then
@@ -104,7 +107,11 @@ local function copyIn(home: Folder, name: string): RelayCheck.Copy
 	}
 end
 
--- The pool folders under ServerScriptService that a relay's front made, the live relay's among them
+--[[
+    The pool folders under ServerScriptService that a relay's front made,
+    the live relay's among them
+--]]
+
 local function pools(): { Instance }
 	local found: { Instance } = {}
 	for _, child: Instance in ServerScriptService:GetChildren() do
@@ -116,7 +123,11 @@ local function pools(): { Instance }
 	return found
 end
 
--- The pool folder made since the list given, renamed so it shares no name with the live relay's
+--[[
+    The pool folder made since the list given, renamed so it shares no name
+    with the live relay's
+--]]
+
 local function rename(before: { Instance }): Instance
 	local made: Instance? = nil
 	for _, folder: Instance in pools() do

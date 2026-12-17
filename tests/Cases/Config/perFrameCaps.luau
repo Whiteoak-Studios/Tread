@@ -1,8 +1,7 @@
 --[[
-    The client's check takes perFrame's caps and pool.spare as whole numbers
-    from 1, each optional, perFrame given empty or left out with pool, and
-    refuses 0, a fraction, a negative, a non-number, NaN, an infinity and a
-    key Tread doesn't read, each refusal naming the key
+    The client's check takes perFrame's caps and pool.spare as optional whole
+    numbers from 1, and refuses any other value or a key Tread doesn't read,
+    each refusal naming the key
 --]]
 
 --!strict

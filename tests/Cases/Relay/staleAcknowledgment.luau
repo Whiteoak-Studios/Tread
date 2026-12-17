@@ -1,8 +1,7 @@
 --[[
-    A moderator's client acknowledges the blocks of the view it last had
-    for a while after a spectate starts or ends, so the next view's blocks
-    are numbered past the newest it was sent there, and a stale word clears
-    nothing the moderator never read
+    After a spectate starts or ends, the next view's blocks are numbered past
+    the newest the moderator was sent, and its stale acknowledgments of the
+    last view clear nothing it never read
 --]]
 
 --!strict

@@ -32,6 +32,7 @@ local BURST: number = TimingConfig.rate.burst
 local STEP_NAME: string = "DevRevealTiming"
 local PRIORITY: number = Enum.RenderPriority.Last.Value -- After Tread's frame and the camera, so it reads what they drew
 local WINDOW_MAX: number = 2 ^ 16 - 1 -- A window number is a u16 on the attribute and the wire
+local UNMEASURED: number = 0 -- What a report holds in each field its kind doesn't measure
 
 type Slot = Tread.Slot
 type StepState = State.State
@@ -162,9 +163,9 @@ local function sample(window: number, now: number, server: number, render: numbe
 				window = window,
 				kind = "Steady",
 				slot = entry.slot.id,
-				arrived = 0,
+				arrived = UNMEASURED,
 				drawn = server,
-				waited = 0,
+				waited = UNMEASURED,
 				render = render,
 				x = at.X,
 				z = at.Z,
@@ -222,11 +223,11 @@ local function frame(client: Tread.Client)
 				kind = "Undrawn",
 				slot = slot,
 				arrived = pending.arrived,
-				drawn = 0,
+				drawn = UNMEASURED,
 				waited = waited,
-				render = 0,
-				x = 0,
-				z = 0,
+				render = UNMEASURED,
+				x = UNMEASURED,
+				z = UNMEASURED,
 			})
 		end
 	end

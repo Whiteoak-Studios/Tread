@@ -1,8 +1,7 @@
 --[[
-    The local player's own checkout takes a second rig from the pool as its
-    first-person copy, dressed as the copy, with the world rig hidden on this
-    screen and the copy's head out of view. A second own rig is refused
-    before any hook, and another slot's checkout makes no copy
+    The own checkout dresses a second pooled rig as its first-person copy, the
+    world rig hidden and the copy's head out of view; a second own rig is
+    refused before any hook, and another slot's checkout makes no copy
 --]]
 
 --!strict

@@ -1,8 +1,7 @@
 --[[
-    Between predicted ticks the body draws between its last two by the
-    clock's leftover fraction through Math.lerp, its eased eye height with
-    it, and its facing between theirs on the shortest arc, across the wrap
-    of a turn as well
+    Between ticks the body draws between its last two by the clock's
+    fraction through Math.lerp, its eye height with it, and its facing on
+    the shortest arc between theirs, across a turn's wrap as well
 --]]
 
 --!strict
@@ -12,13 +11,21 @@ local QUARTER: number = math.pi / 2 -- A yaw that looks along -X
 local NUDGE: number = 0.1 -- A small turn either side of a yaw of 0
 local TURN: number = 2 * math.pi
 local STEPS: number = 65536 -- A u16 angle's steps a turn
+local LEAD_FRAMES: number = 3 -- Frames run before the one drawn between ticks, the turn on the third
+local HALF: number = 0.5 -- Halfway through a tick
 
--- A facing's u16 steps, as the step rounds it
+--[[
+    A facing's u16 steps, as the step rounds it
+--]]
+
 local function steps(facing: number): number
 	return math.round(facing / TURN * STEPS) % STEPS
 end
 
--- A walk ahead that turns to the given yaw from the third command on
+--[[
+    A walk ahead that turns to the given yaw from the third command on
+--]]
+
 local function turning(before: number, after: number): (command: any, count: number) -> ()
 	return function (command: any, count: number)
 		command.forward = 1
@@ -32,7 +39,10 @@ local function turning(before: number, after: number): (command: any, count: num
 	end
 end
 
--- The facing between two on the shortest arc, as the drawn body takes it
+--[[
+    The facing between two on the shortest arc, as the drawn body takes it
+--]]
+
 local function between(rig: any, from: number, to: number, fraction: number): number
 	local start: number = steps(from)
 	local arc: number = (steps(to) - start + STEPS / 2) % STEPS - STEPS / 2
@@ -45,7 +55,7 @@ return function (): (boolean, string | nil)
 	local Math: any = rig.Math
 	rig.input = turning(0, QUARTER)
 	rig.spawn()
-	rig.frames(3)
+	rig.frames(LEAD_FRAMES)
 
 	local dt: number = rig.delta * 0.6
 	local fraction: number = dt / rig.delta
@@ -73,10 +83,10 @@ return function (): (boolean, string | nil)
 	local wrap: any = Harness.new()
 	wrap.input = turning(-NUDGE, NUDGE)
 	wrap.spawn()
-	wrap.frames(3)
-	wrap.frames(1, wrap.delta * 0.5)
+	wrap.frames(LEAD_FRAMES)
+	wrap.frames(1, wrap.delta * HALF)
 
-	local across: number = between(wrap, wrap.twin(2).facing, wrap.twin(3).facing, 0.5)
+	local across: number = between(wrap, wrap.twin(2).facing, wrap.twin(3).facing, HALF)
 	local drawnAcross: number = wrap.Predict.state().facing
 	if drawnAcross ~= across or math.abs(math.sin(drawnAcross)) > NUDGE / 10 then
 		return false, `Halfway across a yaw of 0 the drawn facing was {drawnAcross}, not {across} on the short arc`

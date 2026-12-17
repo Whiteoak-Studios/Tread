@@ -5,8 +5,9 @@
 
 --!strict
 --!native
+local Constants = require(script.Parent.Parent.Constants)
 
-local WRAP: number = 2 ^ 16 -- The numbers a u16 holds
+local WRAP: number = Constants.U16_VALUES -- The numbers a u16 holds
 local HALF: number = WRAP / 2
 
 local Sequence = {}

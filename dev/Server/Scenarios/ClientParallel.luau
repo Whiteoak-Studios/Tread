@@ -14,36 +14,18 @@ local Tread = require(Packages.Tread)
 
 local ClientLines = require(ServerScriptService.Server.Bots.ClientLines)
 local Config = require(ServerScriptService.Server.Bots.Config)
-local Fleet = require(ServerScriptService.Server.Bots.Fleet)
 local Game = require(ServerScriptService.Server.Game)
 local Run = require(ServerScriptService.Server.Bots.Run)
+local SetDown = require(ServerScriptService.Server.Functions.SetDown)
 
 local TIMING: Config.Timing = require(ServerScriptService.Server.Config.ClientParallel).timing
 local CORES: string = require(ServerScriptService.Server.Config.ClientParallel).attributes.cores
 local BEND: string = require(ServerScriptService.Server.Config.ClientParallel).attributes.bend
 local RATE: { perSecond: number, burst: number } = require(ServerScriptService.Server.Config.ClientParallel).rate
 local WAIT: number = require(ServerScriptService.Server.Config.ClientParallel).wait
-local TEAM: number? = require(ServerScriptService.Server.Bots.Config).scenarios.G5.groups[1].team
-local BESIDE: number = require(ServerScriptService.Server.Config.ClientCost).beside
-local LIFT: number = require(ServerScriptService.Server.Config.ClientCost).lift
+local TEAM: number? = require(ServerScriptService.Server.Bots.Config.Scenarios).G5.groups[1].team
 local LOAD: string = "G5" -- The bot harness's load each window is measured beside
 local SEPARATOR: string = "; " -- Between the parts of one line
-
--- Sets every real player holding a character down beside the first bot built, each a further step along X
-local function setDown(entries: { any })
-	local first: Fleet.Entry? = entries[1]
-	if not first then
-		error(`{LOAD} built no bot to set the real players down beside`, 0)
-	end
-
-	local feet: Vector3 = first.character:getState().root
-	for index: number, player: Player in Players:GetPlayers() do
-		local character: Tread.Character? = Game.characterOf(player)
-		if character then
-			character:teleport(CFrame.new(feet + Vector3.new(BESIDE * index, LIFT, 0)))
-		end
-	end
-end
 
 --[[
     One probe's window on its attribute beside one run of the load, giving
@@ -54,7 +36,7 @@ end
 local function probed(attribute: string): (boolean, string)
 	local window: ClientLines.Window = ClientLines.new(attribute, WAIT)
 	local stop: () -> () = ClientLines.listen(window, RATE)
-	local probe: Run.Probe = ClientLines.probe(window, setDown)
+	local probe: Run.Probe = ClientLines.probe(window, SetDown(LOAD, Game.characterOf))
 	local ran: boolean, passed: any, line: any = pcall(Run.run, LOAD, TIMING, probe, nil, nil)
 
 	-- Everything it set goes, whatever the run did

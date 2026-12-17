@@ -15,8 +15,11 @@ local EXACT: number = 256
 local CFRAMES: number = 256
 local WORD: number = 4294967296 -- 2^32, above every hash
 
+-- One section's name, values a record and records
+type Section = { name: string, width: number, records: number }
+
 -- Each section's name, values a record and records, in the battery's order
-local EXPECTED: { { name: string, width: number, records: number } } = {
+local EXPECTED: { Section } = {
 	{ name = "math.lerp", width = 1, records = LERP },
 	{ name = "a + (b - a) * t", width = 1, records = LERP },
 	{ name = "a % b", width = 1, records = LERP },
@@ -55,7 +58,11 @@ local EXPECTED: { { name: string, width: number, records: number } } = {
 	{ name = "Part.CFrame written skewed", width = 12, records = CFRAMES },
 }
 
--- The first thing in a value that is not a plain string, number or table without a metatable, or nil when it is all plain
+--[[
+    The first thing in a value that is not a plain string, number or table
+    without a metatable, or nil when it is all plain
+--]]
+
 local function unplain(value: unknown, path: string): string?
 	if type(value) == "string" or type(value) == "number" then
 		return nil
@@ -75,7 +82,10 @@ local function unplain(value: unknown, path: string): string?
 	return nil
 end
 
--- Whether a number is a whole 32-bit word, as every hash must be
+--[[
+    Whether a number is a whole 32-bit word, as every hash must be
+--]]
+
 local function isWord(value: number): boolean
 	return value >= 0 and value < WORD and value == math.floor(value)
 end
@@ -91,7 +101,7 @@ return function (): (boolean, string | nil)
 	end
 
 	local values: number = 0
-	for index: number, expected in EXPECTED do
+	for index: number, expected: Section in EXPECTED do
 		local entry: any = result.sections[index]
 		if entry.name ~= expected.name or entry.width ~= expected.width or entry.records ~= expected.records then
 			local shape: string = `"{entry.name}" with {entry.records} records of {entry.width}`

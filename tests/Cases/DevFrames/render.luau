@@ -42,8 +42,9 @@ local CPU: { number } = {
 
 local GPU_SAMPLES: number = 20 -- GPU times, every one a 0
 
-local LINE: string = "Stats.RenderCPUFrameTime p50/p95/p99 0.01/0.019/0.02, 2 of 20 read 0, "
-	.. "Stats.RenderGPUFrameTime p50/p95/p99 0/0/0, 20 of 20 read 0"
+local CPU_LINE: string = "Stats.RenderCPUFrameTime p50/p95/p99 0.01/0.019/0.02, 2 of 20 read 0"
+local GPU_LINE: string = "Stats.RenderGPUFrameTime p50/p95/p99 0/0/0, 20 of 20 read 0"
+local LINE: string = `{CPU_LINE}, {GPU_LINE}`
 
 return function (): (boolean, string | nil)
 	local loaded: Harness.Loaded = Harness.load()

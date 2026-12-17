@@ -1,8 +1,7 @@
 --[[
-    A player carrying the viewer's team is never hidden or tested, behind
-    walls or not, while one on another team or none is; a team lasts only
-    the life it was given for, nil takes it away, and a sleeper on the
-    viewer's team is still tested
+    A player on the viewer's team is never hidden or tested while one on
+    another team or none is; a team lasts the life it was given for, nil takes
+    it away, and a sleeper on the viewer's team is still tested
 --]]
 
 --!strict

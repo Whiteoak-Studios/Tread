@@ -33,6 +33,7 @@ local STEPS: { Step } = {
 	{ posture = "Downed", joins = false, raised = false },
 }
 
+-- How far apart two CFrames stand and face, summed
 local function apart(a: any, b: any): number
 	return (a.Position - b.Position).Magnitude + (a.LookVector - b.LookVector).Magnitude
 end

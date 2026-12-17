@@ -1,8 +1,7 @@
 --[[
-    A turn after a run the relay budget left its viewer, with relay ticks
-    skipped besides, counts every tick since its last turn but holds each
-    pair's credit to 2 band ticks, so a 10 Hz target's records after the
-    gap come as a short burst, not one as long as the gap
+    A turn after the budget left its viewer and ticks were skipped holds
+    each pair's credit to 2 band ticks, so a 10 Hz target's records after
+    the gap come as a short burst, not one as long as the gap
 --]]
 
 --!strict

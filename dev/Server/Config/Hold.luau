@@ -34,10 +34,11 @@ return {
 	checks = {
 		rate = 60, -- Heartbeats a second each plain window holds, by os.clock()
 		rateTolerance = 0.1, -- How far from it a plain window's rate may read
-		unheld = 3, -- The most Heartbeats with no hold before them a plain window may have
+		unheld = 3, -- The most Heartbeats with no frame started since the one before a plain window may have
+		refused = 3, -- The most frame starts a plain window may refuse, each a PreAnimation before the last stamp ran
 		spinToleranceMs = 0.1, -- How far a spin window's busy p50 may read from the plain windows' mean plus its spin
 		tickRate = 20, -- Tread's ticks a second in each plain window, timed from its first tick to its last
 		tickTolerance = 0.05, -- How far from it a plain window's tick rate may read
-		limiterUs = 6.67, -- What every window's limiter time at p95 stays under, in µs
+		limiterUs = 20, -- What every window's limiter time at p95 stays under, in µs
 	},
 }

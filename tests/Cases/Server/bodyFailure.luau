@@ -1,9 +1,7 @@
 --[[
-    Each body steps under a pcall of its own: a character whose pre-command
-    hook throws, and one whose rules throw inside its step, are each left
-    where they stood and reported as stage simulate with their bot, an NPC
-    whose rules throw is reported as stage npcs with no player, and the
-    character between them still steps every tick
+    Each body steps under its own pcall: a character whose hook or rules
+    throw stays put and is reported as simulate with its bot, an NPC whose
+    rules throw as npcs with no player, and the one between still steps
 --]]
 
 --!strict

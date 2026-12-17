@@ -16,6 +16,7 @@ local GENERATION: number = 1
 local COMMAND: number = 40
 local TICK: number = 300
 local HEADROOM: number = 1e-6 -- How far a float32 Vector3 may sit from the vector it was copied from
+local NO_TIME: number = 0 -- A frame's length that runs no tick
 
 return function (): (boolean, string | nil)
 	local rig: any = Handle.new()
@@ -57,7 +58,7 @@ return function (): (boolean, string | nil)
 	end
 
 	-- A frame of no time finds the body's eye without moving it, and getEye gives what the frame found
-	rig.frames(1, 0)
+	rig.frames(1, NO_TIME)
 	local drawnEye: Vector3, drawnLook: Vector3 = handle:getEye()
 	if drawnEye ~= state.eye or drawnLook ~= state.look then
 		return false,

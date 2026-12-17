@@ -23,10 +23,19 @@ local UNLEANED: number = 0 -- Degrees of lean, none
 local NEAR: number = 1e-5 -- A vector holds float32, so a placed point sits within its rounding of the oracle's
 local STUDIO_NEAR: number = 1e-4 -- The four places Studio's figures were read to
 
--- Studio 0.746's CFrame.Angles(0.5, 0, -0.3) * Vector3.yAxis, which Lune's own CFrame must give
+-- Studio's CFrame.Angles(0.5, 0, -0.3) * Vector3.yAxis, which Lune's own CFrame must give
 local STUDIO_PITCH: number = 0.5
 local STUDIO_LEAN: number = 0.3 -- Radians
 local STUDIO_TURNED: vector = vector.create(0.2955, 0.8384, 0.458)
+
+-- A pitch at a yaw with no lean, and where it must put the axis' top
+type Tilt = { name: string, yaw: number, pitch: number, want: vector }
+
+-- A placed point the pitch must leave where a level pitch puts it
+type Kept = { name: string, got: vector, want: vector }
+
+-- A placed point above the waist, and the own-space point it was placed from
+type Above = { name: string, got: vector, at: vector }
 
 -- An own-space capsule on Vector3, as the shared table gives one
 local function capsule(from: vector, to: vector): any
@@ -62,6 +71,7 @@ local function composed(at: vector, yaw: number, lean: number, pitch: number): v
 	return vector.create(world.X, world.Y, world.Z)
 end
 
+-- How far apart two points sit
 local function apart(a: vector, b: vector): number
 	return vector.magnitude(a - b)
 end
@@ -120,13 +130,13 @@ return function (): (boolean, string | nil)
 	local upright: any = Shapes.cross(axis)
 	local tipped: any = Shapes.cross(axis)
 
-	local expected: { { name: string, yaw: number, pitch: number, want: vector } } = {
+	local expected: { Tilt } = {
 		{ name = "facing -Z, up", yaw = 0, pitch = TIPPED, want = FEET + vector.create(0, 3.7320508, 1) },
 		{ name = "facing -Z, down", yaw = 0, pitch = -TIPPED, want = FEET + vector.create(0, 3.7320508, -1) },
 		{ name = "facing -X, up", yaw = QUARTER, pitch = TIPPED, want = FEET + vector.create(1, 3.7320508, 0) },
 	}
 
-	for _, case in expected do
+	for _, case: Tilt in expected do
 		Shapes.place(upright, tipped, FEET, case.yaw, UNLEANED, case.pitch)
 		if apart(tipped.body.to, case.want) > NEAR then
 			return false, `{case.name}, the axis' top at 4 studs sat at {tipped.body.to}, not {case.want}`
@@ -140,26 +150,26 @@ return function (): (boolean, string | nil)
 	Shapes.place(shapes, level, FEET, TURNED, LEAN, LEVEL)
 	Shapes.place(shapes, into, FEET, TURNED, LEAN, STEEP)
 
-	local below: { { name: string, got: vector, want: vector } } = {
+	local below: { Kept } = {
 		{ name = "body's bottom", got = into.body.from, want = level.body.from },
 		{ name = "hips' bottom", got = into.zones.hips.from, want = level.zones.hips.from },
 		{ name = "hips' top, on the waist", got = into.zones.hips.to, want = level.zones.hips.to },
 	}
 
-	for _, point in below do
+	for _, point: Kept in below do
 		if point.got ~= point.want then
 			return false, `The pitch moved the {point.name}, at or below the waist, to {point.got} from {point.want}`
 		end
 	end
 
 	-- 4) Above it, with the lean and the pitch together, every point sits where Roblox's CFrames put it
-	local above: { { name: string, got: vector, at: vector } } = {
+	local above: { Above } = {
 		{ name = "body's top", got = into.body.to, at = shapes.body.to },
 		{ name = "head's bottom", got = into.zones.head.from, at = shapes.zones.head.from },
 		{ name = "head's top", got = into.zones.head.to, at = shapes.zones.head.to },
 	}
 
-	for _, point in above do
+	for _, point: Above in above do
 		local want: vector = composed(point.at, TURNED, LEAN, STEEP)
 		if apart(point.got, want) > NEAR then
 			return false, `Leaning and pitched, the {point.name} sat at {point.got}, not the CFrames' {want}`

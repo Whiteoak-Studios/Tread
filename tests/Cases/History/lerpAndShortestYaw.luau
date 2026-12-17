@@ -45,7 +45,7 @@ return function (): (boolean, string | nil)
 	local from: number = math.round(350 / 360 * STEPS)
 	local to: number = math.round(10 / 360 * STEPS)
 
-	local state = State.new()
+	local state: any = State.new()
 	state.position = vector.create(0, 2, 0)
 	state.facing = from / STEPS * 2 * math.pi
 	History.write(SLOT, 30, state, 0)
@@ -57,7 +57,7 @@ return function (): (boolean, string | nil)
 	table.clear(lerps)
 	table.clear(differences)
 
-	local half = History.sampleAt(SLOT, 30.5)
+	local half: any = History.sampleAt(SLOT, 30.5)
 	if half == nil then
 		return false, "A read between the two samples answered nil"
 	end

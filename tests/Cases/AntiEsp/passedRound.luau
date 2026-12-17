@@ -1,8 +1,7 @@
 --[[
-    AntiEsp.passed opens the relay's round as an ask does when it is a
-    run's first call, so the pairs it keeps carry that run's round and a
-    viewer neither asked nor passed in it is dropped, while a count of 0
-    opens none; and its refusals
+    AntiEsp.passed as a run's first call opens its round as an ask does, so a
+    viewer neither asked nor passed in it is dropped, while a count of 0 opens
+    none; and its refusals
 --]]
 
 --!strict
@@ -15,11 +14,13 @@ local INTERVAL: number = 0.5 -- Seconds between a visible pair's rechecks, at th
 
 -- Each run after the first: whether the other viewer asks, after passed, and passed's count; and whether each
 -- viewer's pair is rechecked at that run's slice, one interval on
-local RUNS: { { asks: boolean, count: number, left: boolean, other: boolean } } = {
+local RUNS: { Run } = {
 	{ asks = true, count = 1, left = true, other = true }, -- passed first, then the other's ask, in one round
 	{ asks = false, count = 1, left = true, other = false }, -- passed alone opens a round the other isn't in
 	{ asks = false, count = 0, left = true, other = false }, -- A count of 0 opens none, so the kept pair stays
 }
+
+type Run = { asks: boolean, count: number, left: boolean, other: boolean }
 
 return function (): (boolean, string | nil)
 	-- 1) The refusals: before start, and a value that is no slot
@@ -53,7 +54,11 @@ return function (): (boolean, string | nil)
 	local target: number = harness:body("Player", vector.create(20, 0, 0))
 	local head: number = harness.server.antiEsp.aim.Stand[1].up
 
-	-- Whether a slice's rays held one from a viewer's eye, at the target's head with every ray open
+	--[[
+	    Whether a slice's rays held one from a viewer's eye, at the target's
+	    head with every ray open
+	--]]
+
 	local function rechecked(viewer: any): boolean
 		for _, ray: any in harness.rays do
 			if ray.origin.z == viewer.position.z and ray.to.y == head then
@@ -68,7 +73,7 @@ return function (): (boolean, string | nil)
 	AntiEsp.isHidden(other, target)
 	harness:slice(0)
 
-	for index: number, run in RUNS do
+	for index: number, run: Run in RUNS do
 		AntiEsp.passed(left, { target }, run.count)
 		if run.asks then
 			AntiEsp.isHidden(other, target)

@@ -1,8 +1,7 @@
 --[[
-    A sleeper and a body are drawn lying whatever their records hold: on
-    the ground in the Downed posture at rest, with no sprint, aim, lean or
-    aim pitch, at the record's place and yaw, while a player with the same
-    records stands
+    A sleeper and a body are drawn lying whatever their records hold, Downed
+    on the ground at rest with no sprint, aim, lean or pitch, at the record's
+    place and yaw, while a player with the same records stands
 --]]
 
 --!strict

@@ -15,8 +15,14 @@ local SPAN: number = 1 -- Seconds of frames the offset shrinks over
 local SPAWN_X: number = -20 -- On the fixture floor, clear of every other part around the origin's z
 local SHIFT: number = 1 -- Studs along +Z the server's state sits from the prediction, onto z = 0
 local TOLERANCE: number = 1e-3 -- The share of the offset two runs may differ by, from float32 rounding each frame
+local FRAMES: number = 4 -- Commands predicted before the server's state arrives
+local DEPTH: number = 2
 
--- Stands still, the game's declared fields at rest, so the predicted path holds at z = 0 after the correction
+--[[
+    Stands still, the game's declared fields at rest, so the predicted path
+    holds at z = 0 after the correction
+--]]
+
 local function stand(command: any, _: number)
 	command.fields.slot = 0
 	command.fields.shots = {}
@@ -32,11 +38,11 @@ local function left(rate: number, floor: number): (number, number, number)
 	local rig: any = Harness.new({ spawn = vector.create(SPAWN_X, floor, -SHIFT) })
 	rig.input = stand
 	rig.spawn()
-	rig.frames(4)
+	rig.frames(FRAMES)
 
 	local server: any = rig.twin(2)
 	server.position += vector.create(0, 0, SHIFT)
-	rig.Predict.receive(rig.owner(server, 2))
+	rig.Predict.receive(rig.owner(server, DEPTH))
 
 	local start: number = rig.Predict.state().position.z
 	rig.frames(rate * SPAN, 1 / rate)

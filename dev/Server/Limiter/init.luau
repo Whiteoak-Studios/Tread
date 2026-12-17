@@ -1,7 +1,7 @@
 --[[
-    The dev server's frame hold: holds each frame to its set length at
-    PreAnimation, keeps the readings in windows of fixed histograms, and
-    gives each run of the live panel's queue a window, published as it closes
+    The dev server's frame limiter: times each frame from PreAnimation to
+    a stamp Heartbeat defers, in windows of fixed histograms, and gives
+    each run of the live panel's queue a window, published as it closes
 --]]
 
 --!strict
@@ -33,14 +33,14 @@ export type Window = {
 	startTime: number, -- time() as it opened
 	startHeapKb: number, -- The Luau heap as it opened, read after its histograms were made
 	heartbeats: number,
-	unheld: number, -- Heartbeats with no hold since the one before
-	refused: number, -- Holds refused, each a second PreAnimation before a Heartbeat
+	unheld: number, -- Heartbeats with no frame started since the one before
+	refused: number, -- Frame starts refused, each a PreAnimation while the last frame's stamp is still to run
 	over: number, -- Frames busy past FRAME_SECONDS
 	busy: Histogram.Histogram, -- Each frame's busy time, in ms
 	spun: Histogram.Histogram, -- Stats.HeartbeatTime on the frames marked spun, in ms
 	unspun: Histogram.Histogram, -- And on the rest
 	delta: Histogram.Histogram, -- Heartbeat's deltaTime, in ms
-	limiter: Histogram.Histogram, -- The limiter's own time each hold, in µs
+	limiter: Histogram.Histogram, -- The limiter's own time each frame, in µs
 }
 
 type Busy = { p50: number, p90: number, p95: number, p99: number, max: number, over: number }
@@ -60,7 +60,7 @@ export type Summary = {
 	refused: number,
 	timeDriftMs: number, -- time()'s span less os.clock()'s
 	busyMs: Busy, -- over counts the frames busy past FRAME_SECONDS
-	fpsP10: number, -- 1,000 over the larger of the busy p90 and the frame, in ms, or 0 with no frame held
+	fpsP10: number, -- 1,000 over the larger of the busy p90 and the frame, in ms, or 0 with no frame timed
 	heartbeatTimeMs: { spun: Spread, unspun: Spread },
 	deltaMs: Delta,
 	limiterUs: Own,
@@ -69,14 +69,18 @@ export type Summary = {
 }
 
 local Open: { Window } = {} -- Every window open, in the order they opened
-local Windows: Folder? = nil -- Where run windows are published, made as the hold starts
+local Windows: Folder? = nil -- Where run windows are published, made as the limiter starts
+local Running: (() -> string?)? = nil -- The live panel's run going, given as the limiter starts
 local Following: string? = nil -- The run the run window open follows
 local RunWindow: Window? = nil
-local Runs: number = 0 -- Run windows opened since the hold started
-local LastRelease: number = 0 -- When the last hold let its frame go
-local Held: boolean = false -- Whether the frame since the last Heartbeat has been held
+local Runs: number = 0 -- Run windows opened since the limiter started
+local LastStart: number = 0 -- The latest frame start accepted, by os.clock(), 0 before the first
+local Finish: number = 0 -- The latest stamp's os.clock(), where the busy time of the frame it closed ends
+local Closes: number = 0 -- The latest start as the last Heartbeat saw it, the one its stamp closes
+local Opened: boolean = false -- Whether a frame has started and its stamp is still to close it
+local Queued: boolean = false -- Whether a stamp is queued and still to run
 local Spun: boolean = false -- Whether the frame running was marked spun
-local HeartbeatSeconds: number = 0 -- The Heartbeat handler's own time on the frame before
+local HeartbeatSeconds: number = 0 -- The Heartbeat handler's own time on the frame its stamp closes
 
 local Limiter = {}
 
@@ -197,7 +201,7 @@ end
 
 --[[
     One line of a window's figures for the Output, from its summary or its
-    JSON decoded. A window that held no frame says so, every figure 0
+    JSON decoded. A window that timed no frame says so, every figure 0
 --]]
 
 function Limiter.line(summary: Summary): string
@@ -217,36 +221,39 @@ function Limiter.line(summary: Summary): string
 	local overflow: Overflow = summary.overflow
 
 	local drift: string = `time() drifts {figure(summary.timeDriftMs)} ms`
+	local head: string = `{label}: {pace}, {rate}, {drift}`
 	local busyLow: string = `busy ms p50 {figure(busy.p50)}, p90 {figure(busy.p90)}, p95 {figure(busy.p95)}`
 	local busyHigh: string = `p99 {figure(busy.p99)}, max {figure(busy.max)}, {busy.over} past the frame`
 	local fps: string = `server FPS p10 {figure(summary.fpsP10)}`
 	local spunMs: string = `spun p50 {figure(spun.p50)}, p95 {figure(spun.p95)}, max {figure(spun.max)}`
 	local unspunMs: string = `unspun p50 {figure(unspun.p50)}, p95 {figure(unspun.p95)}, max {figure(unspun.max)}`
+	local heartbeat: string = `HeartbeatTime ms {spunMs} of {spun.count}, {unspunMs} of {unspun.count}`
 	local deltaMs: string = `deltaTime ms p50 {figure(delta.p50)}, p99 {figure(delta.p99)}, max {figure(delta.max)}`
 	local ownLow: string = `limiter µs p50 {figure(own.p50)}, p95 {figure(own.p95)}`
 	local ownHigh: string = `p99 {figure(own.p99)}, max {figure(own.max)}`
 	local heap: string = `heap {summary.heapKb.start} KB to {summary.heapKb.finish} KB`
 	local pastBusy: string = `busy {overflow.busy}, spun {overflow.spun}, unspun {overflow.unspun}`
 	local pastRest: string = `deltaTime {overflow.delta}, limiter {overflow.limiter}`
+	local past: string = `past the top bin: {pastBusy}, {pastRest}`
 
-	return `{label}: {pace}, {rate}, {drift}; {busyLow}, {busyHigh}; {fps}; HeartbeatTime ms {spunMs} of {spun.count}, {unspunMs} of {unspun.count}; {deltaMs}; {ownLow}, {ownHigh}; {heap}; past the top bin: {pastBusy}, {pastRest}`
+	return `{head}; {busyLow}, {busyHigh}; {fps}; {heartbeat}; {deltaMs}; {ownLow}, {ownHigh}; {heap}; {past}`
 end
 
--- Marks the frame running as spun, which its hold files Stats.HeartbeatTime under
+-- Marks the frame running as spun, which its stamp files Stats.HeartbeatTime under
 function Limiter.mark()
 	Spun = true
 end
 
---[[
-    PreAnimation's hold, at most once a Heartbeat: records the frame's busy
-    time since the last release, spins until a frame after that release,
-    then releases. A frame already past it goes at once
---]]
+-- The latest start accepted and the latest stamp by os.clock(), at a frame's PreSimulation its start and the last finish
+function Limiter.stamps(): (number, number)
+	return LastStart, Finish
+end
 
-local function hold()
+-- PreAnimation's start of a frame, where its busy time starts, refused while the last frame's stamp is still to run
+local function starting()
 	local now: number = os.clock()
 
-	if Held then
+	if Opened then
 		for _, window: Window in Open do
 			window.refused += 1
 		end
@@ -254,55 +261,25 @@ local function hold()
 		return
 	end
 
-	Held = true
-
-	-- The mark covers the frame this hold closes, its Heartbeat included
-	local spun: boolean = Spun
-	Spun = false
-
-	local busySeconds: number = now - LastRelease
-	local busyMs: number = busySeconds * MILLISECONDS_PER_SECOND
-	local heartbeatMs: number = Stats.HeartbeatTime * MILLISECONDS_PER_SECOND
-
-	for _, window: Window in Open do
-		window.busy:add(busyMs)
-
-		if busySeconds > FRAME_SECONDS then
-			window.over += 1
-		end
-
-		local heartbeatTime: Histogram.Histogram = spun and window.spun or window.unspun
-		heartbeatTime:add(heartbeatMs)
-	end
-
-	-- The limiter's own time is this hold's up to here and the Heartbeat handler's on the frame before
-	local limiterUs: number = (os.clock() - now + HeartbeatSeconds) * MICROSECONDS_PER_SECOND
-	for _, window: Window in Open do
-		window.limiter:add(limiterUs)
-	end
-
-	local releaseAt: number = LastRelease + FRAME_SECONDS
-	repeat
-		local spinning: number = os.clock()
-	until spinning >= releaseAt
-
-	LastRelease = os.clock()
+	Opened = true
+	LastStart = now
 end
 
--- Heartbeat's count: each window's Heartbeat and deltaTime, and whether a hold came since the one before
+-- Heartbeat's count: each window's Heartbeat and deltaTime, and whether a frame started since the Heartbeat before
 local function count(deltaTime: number)
 	local deltaMs: number = deltaTime * MILLISECONDS_PER_SECOND
+	local started: boolean = Opened and LastStart ~= Closes
 
 	for _, window: Window in Open do
 		window.heartbeats += 1
 		window.delta:add(deltaMs)
 
-		if not Held then
+		if not started then
 			window.unheld += 1
 		end
 	end
 
-	Held = false
+	Closes = LastStart
 end
 
 -- Publishes a closed run window under the folder, named by its index, and prints its line
@@ -341,11 +318,50 @@ local function follow(name: string?)
 	end
 end
 
+-- The stamp Heartbeat defers past every Heartbeat handler, closing the frame that Heartbeat saw while it is the latest
+local function finish()
+	Finish = os.clock()
+	Queued = false
+
+	if Opened and Closes == LastStart then
+		Opened = false
+
+		-- The mark covers the frame this stamp closes, its Heartbeat included
+		local spun: boolean = Spun
+		Spun = false
+
+		local busySeconds: number = Finish - LastStart
+		local busyMs: number = busySeconds * MILLISECONDS_PER_SECOND
+		local heartbeatMs: number = Stats.HeartbeatTime * MILLISECONDS_PER_SECOND
+
+		for _, window: Window in Open do
+			window.busy:add(busyMs)
+
+			if busySeconds > FRAME_SECONDS then
+				window.over += 1
+			end
+
+			local heartbeatTime: Histogram.Histogram = spun and window.spun or window.unspun
+			heartbeatTime:add(heartbeatMs)
+		end
+	end
+
+	-- The limiter's own time is this stamp's up to here and the Heartbeat handler's on the frame it closes
+	local limiterUs: number = (os.clock() - Finish + HeartbeatSeconds) * MICROSECONDS_PER_SECOND
+	for _, window: Window in Open do
+		window.limiter:add(limiterUs)
+	end
+
+	-- A switch of run window stays out of the limiter's own time, so no run's first frame carries the last one's close
+	if Running then
+		follow(Running())
+	end
+end
+
 --[[
-    Starts the hold for the life of the server: makes the folder run windows
-    are published in, then holds at PreAnimation and counts at Heartbeat,
-    where running, the live panel's run going, is followed. It runs once a
-    server
+    Starts the limiter for the life of the server: makes the folder run
+    windows are published in, then starts each frame at PreAnimation and
+    counts it at Heartbeat, whose stamp closes it. It runs once a server
 --]]
 
 function Limiter.start(running: () -> string?)
@@ -357,23 +373,26 @@ function Limiter.start(running: () -> string?)
 	windows.Name = FOLDER
 	windows.Parent = ServerStorage
 	Windows = windows
-
-	LastRelease = os.clock()
+	Running = running
 
 	-- Both live as long as the server, and nothing disconnects them
-	RunService.PreAnimation:Connect(hold)
+	RunService.PreAnimation:Connect(starting)
 	RunService.Heartbeat:Connect(function (deltaTime: number)
 		local entered: number = os.clock()
 		count(deltaTime)
-		local name: string? = running()
-		HeartbeatSeconds = os.clock() - entered
 
-		-- A switch of run window stays out of the limiter's own time, so no run's first hold carries the last one's close
-		follow(name)
+		-- Whiteoak TODO: task.defer makes one small thread a frame, which each window's heap reads; one thread made
+		-- at start and deferred again each frame makes none, once code style §6.4 allows a thread to be made that way
+		if not Queued then
+			Queued = true
+			task.defer(finish)
+		end
+
+		HeartbeatSeconds = os.clock() - entered
 	end)
 end
 
--- Whether the hold has started
+-- Whether the limiter has started
 function Limiter.on(): boolean
 	return Windows ~= nil
 end

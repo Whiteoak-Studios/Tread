@@ -7,6 +7,11 @@
 local Seeded = {}
 Seeded.__index = Seeded
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Packages = ReplicatedStorage.Packages
+
+local Math = require(Packages.Tread.Step.Math)
+
 local MODULUS: number = 2 ^ 31 - 1 -- The generator's prime, inside which every product stays exact in a double
 local MULTIPLIER: number = 48271
 
@@ -41,7 +46,7 @@ end
 
 -- A number from min up to but never max
 function Seeded.number(self: Self, min: number, max: number): number
-	return min + (max - min) * self:next()
+	return Math.lerp(min, max, self:next())
 end
 
 -- A whole number from min to max, both included

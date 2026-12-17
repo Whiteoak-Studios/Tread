@@ -1,8 +1,7 @@
 --[[
-    The bot panel opens and closes on its key, and on a touch screen with
-    no keyboard on its one button, telling the server each time; its spawn
-    sends the count and the choices cycled to, a count the event can't
-    carry is refused on the panel, and its key drives nothing else
+    The bot panel's key, or a touch screen's one button with no keyboard, opens
+    and closes it, telling the server; its spawn sends the count and choices
+    cycled to, refuses counts the event can't carry; the key drives nothing else
 --]]
 
 --!strict
@@ -85,6 +84,7 @@ local function start(device: Handle.Device): Panel
 	module.Name = "BotPanel"
 	module.Parent = mounted.config.Parent
 
+	-- A stand-in inbound event that keeps the panel's listener under name
 	local function listen(name: string): any
 		return {
 			on = function (callback: Callback): () -> ()
@@ -142,7 +142,10 @@ local function start(device: Handle.Device): Panel
 	}
 end
 
--- The buttons a player sees: each in a ScreenGui that is showing
+--[[
+    The buttons a player sees: each in a ScreenGui that is showing
+--]]
+
 local function onScreen(playerGui: any): { any }
 	local buttons: { any } = {}
 	for _, descendant: any in playerGui:GetDescendants() do
@@ -154,7 +157,10 @@ local function onScreen(playerGui: any): { any }
 	return buttons
 end
 
--- The panel's part of that name
+--[[
+    The panel's part of that name
+--]]
+
 local function part(panel: Panel, name: string): any
 	for _, descendant: any in panel.playerGui:GetDescendants() do
 		if descendant.Name == name and descendant:FindFirstAncestor("DevBots") then
@@ -165,7 +171,11 @@ local function part(panel: Panel, name: string): any
 	error(`The bot panel has no part named {name}`)
 end
 
--- A tap on a button, firing what its Activated connects; false when nothing does
+--[[
+    A tap on a button, firing what its Activated connects; false when nothing
+    does
+--]]
+
 local function tap(button: any): boolean
 	local callbacks: { Callback }? = Activated[button]
 	if not callbacks or #callbacks == 0 then
@@ -179,7 +189,11 @@ local function tap(button: any): boolean
 	return true
 end
 
--- Every Enum.KeyCode name written into the dev client's files under a folder, each once a place it is written
+--[[
+    Every Enum.KeyCode name written into the dev client's files under a
+    folder, each once a place it is written
+--]]
+
 local function keyNames(directory: string, into: { string })
 	for _, entry: string in fs.readDir(directory) do
 		local path: string = `{directory}/{entry}`

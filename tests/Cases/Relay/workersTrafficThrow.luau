@@ -31,6 +31,12 @@ return function (): (boolean, string | nil)
 
 	local made: { [string]: any } = {}
 	local Wire: any = Environment.load("src/Server/Relay/Wire.luau")
+
+	--[[
+	    The StandIn pool the relay makes, its send throwing for the second
+	    worker in the send's throwing run and noting what each hand-in carried
+	--]]
+
 	function made.new(count: number, name: string, remote: any, settings: any): any
 		local built: any = StandIn.new(count, name, remote, settings)
 		local send: any = built.send
@@ -73,12 +79,21 @@ return function (): (boolean, string | nil)
 		buffer.writef64(teams, slot * 8, 0 / 0)
 	end
 
+	--[[
+	    Anti-ESP's answers: every body lying, no team, every pair shown and
+	    none quiet
+	--]]
+
 	local function answers(viewers: { any }): any
 		local visible: buffer = buffer.create(#viewers * ROW_BYTES)
 		buffer.fill(visible, 0, ALL_SHOWN)
 
 		return { kinds = kinds, teams = teams, visible = visible, quiet = buffer.create(#viewers * ROW_BYTES) }
 	end
+
+	--[[
+	    Refuses a mark, which no quiet bit in the answers asks for
+	--]]
 
 	local function asked(_: any, _: { number }, _: number)
 		error("The case's answers set no quiet bit, so the relay hands it no mark")
@@ -89,6 +104,11 @@ return function (): (boolean, string | nil)
 	local throwing: boolean = false
 	local blocks: number = 0
 
+	--[[
+	    No traffic for any viewer, throwing for the second one while throwing
+	    is on
+	--]]
+
 	local function traffic(key: any): number
 		if throwing and key == viewers[2].key then
 			error("A planted failure of the traffic port")
@@ -97,9 +117,17 @@ return function (): (boolean, string | nil)
 		return 0
 	end
 
+	--[[
+	    Hides nothing from anyone
+	--]]
+
 	local function isHidden(_: any, _: number): boolean
 		return false
 	end
+
+	--[[
+	    Counts each block the relay sends
+	--]]
 
 	local function send(_: { any }, _: buffer)
 		blocks += 1

@@ -19,6 +19,7 @@ local Network = require(ReplicatedStorage.Shared.Network.Server)
 
 local ClipParts = require(ReplicatedStorage.Shared.Dev.ClipParts)
 local Programs = require(ServerScriptService.Server.Bots.Programs)
+local WaitFor = require(ServerScriptService.Server.Functions.WaitFor)
 
 local RATE: { perSecond: number, burst: number } = require(ServerScriptService.Server.Config.Clips).rate
 local CENTER: Vector3 = require(ServerScriptService.Server.Config.Clips).center
@@ -132,21 +133,6 @@ function Clips.record(server: Tread.Server, viewer: Key, frames: number): Record
 	}
 end
 
--- Waits a frame at a time until done says so or seconds pass, and gives whether it got there
-local function waitFor(seconds: number, done: () -> boolean): boolean
-	local deadline: number = os.clock() + seconds
-
-	while not done() do
-		if os.clock() >= deadline then
-			return false
-		end
-
-		RunService.Heartbeat:Wait()
-	end
-
-	return true
-end
-
 --[[
     Sends one list to a player in parts, a part a frame, so each of Volt's
     flushes carries one part and its packet stays under maxPacket. Gives
@@ -215,7 +201,7 @@ local function film(
 	local recording: Recording = Clips.record(server, walker.volt, frames)
 	made.recording = recording
 
-	local recorded: boolean = waitFor(RECORD_WAIT, function (): boolean
+	local recorded: boolean = WaitFor(RECORD_WAIT, function (): boolean
 		return #recording.ticks > frames
 	end)
 
@@ -235,7 +221,7 @@ local function film(
 	local parts: number = send(player, false, recording.ticks)
 	parts += send(player, true, recording.withheld)
 
-	local reported: boolean = waitFor(PLAY_WAIT, function (): boolean
+	local reported: boolean = WaitFor(PLAY_WAIT, function (): boolean
 		return Reports[player] ~= nil or player.Parent == nil
 	end)
 

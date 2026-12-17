@@ -57,7 +57,10 @@ local JSON_GAPS: string = `"gaps":[2,1,1,1,2]`
 local LINE: string =
 	"10 ticks in 27 frames, 23.478 a second first to last; Heartbeats between ticks 1: 2, 2: 1, 3: 1, 4: 1, longer: 2; 2 frames ran two or more, 2 dropped"
 
--- A dev module loaded fresh, with nothing in its scope but Lune's globals
+--[[
+    A dev module loaded fresh, with nothing in its scope but Lune's globals
+--]]
+
 local function load(path: string): any
 	return luau.load(fs.readFile(path), { debugName = path, environment = {} })()
 end

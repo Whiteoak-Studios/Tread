@@ -14,7 +14,11 @@ local MODERATOR: vector = vector.create(-3000, 0, 0)
 local BESIDE: vector = vector.create(15, 0, 0)
 local OTHER_SIDE: vector = vector.create(0, 0, 25)
 
--- A body at a place with a look and a held item of its own, and their packed bytes
+--[[
+    A body at a place with a look and a held item of its own, and their
+    packed bytes
+--]]
+
 local function dressed(harness: any, Harness: any, at: vector, head: number): (number, string, string)
 	local slot: number = harness:spawn("Player", at)
 	local look: { [string]: any } = { head = head }
@@ -26,7 +30,11 @@ local function dressed(harness: any, Harness: any, at: vector, head: number): (n
 	return slot, harness:pack("slot", look), harness:pack("held", held)
 end
 
--- Why a client's last run didn't reveal a slot with both parts of its look, or nil when it did
+--[[
+    Why a client's last run didn't reveal a slot with both parts of its look,
+    or nil when it did
+--]]
+
 local function revealedWhole(Harness: any, client: any, slot: number, look: string, held: string): string?
 	local entry: any = Harness.find(client.seen.looks, slot)
 	if Harness.count(client.seen.reveals, slot) ~= 1 then

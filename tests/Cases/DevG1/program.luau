@@ -24,9 +24,10 @@ type Want = {
 -- Why a step's command is not what it should be, or nil
 local function differs(step: number, command: any, want: Want): string?
 	local pressed: any = command.pressed
-	local got: string = `yaw {command.yaw}, forward {command.forward}, sprint {command.sprint}, crouch`
-		.. ` {command.crouch}, jump {command.jump}; pressed jump {pressed.jump}, crouch {pressed.crouch}, sprint`
-		.. ` {pressed.sprint}, aim {pressed.aim}`
+	local heading: string = `yaw {command.yaw}, forward {command.forward}, sprint {command.sprint}`
+	local stance: string = `crouch {command.crouch}, jump {command.jump}`
+	local presses: string = `pressed jump {pressed.jump}, crouch {pressed.crouch}`
+	local got: string = `{heading}, {stance}; {presses}, sprint {pressed.sprint}, aim {pressed.aim}`
 
 	if
 		command.yaw ~= want.yaw

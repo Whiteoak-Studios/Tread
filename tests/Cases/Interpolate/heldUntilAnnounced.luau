@@ -1,8 +1,7 @@
 --[[
-    A reveal, look entry or record for a slot the slot table hasn't
-    announced, or has announced at an older generation, waits for its
-    entry; a hide drops the reveal it follows, and a newer generation's
-    entries replace an older one's
+    A reveal, look or record for a slot the slot table hasn't announced, or
+    announced at an older generation, waits for its entry; a hide drops the
+    reveal it follows, and a newer generation's entries replace an older one's
 --]]
 
 --!strict
@@ -20,6 +19,7 @@ return function (): (boolean, string | nil)
 	local viewer = Viewer.new()
 	local Interpolate: any = viewer.Interpolate
 
+	-- How many reveals the viewer was told for a slot
 	local function count(slot: number): number
 		local found: number = 0
 		for _, told: { [string]: any } in viewer.reveals do

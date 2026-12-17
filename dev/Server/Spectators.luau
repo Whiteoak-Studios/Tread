@@ -13,11 +13,13 @@ local Packages = ReplicatedStorage.Packages
 local Tread = require(Packages.Tread)
 local Volt = require(Packages.Volt)
 
+local Constants = require(Packages.Tread.Constants)
 local Tap = require(Packages.Tread.Codec.Tap)
 local Tick = require(Packages.Tread.Server.Tick)
 
 local Clips = require(ServerScriptService.Server.Clips)
 local Config = require(ServerScriptService.Server.Bots.Config)
+local Frames = require(ReplicatedStorage.Shared.Dev.Frames)
 
 local TAPS: number = require(ServerScriptService.Server.Config.Spectators).taps
 local COPY: number = require(ServerScriptService.Server.Config.Spectators).copy
@@ -26,9 +28,9 @@ local WITHHELD: number = require(ServerScriptService.Server.Config.Spectators).w
 local FRAMING: number = require(ServerScriptService.Server.Config.Spectators).framing
 local PERCENTILES: { number } = require(ServerScriptService.Server.Bots.Config).percentiles
 local STAGE: string = "relay" -- The tick stage whose times show what the taps cost
-local WRAP: number = 2 ^ 16 -- A frame's relay tick is a u16
+local WRAP: number = Constants.U16_VALUES -- A frame's relay tick is a u16
 local BYTES_PER_KB: number = 1000 -- A line's KB, as the relay's budget counts them
-local MILLISECONDS: number = 1000 -- A second's, which stage times print in
+local MILLISECONDS: number = Frames.MILLISECONDS -- A second's, which stage times print in
 local FIGURE: string = "%.3f" -- A stage time as the bot harness prints it
 local RATE: string = "%.2f" -- KB/s to the ten bytes, finer than the feed's line
 local SEPARATOR: string = "; " -- Between the parts of one line
@@ -60,27 +62,6 @@ type Watch = {
 }
 
 local Spectators = {}
-
--- The value a share of the samples are at or under, by nearest rank, 0 for none. It sorts the list in place
-local function percentile(samples: { number }, share: number): number
-	if #samples == 0 then
-		return 0
-	end
-
-	table.sort(samples)
-
-	return samples[math.max(1, math.ceil(#samples * share))]
-end
-
--- A list's configured percentiles in one figure, each in the format given. It sorts the list in place
-local function spread(values: { number }, format: string): string
-	local figures: { string } = {}
-	for _, share: number in PERCENTILES do
-		table.insert(figures, string.format(format, percentile(values, share)))
-	end
-
-	return table.concat(figures, "/")
-end
 
 --[[
     The relay's runs its ring holds, in milliseconds in no particular order,
@@ -178,10 +159,10 @@ function Spectators.line(watched: Watched): string
 
 	local who: string = `{watched.moderator} watching {watched.target} over {count} s, KB/s p50/p95/p99`
 	local parts: { string } = {
-		`{who}: copy and feed {spread(copies, RATE)} against {COPY}`,
-		`less the target's own {spread(beyond, RATE)} against {FEED}`,
-		`withheld {spread(withheld, RATE)} outside the line beside about {WITHHELD}`,
-		`the target's own {spread(own, RATE)}`,
+		`{who}: copy and feed {Frames.spread(copies, PERCENTILES, RATE)} against {COPY}`,
+		`less the target's own {Frames.spread(beyond, PERCENTILES, RATE)} against {FEED}`,
+		`withheld {Frames.spread(withheld, PERCENTILES, RATE)} outside the line beside about {WITHHELD}`,
+		`the target's own {Frames.spread(own, PERCENTILES, RATE)}`,
 	}
 
 	return table.concat(parts, ", ")
@@ -227,6 +208,7 @@ function Spectators.probe(timing: Config.Timing): Probe
 	local ends: number = 0
 	local nextRead: number = 0
 
+	-- Ends the probe's Heartbeat reads, whether or not they are connected
 	local function disconnect()
 		local beating: RBXScriptConnection? = beats
 		beats = nil
@@ -276,6 +258,7 @@ function Spectators.probe(timing: Config.Timing): Probe
 		end
 	end
 
+	-- Follows each entry that spectates another, from a clean state, and times the window from now
 	local function start(entries: { any })
 		disconnect()
 		table.clear(watches)
@@ -308,6 +291,7 @@ function Spectators.probe(timing: Config.Timing): Probe
 		beats = RunService.Heartbeat:Connect(beat)
 	end
 
+	-- The probe's line, thrown instead when anything failed
 	local function stop(_: Samples): string
 		-- Every tap ends before anything that can throw
 		disconnect()
@@ -322,8 +306,8 @@ function Spectators.probe(timing: Config.Timing): Probe
 		if tapped then
 			local tapsOn: { number } = snapshot(relay)
 			-- A ring time is one relay run, and a catch-up Heartbeat's ticks run the relay once
-			local off: string = `taps off {spread(tapsOff, FIGURE)} over {#tapsOff} runs`
-			local on: string = `taps on {spread(tapsOn, FIGURE)} over {#tapsOn} runs`
+			local off: string = `taps off {Frames.spread(tapsOff, PERCENTILES, FIGURE)} over {#tapsOff} runs`
+			local on: string = `taps on {Frames.spread(tapsOn, PERCENTILES, FIGURE)} over {#tapsOn} runs`
 			table.insert(parts, `relay ms a tick with any finish p50/p95/p99 {off}, {on}`)
 		else
 			table.insert(problems, "the window ended before the taps connected")

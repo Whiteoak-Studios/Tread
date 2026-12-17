@@ -20,7 +20,6 @@ local B: number = 12
 
 local LOST: number = 5 -- Its command never reached the server, though the shooter saw it strike B
 local SILENT: number = 67 -- Its report never arrived, though the server ran it
-local WRAPPED: number = 69 -- Its sequence on the wire is 5, the lost one's, and both sides saw it strike A
 
 -- What each side saw of a counter, where it differs from both striking A
 type Outcome = { client: number?, server: number?, reason: string?, inside: boolean? }
@@ -85,6 +84,7 @@ return function (): (boolean, string | nil)
 		end
 	end
 
+	-- The last counter, 69, wraps to the lost one's sequence on the wire, and both sides saw it strike A
 	if fired[#fired].sequence ~= LOST then
 		return false, `The wrapped shot's sequence is {fired[#fired].sequence}, not the lost one's {LOST}`
 	end

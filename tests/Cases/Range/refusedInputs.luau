@@ -14,7 +14,7 @@ local STUDS: number = 10
 type Refusal = { label: string, by: string, call: () -> () }
 
 return function (): (boolean, string | nil)
-	local Range = Environment.load(RANGE)
+	local Range: any = Environment.load(RANGE)
 	local count: number = Environment.load(CONSTANTS).SLOTS
 	local origin: vector = vector.create(0, 0, 0)
 

@@ -1,8 +1,7 @@
 --[[
     History.bytes gives the bytes every slot's ring holds together: none
     before a write, one ring of the history's length for each slot written,
-    no more for a slot written again, and the same once a slot is cleared,
-    since its ring is kept for its next life
+    however often, and the same once cleared, its ring kept for its next life
 --]]
 
 --!strict

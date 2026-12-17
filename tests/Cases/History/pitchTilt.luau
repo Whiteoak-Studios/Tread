@@ -34,7 +34,11 @@ local LYING: number = 3
 
 type Point = { name: string, got: vector, want: vector }
 
--- A point of the example's shapes in own space placed by hand: the lean, then the pitch about the waist, the yaw last
+--[[
+    A point of the example's shapes in own space placed by hand: the lean,
+    then the pitch about the waist, the yaw last
+--]]
+
 local function placed(at: Vector3, waist: number, yaw: number, lean: number, pitch: number): vector
 	local x: number, y: number, z: number = at.X, at.Y, at.Z
 
@@ -50,7 +54,11 @@ local function placed(at: Vector3, waist: number, yaw: number, lean: number, pit
 	return FEET + vector.create(math.cos(yaw) * x + math.sin(yaw) * z, y, -math.sin(yaw) * x + math.cos(yaw) * z)
 end
 
--- Why any point sits further than near from where it was due, or nil when each sits there
+--[[
+    Why any point sits further than near from where it was due, or nil
+    when each sits there
+--]]
+
 local function check(points: { Point }, near: number): string?
 	for _, point: Point in points do
 		if vector.magnitude(point.got - point.want) > near then
@@ -61,7 +69,11 @@ local function check(points: { Point }, near: number): string?
 	return nil
 end
 
--- Why any point of one sample's shapes differs at all from another's, or nil when every one is the same
+--[[
+    Why any point of one sample's shapes differs at all from another's, or
+    nil when every one is the same
+--]]
+
 local function same(got: any, want: any, what: string): string?
 	if got.body.from ~= want.body.from or got.body.to ~= want.body.to then
 		return `{what}: the body sat from {got.body.from} to {got.body.to}, not {want.body.from} to {want.body.to}`
@@ -82,19 +94,23 @@ return function (): (boolean, string | nil)
 	local State: any = Environment.load(STATE)
 	local Constants: any = Environment.load(CONSTANTS)
 	local Example: any = Environment.load(EXAMPLE)
-	local shared = Example.shared()
+	local shared: any = Example.shared()
 	History.start(shared, Example.server())
 
-	local stand = shared.hitShapes.Stand
-	local downed = shared.hitShapes.Downed
+	local stand: any = shared.hitShapes.Stand
+	local downed: any = shared.hitShapes.Downed
 	local scale: number = Constants.PITCH_LIMIT / QUARTER_TURN -- A sample's i16 steps a radian of pitch
 
-	-- A pitch as a sample holds it, in whole steps and held to a quarter turn either way
+	--[[
+	    A pitch as a sample holds it, in whole steps and held to a quarter
+	    turn either way
+	--]]
+
 	local function quantized(pitch: number): number
 		return math.clamp(math.round(pitch * scale), -Constants.PITCH_LIMIT, Constants.PITCH_LIMIT) / scale
 	end
 
-	local state = State.new()
+	local state: any = State.new()
 	state.position = FEET
 	state.facing = YAW
 	state.lean = LEAN
@@ -105,7 +121,7 @@ return function (): (boolean, string | nil)
 	History.write(CONTROL, 2, state, LEVEL)
 
 	-- 1) On the first tick, the head and chest sit at its quantized pitch, the head tipped back along +X
-	local first = History.sampleAt(AIMED, 1)
+	local first: any = History.sampleAt(AIMED, 1)
 	local up: number = quantized(UP)
 	local failure: string? = check({
 		{
@@ -131,7 +147,7 @@ return function (): (boolean, string | nil)
 	end
 
 	local headX: number = first.zones.head.from.x
-	local level = History.sampleAt(CONTROL, 1)
+	local level: any = History.sampleAt(CONTROL, 1)
 	if not (headX > level.zones.head.from.x) then
 		return false,
 			`Aiming up while facing -X put the head at x {headX}, not back of the level head's {level.zones.head.from.x}`
@@ -145,7 +161,7 @@ return function (): (boolean, string | nil)
 	end
 
 	-- 2) Halfway to the next tick, the pitch is the lerp of the two quantized pitches
-	local halfway = History.sampleAt(AIMED, 1 + HALF)
+	local halfway: any = History.sampleAt(AIMED, 1 + HALF)
 	local between: number = up + (quantized(DOWN) - up) * HALF
 	failure = check({
 		{
@@ -161,7 +177,7 @@ return function (): (boolean, string | nil)
 	end
 
 	local halfLegs: vector, halfBody: vector = halfway.zones.legs.from, halfway.body.from
-	local levelHalf = History.sampleAt(CONTROL, 1 + HALF)
+	local levelHalf: any = History.sampleAt(CONTROL, 1 + HALF)
 	if halfLegs ~= levelHalf.zones.legs.from or halfBody ~= levelHalf.body.from then
 		return false, `Halfway, the pitch moved the legs' bottom to {halfLegs} or the body's bottom to {halfBody}`
 	end
@@ -170,7 +186,7 @@ return function (): (boolean, string | nil)
 	History.write(AIMED, 3, state, PAST)
 	History.write(AIMED, 4, state, -PAST)
 
-	local high = History.sampleAt(AIMED, 3)
+	local high: any = History.sampleAt(AIMED, 3)
 	failure = check({
 		{
 			name = "head's top",
@@ -183,7 +199,7 @@ return function (): (boolean, string | nil)
 		return false, `Aimed past straight up: {failure}`
 	end
 
-	local low = History.sampleAt(AIMED, 4)
+	local low: any = History.sampleAt(AIMED, 4)
 	failure = check({
 		{
 			name = "head's top",
@@ -201,7 +217,7 @@ return function (): (boolean, string | nil)
 	History.write(AIMED, 5, state, DOWNED_PITCH)
 	History.write(CONTROL, 5, state, LEVEL)
 
-	local downedAimed = History.sampleAt(AIMED, 5)
+	local downedAimed: any = History.sampleAt(AIMED, 5)
 	failure = same(downedAimed, History.sampleAt(CONTROL, 5), "Downed and aiming up")
 	if failure then
 		return false, failure
@@ -210,8 +226,8 @@ return function (): (boolean, string | nil)
 	-- 5) A seeded sleeper and one placed lying sit where the Downed shapes lie level
 	History.seed(SEEDED, 5, { epoch = EPOCH, position = FEET, platform = 0, yaw = AHEAD })
 
-	local seeded = History.sampleAt(SEEDED, 5)
-	local lying = History.lying(LYING, FEET, AHEAD, EPOCH)
+	local seeded: any = History.sampleAt(SEEDED, 5)
+	local lying: any = History.lying(LYING, FEET, AHEAD, EPOCH)
 	failure = check({
 		{
 			name = "seeded head",

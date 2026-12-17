@@ -1,7 +1,7 @@
 --[[
-    The hold gives each run the live panel goes through a window of its own,
-    indexed from 1, published as JSON under its index as the run ends, with
-    its line printed, the line the published JSON gives
+    The limiter gives each run the live panel goes through a window of its
+    own, indexed from 1, published as JSON under its index as the run ends,
+    with its line printed, the line the published JSON gives
 --]]
 
 --!strict
@@ -11,17 +11,17 @@ local Rig = require("../../Fixtures/DevLimiter/Rig")
 
 local QUEUE: string = "Run All + Gates"
 local RUN: string = "G3Load"
-local EMPTY: string = "Empty" -- A run that ends before any frame is held
-local QUEUE_FRAMES: number = 3 -- Frames each name is running for, each a hold then a Heartbeat
+local EMPTY: string = "Empty" -- A run that ends before any frame is timed
+local QUEUE_FRAMES: number = 3 -- Frames each name is running for, each timed from its PreAnimation to its stamp
 local RUN_FRAMES: number = 4
 local IDLE_FRAMES: number = 2
 local BUSY_MS: number = 3.005
 local HEARTBEAT_MS: number = 1.005
 local DELTA_MS: number = 16.665
-local NO_FRAME: string = "no frame held" -- What the line of a window that held no frame says
+local NO_FRAME: string = "no frame held" -- What the line of a window that timed no frame says
 
 type Expected = {
-	holds: number, -- Frames its hold counted, spun or not
+	holds: number, -- Frames it timed, its Stats.HeartbeatTime filed as spun or unspun
 	figures: { [string]: any }, -- Its published figures
 }
 
@@ -34,9 +34,12 @@ return function (): (boolean, string | nil)
 		return current
 	end)
 
+	-- Runs a count of frames, each a PreAnimation, BUSY_MS of work, then a Heartbeat and its stamp
 	local function frames(count: number)
 		for _ = 1, count do
-			rig.hold(BUSY_MS, HEARTBEAT_MS)
+			rig.heartbeatTime(HEARTBEAT_MS)
+			rig.preAnimation()
+			rig.advance(BUSY_MS)
 			rig.heartbeat(DELTA_MS)
 		end
 	end

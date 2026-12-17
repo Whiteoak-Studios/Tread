@@ -40,6 +40,7 @@ return function (): (boolean, string | nil)
 	local layout: any = Fields.compile(rig.shared.fields)
 	local limits: any = { lean = rig.shared.step.lean, headCone = rig.shared.step.headCone }
 
+	-- The viewer's keyframe from the server, decoded
 	local function keyframe(): { [string]: any }
 		return Tread.decode(Tread.CODEC_VERSION, "keyframe", server:keyframe(viewer))
 	end

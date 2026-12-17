@@ -1,9 +1,7 @@
 --[[
-    The spectated target's world rig takes the local player's own "rig"
-    setting on this screen, hidden until the game shows it, its attire
-    from a new look included, as the local player's own world rig does; it
-    shows again when watched no more or released, and a slot with no rig
-    can't be watched
+    The spectated target's world rig takes the own "rig" setting, hidden
+    with its new attire until the game shows it, shows again when watched no
+    more or released, and a slot with no rig can't be watched
 --]]
 
 --!strict

@@ -1,9 +1,7 @@
 --[[
-    Platforms.add refuses an id that is no whole number from 1 to 127 or is
-    already held, no boxes, a box with no positive, finite size or center
-    and a path that is no function, leaving the world as it was; call
-    refuses an id no platform holds and a tick that is not whole, and at
-    gives nil for an unknown id and refuses a tick that is not finite
+    Platforms.add refuses a bad or held id, bad boxes and a path that is no
+    function, leaving the world as it was; call refuses an unknown id and a
+    fractional tick, and at gives nil for one and refuses a tick not finite
 --]]
 
 --!strict
@@ -14,6 +12,7 @@ local Environment = require("../../Environment")
 local PLATFORMS: string = "src/Step/Platforms.luau"
 local RIDERS: string = "tests/Fixtures/Step/RiderParity.luau"
 
+-- A path that stands still at the origin
 local function path(_: number, _: number?): any
 	return roblox.Vector3.zero
 end
@@ -31,6 +30,7 @@ local function platform(change: (made: { [string]: any }) -> ()): { [string]: an
 	return made
 end
 
+-- A boxes list holding one box of the center and size given
 local function box(center: any, size: any): { [string]: any }
 	return { boxes = { { center = center, size = size } } }
 end

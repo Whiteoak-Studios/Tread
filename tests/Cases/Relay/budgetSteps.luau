@@ -1,9 +1,7 @@
 --[[
-    A culled enemy's footsteps from a run the relay budget left a viewer
-    reach it on its next turn, a run late and ahead of that run's, alike in
-    process and on 2 stand-in workers; none is carried for a viewer that
-    took its turn or kept with no budget, and none for an enemy its viewer
-    is sent by its next turn
+    A culled enemy's steps from a run the budget left a viewer reach it on
+    its next turn, ahead of that run's; none is carried for a viewer that
+    took its turn, with no budget, or for an enemy it is sent by then
 --]]
 
 --!strict
@@ -20,7 +18,10 @@ local ENEMY_AT: vector = vector.create(10, 0, 0) -- Inside the example's 40-stud
 local AWAY: vector = vector.create(3000, 0, 0) -- Where the other two viewers stand, past every footstep's range
 local MODERATOR_AT: vector = vector.create(3000, 0, 3000)
 
--- Each footstep a client read this run, as one line
+--[[
+    Each footstep a client read this run, as one line
+--]]
+
 local function heard(client: any): string
 	local lines: { string } = {}
 	for index: number, step: any in client.seen.footsteps do
@@ -30,7 +31,11 @@ local function heard(client: any): string
 	return table.concat(lines, ";")
 end
 
--- Joins two runs' footstep lines as one block lists them, the first run's first
+--[[
+    Joins two runs' footstep lines as one block lists them, the first run's
+    first
+--]]
+
 local function join(first: string, second: string): string
 	if first == "" then
 		return second
@@ -41,7 +46,11 @@ local function join(first: string, second: string): string
 	return `{first};{second}`
 end
 
--- Whether a run passed a key's viewer to anti-ESP, which is how the case knows the budget left it
+--[[
+    Whether a run passed a key's viewer to anti-ESP, which is how the case
+    knows the budget left it
+--]]
+
 local function left(harness: any, key: any): boolean
 	for _, call: any in harness.passed do
 		if call.key == key then
@@ -52,7 +61,11 @@ local function left(harness: any, key: any): boolean
 	return false
 end
 
--- Runs the runs, giving each run's footsteps of the two viewers as one log, or why the carry went wrong
+--[[
+    Runs the runs, giving each run's footsteps of the two viewers as one
+    log, or why the carry went wrong
+--]]
+
 local function drive(Harness: any, workers: number?): (string?, string?)
 	local harness: any = Harness.new(nil, nil, workers)
 	local steps: any = Harness.Turn.world.steps
@@ -74,6 +87,11 @@ local function drive(Harness: any, workers: number?): (string?, string?)
 	harness:hide(watched, enemy, true)
 
 	local log: { string } = {}
+
+	--[[
+	    Walks the enemy a pace, one way on odd runs and back on even ones
+	--]]
+
 	local function walk(run: number)
 		harness.states[enemy].position += vector.create(run % 2 == 0 and -PACE or PACE, 0, 0)
 	end

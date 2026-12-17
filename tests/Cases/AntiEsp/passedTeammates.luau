@@ -1,8 +1,7 @@
 --[[
     AntiEsp.passed passes over a teammate, an NPC, a free slot and the
-    viewer's own slot: handed only those, it opens no round, so no pair is
-    dropped, and a teammate's pair stays unstamped, as an ask leaves it;
-    a teammate's sleeper, which an ask tests, it keeps
+    viewer's own slot, opening no round for only those and leaving a teammate
+    unstamped as an ask does, but keeps a teammate's sleeper, which asks test
 --]]
 
 --!strict
@@ -38,7 +37,10 @@ return function (): (boolean, string | nil)
 	AntiEsp.setTeam(mate, TEAM)
 	AntiEsp.setTeam(sleeping, TEAM)
 
-	-- How many of a slice's rays a viewer cast at a body
+	--[[
+	    How many of a slice's rays a viewer cast at a body
+	--]]
+
 	local function raysAt(viewer: any, slot: number): number
 		local feet: vector = harness.states[slot].position
 		local count: number = 0

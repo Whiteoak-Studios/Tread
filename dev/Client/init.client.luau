@@ -37,7 +37,7 @@ local Shared = require(ReplicatedStorage.Shared.Dev.Config)
 
 local Camera = Workspace.CurrentCamera
 
-local VIEW_KEY: Enum.KeyCode = Enum.KeyCode.V -- The dev place's own bind, which no game shares
+local VIEW_KEY: Enum.KeyCode = Config.view.key
 local PRESS_KEY: Enum.KeyCode = Config.elevator.key
 local PROMPT_WAIT: number = Config.prompt.wait
 local RENDER_KEY: Enum.KeyCode = Config.render.key
@@ -50,7 +50,7 @@ local function panelOpen(): boolean
 	return Live.open() or BotPanel.open()
 end
 
-local input = Input.new(panelOpen)
+local input: Input.Input = Input.new(panelOpen)
 
 -- The shoulder view's cast meets the same parts the dev game's collision does
 local include: { Instance }? = Shared.collision.include

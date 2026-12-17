@@ -61,7 +61,10 @@ local SlideParity = {}
 
 SlideParity.expected = EXPECTED
 
--- Folds one number's 8 bytes into the hash
+--[[
+    Folds one number's 8 bytes into the hash
+--]]
+
 local function fold(hash: number, bytes: buffer, value: number): number
 	buffer.writef64(bytes, 0, value)
 
@@ -73,6 +76,10 @@ local function fold(hash: number, bytes: buffer, value: number): number
 	return hash
 end
 
+--[[
+    A number with the lowest bit of its 8 bytes flipped
+--]]
+
 local function flipLowestBit(value: number): number
 	local bytes: buffer = buffer.create(F64_BYTES)
 	buffer.writef64(bytes, 0, value)
@@ -81,7 +88,10 @@ local function flipLowestBit(value: number): number
 	return buffer.readf64(bytes, 0)
 end
 
--- A flag as a number, so it folds like every other value
+--[[
+    A flag as a number, so it folds like every other value
+--]]
+
 local function flag(value: boolean): number
 	if value then
 		return 1
@@ -90,7 +100,10 @@ local function flag(value: boolean): number
 	return 0
 end
 
--- A rules function that refuses nothing and caps no speed
+--[[
+    A rules function that refuses nothing and caps no speed
+--]]
+
 local function free(_: RuleStep, _: Allow): number
 	return math.huge
 end

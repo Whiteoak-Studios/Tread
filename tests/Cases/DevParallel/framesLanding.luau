@@ -38,7 +38,11 @@ local KINDS: { string } = {
 
 local ODD: number = 2 -- The frame with two PostSimulations and the one of a Heartbeat alone
 
--- A round handed out at that event of the log, with how many results were readable at each event after it
+--[[
+    A round handed out at that event of the log, with how many results were
+    readable at each event after it
+--]]
+
 local function roundAt(at: number, seen: { number }): { [string]: any }
 	return { sent = 0, at = at, seen = seen, starts = {}, finishes = {} }
 end
@@ -73,7 +77,13 @@ local POST_ROUNDS: { { round: { [string]: any }, column: string } } = {
 local POST_COUNTS: string =
 	"the same Heartbeat 2, the next PreSimulation 1, the next PostSimulation 1, the next Heartbeat 1, later or never 2"
 
--- The tally as one text, each column's label then its count
+-- One send's rounds and the tally they must give
+type Send = { send: string, rounds: { any }, counts: string }
+
+--[[
+    The tally as one text, each column's label then its count
+--]]
+
 local function written(tallied: { any }): string
 	local parts: { string } = {}
 	for _, count: any in tallied do
@@ -87,12 +97,12 @@ return function (): (boolean, string | nil)
 	local loaded: Harness.Loaded = Harness.load()
 	local Frames: any = loaded.require(loaded.game:GetService("ServerScriptService").Server.Parallel.Frames)
 
-	local sends: { { send: string, rounds: { any }, counts: string } } = {
+	local sends: { Send } = {
 		{ send = PRE, rounds = PRE_ROUNDS, counts = PRE_COUNTS },
 		{ send = POST, rounds = POST_ROUNDS, counts = POST_COUNTS },
 	}
 
-	for _, case in sends do
+	for _, case: Send in sends do
 		-- 1) Each round at its own column
 		local columns: { any } = Frames.columns(case.send)
 		local rounds: { any } = {}

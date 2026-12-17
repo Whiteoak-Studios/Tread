@@ -18,9 +18,17 @@ local CLOSE: number = 1e-3 -- Studs a placed value may differ by, since a part h
 local START: vector = vector.create(100.5, 5.25, -200.75)
 local ASIDE: vector = vector.create(10, 0, 0) -- Where OTHER stands from START
 
+--[[
+    A whole record of a slot's one life standing at a position
+--]]
+
 local function record(slot: number, at: vector): buffer
 	return Changes.record({ slot = slot, generation = GENERATION, position = at })
 end
+
+--[[
+    Whether a placed part's position is a vector's, within a float32's slack
+--]]
 
 local function near(a: any, b: vector): boolean
 	return math.abs(a.X - b.x) < CLOSE and math.abs(a.Y - b.y) < CLOSE and math.abs(a.Z - b.z) < CLOSE

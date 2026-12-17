@@ -47,6 +47,7 @@ local COST_VALUES: { [string]: any } = {
 	loop = { samples = SAMPLES, passes = PASSES, bytes = BYTES },
 }
 
+-- A new instance of a class, named and parented
 local function create(className: string, name: string, parent: any): any
 	local instance: any = roblox.Instance.new(className)
 	instance.Name = name
@@ -95,10 +96,12 @@ return function (): (boolean, string | nil)
 	local now: number = 0
 	local calls: { string } = {}
 
+	-- The stand-in clock the cost times the loops by
 	local function clock(): number
 		return now
 	end
 
+	-- The stand-in native loop, slow on its first sample alone, noting each call
 	local function native(data: buffer, passes: number): number
 		table.insert(calls, `native {buffer.len(data)} {passes}`)
 		now += (#calls == 1 and SLOW_STEPS or NATIVE_STEPS) * UNIT
@@ -106,6 +109,7 @@ return function (): (boolean, string | nil)
 		return 0
 	end
 
+	-- The stand-in interpreted loop, noting each call
 	local function interpreted(data: buffer, passes: number): number
 		table.insert(calls, `interpreted {buffer.len(data)} {passes}`)
 		now += INTERPRETED_STEPS * UNIT

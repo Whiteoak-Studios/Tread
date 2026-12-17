@@ -23,6 +23,10 @@ export type Mounted = {
 	Bend: any,
 }
 
+--[[
+    An instance of a class, named and parented
+--]]
+
 local function create(className: string, name: string, parent: any): any
 	local instance: any = roblox.Instance.new(className)
 	instance.Name = name

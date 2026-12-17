@@ -35,6 +35,7 @@ local NO_FRAMES: string = "no frame was sampled" -- The frame figures of a windo
 local LINE: string = `{DATA_LINE}; {PHYSICS_LINE}; {SUM_LINE}; {NO_FRAMES}`
 local EMPTY: string = "Mike: no receive rate was sampled, so the window measured nothing"
 
+-- An instance of a class, named and parented
 local function create(className: string, name: string, parent: any): any
 	local instance: any = roblox.Instance.new(className)
 	instance.Name = name

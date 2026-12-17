@@ -1,8 +1,6 @@
 --[[
-    character:destroy and npc:destroy release all each holds: the slot, the
-    range query's entry, the history, the connection record and the place
-    in a viewer's view, and leave as many callbacks connected to the slot
-    table and the reports as before they were built; a destroyed handle
+    character:destroy and npc:destroy release the slot, range entry, history,
+    connection, view place and callbacks each holds; a destroyed handle
     refuses every call, and its bot can build a new character
 --]]
 
@@ -18,7 +16,11 @@ local TICKS: number = 4
 local DROP: number = 6 -- Studs above the floor the NPC is built at, so it lands while the case watches
 local FALL_TICKS: number = 20
 
--- A module's table with one function counting the callbacks it connects and has not yet disconnected
+--[[
+    A module's table with one function counting the callbacks it connects
+    and has not yet disconnected
+--]]
+
 local function counting(module: any, member: string, counts: { [string]: number }): any
 	local wrapped: any = table.clone(module)
 	counts[member] = 0

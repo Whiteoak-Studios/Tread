@@ -11,13 +11,17 @@ local process = require("@lune/process")
 local ROOTS: { string } = { "src", "tests", "dev" }
 local IGNORE_FILE: string = ".styluaignore" -- Volt's output, which the editor's StyLua skips too
 local FOLDER_GLOB: string = "/%*%*$" -- A line ending in /** skips the folder it names
+local LINE: string = "[^\r\n]+" -- One line of the ignore file, either line ending skipped
+local LUAU_FILE: string = "%.luau$"
 local BATCH_CAP: number = 16000 -- Characters of paths a StyLua run takes; a Windows command line holds 32,767
+local UNSPACED: string = "%f[%w_]function%(" -- The keyword straight before a parenthesis, as StyLua leaves it
+local SPACED: string = "function ("
 
 local Skipped: { [string]: boolean } = {}
 local Files: { string } = {}
 
 -- Whiteoak TODO: a .styluaignore line is an exact path or a folder/**; match full globs here once a line needs one
-for line: string in fs.readFile(IGNORE_FILE):gmatch("[^\r\n]+") do
+for line: string in fs.readFile(IGNORE_FILE):gmatch(LINE) do
 	local path: string = (line:gsub(FOLDER_GLOB, ""))
 
 	if path:find("*", 1, true) then
@@ -42,7 +46,7 @@ local function collect(directory: string)
 
 		if fs.isDir(path) then
 			collect(path)
-		elseif name:match("%.luau$") then
+		elseif name:match(LUAU_FILE) then
 			table.insert(Files, path)
 		end
 	end
@@ -93,7 +97,7 @@ format(Batch)
 -- Only an anonymous function puts a parenthesis straight after the keyword, so the restore is safe
 for _, path: string in Files do
 	local source: string = fs.readFile(path)
-	local restored: string = source:gsub("%f[%w_]function%(", "function (")
+	local restored: string = source:gsub(UNSPACED, SPACED)
 
 	if restored ~= source then
 		fs.writeFile(path, restored)

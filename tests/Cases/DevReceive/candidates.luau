@@ -31,20 +31,26 @@ local FOUND: string =
 
 -- The rates first as they print without candidates, then the readable candidate, then the unreadable ones by name
 local NO_FRAMES: string = "no frame was sampled" -- The frame figures of a window whose render step never ran
-local RATES: string = "Mike: Stats.DataReceiveKbps p50 2 p95 3 p99 3 n 3; Stats.PhysicsReceiveKbps p50 20 p95 30 p99 30 n 3; "
-	.. "Stats.DataReceiveKbps + Stats.PhysicsReceiveKbps p50 22 p95 33 p99 33 n 3"
-local LINE: string = `{RATES}; {NO_FRAMES}; Stats.Network.Received kBps p50 4 p95 6 p99 6 n 3; `
-	.. "Stats.Network.IncomingText unreadable in 3 of 3 reads: GetValue gave a string; "
-	.. "Stats.Network.Packets Received unreadable in 3 of 3 reads: lacking capability Plugin; "
-	.. "Stats.Network.Recv Gone unreadable in 3 of 3 reads: it has left the Stats tree"
+local DATA_RATE: string = "Mike: Stats.DataReceiveKbps p50 2 p95 3 p99 3 n 3"
+local PHYSICS_RATE: string = "Stats.PhysicsReceiveKbps p50 20 p95 30 p99 30 n 3"
+local SUM_RATE: string = "Stats.DataReceiveKbps + Stats.PhysicsReceiveKbps p50 22 p95 33 p99 33 n 3"
+local RATES: string = `{DATA_RATE}; {PHYSICS_RATE}; {SUM_RATE}`
+local RECEIVED_READS: string = "Stats.Network.Received kBps p50 4 p95 6 p99 6 n 3"
+local TEXT_READS: string = "Stats.Network.IncomingText unreadable in 3 of 3 reads: GetValue gave a string"
+local PLUGIN_READS: string = "Stats.Network.Packets Received unreadable in 3 of 3 reads: lacking capability Plugin"
+local GONE_READS: string = "Stats.Network.Recv Gone unreadable in 3 of 3 reads: it has left the Stats tree"
+local LINE: string = `{RATES}; {NO_FRAMES}; {RECEIVED_READS}; {TEXT_READS}; {PLUGIN_READS}; {GONE_READS}`
 
-local ONE_SAMPLE: string = "Mike: Stats.DataReceiveKbps p50 1 p95 1 p99 1 n 1; Stats.PhysicsReceiveKbps p50 2 p95 2 p99 2 n 1; "
-	.. "Stats.DataReceiveKbps + Stats.PhysicsReceiveKbps p50 3 p95 3 p99 3 n 1"
+local ONE_DATA: string = "Mike: Stats.DataReceiveKbps p50 1 p95 1 p99 1 n 1"
+local ONE_PHYSICS: string = "Stats.PhysicsReceiveKbps p50 2 p95 2 p99 2 n 1"
+local ONE_SUM: string = "Stats.DataReceiveKbps + Stats.PhysicsReceiveKbps p50 3 p95 3 p99 3 n 1"
+local ONE_SAMPLE: string = `{ONE_DATA}; {ONE_PHYSICS}; {ONE_SUM}`
 local UNSEARCHABLE: string = `{ONE_SAMPLE}; {NO_FRAMES}; Stats unsearchable for StatsItems: {LOCKED}`
 local NONE: string = `{ONE_SAMPLE}; {NO_FRAMES}; no StatsItem in Stats is named for receiving`
 local CUT: string = "15 more left out at the line's 2048 B"
 local CUT_FAILED: string = `16 more left out at the line's 2048 B, then {FAILURE}`
 
+-- An instance of a class, named and parented
 local function create(className: string, name: string, parent: any): any
 	local instance: any = roblox.Instance.new(className)
 	instance.Name = name

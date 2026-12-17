@@ -1,14 +1,21 @@
 --[[
-    A correction a stud long carries the drawn body and its eye over in the
-    visual error offset, which shrinks each frame by the game's decay through
-    Math.lerp, while one past the game's 2-stud snap draws at once on the
-    corrected path
+    A stud-long correction carries the drawn body and eye over in the visual
+    error offset, which shrinks each frame by the decay through Math.lerp,
+    while one past the 2-stud snap draws at once on the corrected path
 --]]
 
 --!strict
 local Harness = require("../../Fixtures/Predict/Harness")
 
--- The published eye, which in the open, with no wall near and no lean, sits over the drawn feet's x and z
+local FRAMES: number = 4 -- Commands predicted before the server's state arrives
+local OFF: vector = vector.create(0, 0, 1) -- A stud along +Z, inside the snap
+local DEPTH: number = 2
+
+--[[
+    The published eye, which in the open, with no wall near and no lean,
+    sits over the drawn feet's x and z
+--]]
+
 local function eyeAt(rig: any): vector
 	local eye: vector = rig.Predict.eye()
 
@@ -18,12 +25,12 @@ end
 return function (): (boolean, string | nil)
 	local rig: any = Harness.new()
 	rig.spawn()
-	rig.frames(4)
+	rig.frames(FRAMES)
 
 	local before: vector = eyeAt(rig)
 	local server: any = rig.twin(2)
-	server.position += vector.create(0, 0, 1)
-	rig.Predict.receive(rig.owner(server, 2))
+	server.position += OFF
+	rig.Predict.receive(rig.owner(server, DEPTH))
 
 	-- The replayed path lies a stud along +Z, and the offset carries the eye over from where it was drawn
 	local carried: vector = eyeAt(rig)
@@ -54,10 +61,10 @@ return function (): (boolean, string | nil)
 	-- 3 studs is past the snap, so the eye draws on the corrected path at once
 	local far: any = Harness.new()
 	far.spawn()
-	far.frames(4)
+	far.frames(FRAMES)
 	local leaped: any = far.twin(2)
 	leaped.position += vector.create(0, 0, 3)
-	far.Predict.receive(far.owner(leaped, 2))
+	far.Predict.receive(far.owner(leaped, DEPTH))
 
 	-- No time is owed, so the body draws at the tick before the newest, the corrected state after command 3
 	local corrected: any = far.copy(leaped)

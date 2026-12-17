@@ -135,7 +135,10 @@ function Stairs.body(feet: vector, yaw: number): State
 	return state
 end
 
--- A jump press with no move, looking along yaw
+--[[
+    A jump press with no move, looking along yaw
+--]]
+
 function Stairs.press(yaw: number): Command
 	local order: Command = Course.command()
 	order.yaw = yaw

@@ -1,9 +1,7 @@
 --[[
-    A death farther from the eye than bodies.radius, or reached more than
-    bodies.late after the dying life's newest record, lays its rig down as
-    the body's, drawn lying at once where it was and then at the body's
-    records, while a near and timely one ragdolls. A body its reveal drew
-    before its death gives its rig back, so no rig is left out unposed
+    A death past bodies.radius from the eye, or bodies.late after its newest
+    record, lays the rig down lying as the body's, where a near and timely
+    one ragdolls; a body revealed before its death gives its own rig back
 --]]
 
 --!strict
@@ -20,8 +18,8 @@ local DYING: number = 6 -- Its body is revealed before its death arrives
 local EARLY_BODY: number = 22
 local TICK: number = 50
 local FRAMES: number = 6
-local LATE_FRAMES: number = 140 -- Seven seconds at the simulation rate, past Frontier Zero's 6 s
-local FAR_AT: vector = vector.create(1000, 0, 0) -- Past Frontier Zero's 250-stud radius from the eye at the origin
+local LATE_FRAMES: number = 140 -- Seven seconds at the simulation rate, past the fixture's 6 s
+local FAR_AT: vector = vector.create(1000, 0, 0) -- Past the fixture's 250-stud radius from the eye at the origin
 local NEAR_AT: vector = vector.create(2, 0, 0)
 
 type Pose = { slot: number, posture: string, position: vector, pitch: number }
@@ -57,6 +55,7 @@ return function (): (boolean, string | nil)
 		table.insert(despawned, slot)
 	end)
 
+	-- Reveals a slot at a place on the next relay tick
 	local tick: number = TICK
 	local function reveal(slot: number, kind: string, at: vector)
 		rig.relay({

@@ -17,7 +17,10 @@ local PLAYERS: number = 12
 local SPACING: number = 10 -- Studs between neighbors, sleepers along -X and players along +X
 local LATER: number = 0.05 -- Seconds on, at the starved slice
 
--- Holds the thread for SPIN seconds of os.clock, then lets the ray through
+--[[
+    Holds the thread for SPIN seconds of os.clock, then lets the ray through
+--]]
+
 local function slow(_: vector, _: vector): boolean
 	local stop: number = os.clock() + SPIN
 	while os.clock() < stop do
@@ -45,6 +48,10 @@ return function (): (boolean, string | nil)
 	for index: number = 1, PLAYERS do
 		table.insert(targets, harness:body("Player", vector.create(SPACING * index, 0, 0)))
 	end
+
+	--[[
+	    The relay's ask about every target
+	--]]
 
 	local function ask()
 		for _, target: number in targets do

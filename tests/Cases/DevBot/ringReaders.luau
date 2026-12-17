@@ -34,7 +34,11 @@ local SETTLED: string = "0,0,0,0,1,1,1,2,2,2,3,3,3,4,4,4,4,5,5,5,6,6"
 -- The Heartbeats the bots' stage ran in, by the loop's count: each the one its tick's round was released in
 local BOTS_BEATS: string = "5,8,11,14,18,21"
 
--- A ring's times summed by the tick each ran on, from the first to the newest given
+--[[
+    A ring's times summed by the tick each ran on, from the first to the newest
+    given
+--]]
+
 local function byTick(ring: any, newest: number, into: { number })
 	for index: number = 1, ring.held do
 		local tick: number = ring.ticks[index]
@@ -51,6 +55,7 @@ return function (): (boolean, string | nil)
 	local frames: Frames.Frames = Frames.new(globals)
 	local Tick: any = globals.require(globals.game:GetService("ReplicatedStorage").Packages.Tread.Server.Tick)
 
+	-- A stage that does nothing
 	local function idle(_: number) end
 
 	local stages: { any } = {}
@@ -80,6 +85,8 @@ return function (): (boolean, string | nil)
 	Tick.start(RATE, CATCH_UP, stages)
 
 	local settled: { number } = {}
+
+	-- One Heartbeat of a share of a tick, keeping the newest settled tick after it
 	local function beat(share: number)
 		frames:run(share / RATE)
 		table.insert(settled, Run.settled())

@@ -1,8 +1,7 @@
 --[[
-    character:die lays a body in a slot of its own wearing the character's
-    look and sends the death, with both ids and the push, to the viewers
-    sent it and its own player; the character leaves at once, destroy after
-    it releases the rest, and npc:die and body:destroy end theirs alike
+    character:die lays a body in its own slot wearing the look, sends the
+    death with both ids and the push to its viewers and player, and leaves at
+    once; destroy after it frees the rest, and npc:die and body:destroy alike
 --]]
 
 --!strict

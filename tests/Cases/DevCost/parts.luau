@@ -43,6 +43,7 @@ local COST_VALUES: { [string]: any } = {
 	loop = { samples = 100, passes = 4, bytes = 1024 },
 }
 
+-- A new instance of a class, named and parented
 local function create(className: string, name: string, parent: any): any
 	local instance: any = roblox.Instance.new(className)
 	instance.Name = name
@@ -99,6 +100,7 @@ return function (): (boolean, string | nil)
 	local now: number = 0
 	local rigsDrawn: number = 0 -- The rigs the stand-in frame poses and draws
 
+	-- The stand-in clock the cost times every part by
 	local function clock(): number
 		return now
 	end
@@ -158,10 +160,12 @@ return function (): (boolean, string | nil)
 	local modules: { [string]: any } =
 		{ client = client, predict = predict, rigs = rigs, interpolate = interpolate, animate = animate }
 
+	-- The rigs drawn, as the cost counts them each frame
 	local function count(): number
 		return rigsDrawn
 	end
 
+	-- The stand-in heap's kilobytes
 	local function memory(): number
 		return KILOBYTES
 	end

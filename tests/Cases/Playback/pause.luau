@@ -1,9 +1,7 @@
 --[[
-    The pool's track speed follows the clip seconds a frame's renders moved
-    over the frame's own: the same time over two frames draws the same pose
-    and holds the rigs still, a quarter of a frame's time plays at 0.25,
-    one relay interval moves a walker exactly one tick, and the end gives
-    each track its own speed back
+    Track speed is the clip seconds a frame's renders moved over its own:
+    the same time twice holds the rigs still, a quarter plays at 0.25, a
+    relay interval moves a walker one tick, and the end restores each speed
 --]]
 
 --!strict
@@ -30,6 +28,7 @@ return function (): (boolean, string | nil)
 	local log: any = Clip.log(rig)
 	local relay: number = rig.shared.rates.relay
 
+	-- The walker's record on a tick, a stud along X for each tick past the keyframe
 	local function walker(tick: number): { [string]: any }
 		return { slot = WALKER, generation = GENERATION, position = vector.create(tick - K, 0, 0) }
 	end

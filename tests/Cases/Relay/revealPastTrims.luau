@@ -1,8 +1,6 @@
 --[[
-    A hidden player's revealed past stops at a new life in its slot, a
-    teleport's epoch change, a run it was absent from the states and its
-    wake from sleep; and no past rides with a reveal entering relevancy,
-    after Invisible, of a sleeper, a body or an NPC, or one revealAll made
+    A revealed past stops at a new life, a teleport, a run out of the states
+    and a wake; no past rides with any other reveal, or one revealAll made
     afresh, while a pending reveal revealAll makes again keeps its past
 --]]
 
@@ -29,6 +27,11 @@ type Scene = {
 	raws: { [number]: { [number]: string } }, -- Each slot's record as each relay tick's run encoded it
 }
 
+--[[
+    A harness with relay.past and a viewer of a delay whose acknowledgments
+    take lag runs
+--]]
+
 local function scene(delay: number, lag: number): Scene
 	local Harness: any = Environment.load(HARNESS)
 	local harness: any = Harness.new(false, function (_: any, server: any)
@@ -42,7 +45,10 @@ local function scene(delay: number, lag: number): Scene
 	return { Harness = Harness, harness = harness, client = client, raws = {} }
 end
 
--- One run with every body a stride on, keeping each one's record
+--[[
+    One run with every body a stride on, keeping each one's record
+--]]
+
 local function walk(s: Scene)
 	for _, state: any in s.harness.states do
 		state.position += STRIDE
@@ -59,7 +65,11 @@ local function walk(s: Scene)
 	s.raws[s.harness.tick] = kept
 end
 
--- Why this run's one reveal of a slot doesn't carry these ages with each run's record, or nil
+--[[
+    Why this run's one reveal of a slot doesn't carry these ages with each
+    run's record, or nil
+--]]
+
 local function carries(s: Scene, slot: number, ages: { number }, what: string): string?
 	local seen: any = s.client.seen
 	if s.Harness.count(seen.reveals, slot) ~= 1 then
@@ -106,7 +116,11 @@ local function trimmed(what: string, kind: string, change: (s: Scene, slot: numb
 	return carries(s, slot, { 2, 1 }, what)
 end
 
--- A new life in the same slot: every never-used slot taken, so the freed one comes back next
+--[[
+    A new life in the same slot: every never-used slot taken, so the freed
+    one comes back next
+--]]
+
 local function newLife(s: Scene, slot: number): number
 	local slots: number = Environment.load(CONSTANTS).SLOTS
 	local Slots: any = s.Harness.Slots
@@ -124,7 +138,10 @@ local function newLife(s: Scene, slot: number): number
 	return again
 end
 
--- A teleport, which moves the body on and its epoch with it
+--[[
+    A teleport, which moves the body on and its epoch with it
+--]]
+
 local function teleport(s: Scene, slot: number): number
 	local state: any = s.harness.states[slot]
 	state.position += TELEPORT
@@ -133,7 +150,10 @@ local function teleport(s: Scene, slot: number): number
 	return slot
 end
 
--- One run with the body out of the states, its slot kept
+--[[
+    One run with the body out of the states, its slot kept
+--]]
+
 local function absent(s: Scene, slot: number): number
 	local state: any = s.harness.states[slot]
 	s.harness.states[slot] = nil
@@ -143,13 +163,21 @@ local function absent(s: Scene, slot: number): number
 	return slot
 end
 
+--[[
+    A sleeper waking as a player in the same slot
+--]]
+
 local function wake(s: Scene, slot: number): number
 	s.Harness.Slots.setEntry(slot, { kind = "Player", rig = "A" })
 
 	return slot
 end
 
--- The reveals of a run whose past isn't empty, as a list of the slots, or nil when none is
+--[[
+    The reveals of a run whose past isn't empty, as a list of the slots, or
+    nil when none is
+--]]
+
 local function withPast(s: Scene): string?
 	local slots: { string } = {}
 	for _, past: any in s.client.seen.pasts do

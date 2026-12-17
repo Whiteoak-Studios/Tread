@@ -1,7 +1,6 @@
 --[[
     The 16 B record round-trips each field at its edges and its quantum's
-    step: slot and generation, X and Z across the ±8,192-stud bound, Y
-    across -1,024 to 1,024, the platform index and its selector, yaw, pitch,
+    step: slot, generation, position across its bounds, platform, yaw, pitch,
     the state word, and lean or the head offset in its last byte
 --]]
 

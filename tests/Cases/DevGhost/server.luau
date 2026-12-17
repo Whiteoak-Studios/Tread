@@ -1,8 +1,7 @@
 --[[
-    The ghosts' frame listener is held only while someone asks, and each
-    send carries the clock read before the Heartbeat that ran its tick and
-    the relay tick, wrapping at a u16; nothing goes while a live run runs,
-    nor on the first frame after one, after a connect or after a reconnect
+    The ghosts' frame listener is held only while someone asks; each send
+    carries the relay tick, wrapped at a u16, and the clock before its tick's
+    Heartbeat, and none goes in a live run or first frame after it or a connect
 --]]
 
 --!strict
@@ -24,6 +23,7 @@ local LONG_LABEL: string = string.rep("w", 40) -- Past the event's 32 bytes
 local ROOT: any = roblox.Vector3.new(120, 4, -300) -- Inside the wire bounds
 local VELOCITY: any = roblox.Vector3.new(16, 0, 0)
 
+-- A player by its name
 local function player(name: string): any
 	local made: any = roblox.Instance.new("Player")
 	made.Name = name

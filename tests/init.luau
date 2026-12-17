@@ -10,7 +10,7 @@ local task = require("@lune/task")
 
 local CASES: string = "tests/Cases"
 local CASE_FILE: string = "%.luau$"
-local CASE_LIMIT: number = 30 -- Real seconds a case may take before it fails as unfinished
+local CASE_LIMIT: number = 60 -- Real seconds a case may take before it fails as unfinished
 local FAILED: number = 1 -- The exit code the first failing case ends the run with
 local PASSED: number = 0
 

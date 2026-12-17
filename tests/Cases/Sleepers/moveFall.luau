@@ -1,8 +1,7 @@
 --[[
-    A moved sleeper keeps its slot and generation, and is hit lying at the
-    old place before the move's tick, along a fall from rest under gravity
-    during it with its yaw on the shortest arc, and at the new place after;
-    a move not downward lands on its tick
+    A moved sleeper keeps its slot and generation and is hit lying at the old
+    place before the move's tick, along a fall from rest with its yaw on the
+    short arc, then at the new place; a move not downward lands on its tick
 --]]
 
 --!strict
@@ -25,7 +24,10 @@ local TURN: number = 2 * math.pi
 
 type Read = { time: number, at: vector, yaw: number }
 
--- The angle between two yaws the short way round
+--[[
+    The angle between two yaws the short way round
+--]]
+
 local function apart(a: number, b: number): number
 	return math.abs((a - b + math.pi) % TURN - math.pi)
 end
@@ -63,6 +65,10 @@ return function (): (boolean, string | nil)
 	local drop: number = FROM.y - TO.y
 	local ticks: number = math.sqrt(2 * drop / gravity) * relay
 	local arc: number = (TO_YAW - FROM_YAW + math.pi) % TURN - math.pi
+
+	--[[
+	    The read a fraction of the way along the fall, by hand
+	--]]
 
 	local function along(fraction: number): Read
 		local at: vector = vector.create(
@@ -106,8 +112,13 @@ return function (): (boolean, string | nil)
 	-- 3) A level move lands on its tick, and so does one upward from there
 	local level: number = Sleepers.create("Sleeper", LEVEL_FROM, 0)
 
-	local function landed(reads: { Read }): string?
-		for _, read: Read in reads do
+	--[[
+	    Why the level sleeper doesn't lie where each read says, or nil when
+	    it does
+	--]]
+
+	local function landed(rows: { Read }): string?
+		for _, read: Read in rows do
 			local sample: any = Sleepers.sampleAt(level, read.time)
 
 			if sample.position ~= read.at or apart(sample.yaw, read.yaw) > NEAR then

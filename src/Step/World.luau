@@ -6,12 +6,13 @@
 
 --!strict
 --!native
+local Constants = require(script.Parent.Parent.Constants)
 local Engine = require(script.Parent.Engine)
 local Hash = require(script.Parent.Parent.Codec.Hash)
 local Math = require(script.Parent.Math)
 local State = require(script.Parent.State)
 
-local LADDER_IDS: number = 2 ^ 16 -- The ids OwnerState's u16 ladder field holds, 0 among them meaning none
+local LADDER_IDS: number = Constants.U16_VALUES -- The ids OwnerState's u16 ladder field holds, 0 among them meaning none
 local F64_BYTES: number = 8
 local BOX_NUMBERS: number = 15 -- A box's center, its three axes and its size, three numbers each
 
@@ -45,7 +46,7 @@ function World.new(
 	rules: Rules,
 	isServer: boolean
 ): World
-	if type(rate) ~= "number" or not (rate > 0) or rate == math.huge then
+	if not Math.positive(rate) then
 		error(`A world's simulation rate must be a finite number above 0, and got {rate}`)
 	elseif type(rules) ~= "function" then
 		error(`A world's rules must be a function, and got a {typeof(rules)}`)
@@ -158,7 +159,7 @@ end
 --]]
 
 function World.setGravity(world: World, gravity: number, tick: number)
-	if type(gravity) ~= "number" or not (gravity > 0) or gravity == math.huge then
+	if not Math.positive(gravity) then
 		error(`World.setGravity takes a gravity that is a finite number above 0, and got {gravity}`)
 	elseif type(tick) ~= "number" or tick % 1 ~= 0 then
 		error(`World.setGravity takes a whole tick, and got {tick}`)

@@ -1,9 +1,7 @@
 --[[
-    client:play refuses, naming each and changing nothing, a second clip, a
-    first buffer that isn't a keyframe, another CODEC_VERSION or
-    declarations hash, frames before the keyframe or out of order, and a
-    withheld frame with an OwnerState or a reveal; render refuses a time
-    that isn't finite and clamps one past either end; destroy runs once
+    client:play refuses by name, changing nothing, a second clip, a bad
+    first buffer, version or hash, early or unordered frames, a withheld
+    OwnerState or reveal; render clamps or refuses a time; destroy runs once
 --]]
 
 --!strict
@@ -28,10 +26,12 @@ return function (): (boolean, string | nil)
 	local clip: any = Clip.new(rig)
 	local log: any = Clip.log(rig)
 
+	-- The walker's record on a tick, a stud along X for each tick past the keyframe
 	local function walker(tick: number): { [string]: any }
 		return { slot = WALKER, generation = GENERATION, position = vector.create(tick - K, 0, 0) }
 	end
 
+	-- A frame on a tick holding the walker's record and the target's OwnerState
 	local function frame(tick: number): buffer
 		return clip.frame({
 			tick = tick,
@@ -76,7 +76,7 @@ return function (): (boolean, string | nil)
 	}
 
 	-- 1) Each refusal errors by name and leaves the pool untouched
-	for _, refusal in refusals do
+	for _, refusal: { name: string, ticks: { buffer }, withheld: { buffer }?, says: string } in refusals do
 		local calls: number = #pool.calls
 		local played: boolean, problem: any = pcall(handle.play, handle, refusal.ticks, refusal.withheld)
 

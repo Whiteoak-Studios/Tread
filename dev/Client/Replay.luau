@@ -18,6 +18,8 @@ local Tread = require(Packages.Tread)
 
 local Network = require(ReplicatedStorage.Shared.Network.Client)
 
+local Constants = require(Packages.Tread.Constants)
+
 local ClipParts = require(ReplicatedStorage.Shared.Dev.ClipParts)
 local Clock = require(script.Parent.Clock)
 
@@ -38,7 +40,7 @@ local PLAYING: string = ReplayConfig.playing
 local PAUSED: string = ReplayConfig.paused
 local NOT_PAUSED: string = "" -- What the label shows in the paused text's place while the clip plays
 local ONE_TICK: number = 1 -- The relay ticks a single step moves
-local WRAP: number = 2 ^ 16 -- The values a frame's u16 relay tick holds
+local WRAP: number = Constants.U16_VALUES -- The values a frame's u16 relay tick holds
 
 type Fields = {
 	_client: Tread.Client,
@@ -53,24 +55,6 @@ type Fields = {
 	_stopListening: (() -> ())?, -- Disconnects the clip listener, nil once destroyed
 	_input: RBXScriptConnection?, -- The keys, nil once destroyed
 }
-
--- Seconds from a clip's keyframe to the newest frame of either list, the time its playback runs to
-local function lengthOf(clip: ClipParts.Clip, relay: number): number
-	local keyframe: buffer = clip.ticks[1]
-	local start: number = Tread.decode(Tread.CODEC_VERSION, "keyframe", keyframe).tick
-	local ahead: number = 0
-
-	local lists: { { buffer } } = { clip.ticks, clip.withheld }
-	for _, list: { buffer } in lists do
-		local newest: buffer? = list[#list]
-		if newest and newest ~= keyframe then
-			local tick: number = Tread.decode(Tread.CODEC_VERSION, "tap", newest).tick
-			ahead = math.max(ahead, (tick - start) % WRAP)
-		end
-	end
-
-	return ahead / relay
-end
 
 --[[
     The replay for a client: its label, hidden until a clip arrives, and
@@ -227,6 +211,24 @@ function Replay._press(self: Self, key: Enum.KeyCode)
 	elseif key == STOP then
 		self:_stop()
 	end
+end
+
+-- Seconds from a clip's keyframe to the newest frame of either list, the time its playback runs to
+local function lengthOf(clip: ClipParts.Clip, relay: number): number
+	local keyframe: buffer = clip.ticks[1]
+	local start: number = Tread.decode(Tread.CODEC_VERSION, "keyframe", keyframe).tick
+	local ahead: number = 0
+
+	local lists: { { buffer } } = { clip.ticks, clip.withheld }
+	for _, list: { buffer } in lists do
+		local newest: buffer? = list[#list]
+		if newest and newest ~= keyframe then
+			local tick: number = Tread.decode(Tread.CODEC_VERSION, "tap", newest).tick
+			ahead = math.max(ahead, (tick - start) % WRAP)
+		end
+	end
+
+	return ahead / relay
 end
 
 --[[

@@ -1,10 +1,7 @@
 --[[
-    Under a relay budget of 0, a spectate that starts the run after the
-    budget left the watcher, one that ends with the watcher back on its own
-    view, and one that starts the run after the budget left the target, in
-    process and on 2 stand-in workers: the watcher gets every block its
-    target does, and neither a watched target nor a watcher back from its
-    spectate is left
+    Under a budget of 0, a spectate's watcher gets every block its target
+    does, and neither a watched target nor a watcher back on its own view is
+    left, whether the budget left the watcher or the target the run before
 --]]
 
 --!strict
@@ -18,7 +15,11 @@ local WATCHED_RUNS: number = 4 -- Runs each spectate lasts
 local STRIDE: number = 0.1 -- Studs the player moves a run, so every viewer always has a record to send
 local PLAYER_AT: vector = vector.create(0, 0, -60)
 
--- Whether a run passed a key's viewer to anti-ESP, which is how the case knows the budget left it
+--[[
+    Whether a run passed a key's viewer to anti-ESP, which is how the case
+    knows the budget left it
+--]]
+
 local function left(harness: any, key: any): boolean
 	for _, call: any in harness.passed do
 		if call.key == key then
@@ -29,7 +30,10 @@ local function left(harness: any, key: any): boolean
 	return false
 end
 
--- Runs a spectate's runs and gives why it went wrong, or nil
+--[[
+    Runs a spectate's runs and gives why it went wrong, or nil
+--]]
+
 local function drive(Harness: any, workers: number?): string?
 	local harness: any = Harness.new(nil, nil, workers)
 	local names: { string } = { "A", "B", "C", "Target", "Watcher" }
@@ -46,13 +50,21 @@ local function drive(Harness: any, workers: number?): string?
 	Harness.Relay.setBudget(0)
 
 	local run: number = 0
+
+	--[[
+	    Moves the player a stride, back and forth, and takes a run
+	--]]
+
 	local function step()
 		run += 1
 		harness.states[player].position += vector.create(run % 2 == 0 and -STRIDE or STRIDE, 0, 0)
 		harness:run()
 	end
 
-	-- Runs until the budget leaves a viewer, and gives whether it did
+	--[[
+	    Runs until the budget leaves a viewer, and gives whether it did
+	--]]
+
 	local function runUntilLeft(client: any): boolean
 		for _ = 1, LOOK_FOR do
 			step()
@@ -64,7 +76,11 @@ local function drive(Harness: any, workers: number?): string?
 		return false
 	end
 
-	-- Every block the target was sent this run went to its watcher too, and neither was left
+	--[[
+	    Why a block the target was sent this run missed its watcher, or
+	    either was left, or nil
+	--]]
+
 	local function copied(): string?
 		local sent: number = 0
 		for _, keys: { any } in harness.sends do

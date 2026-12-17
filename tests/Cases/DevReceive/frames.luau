@@ -42,19 +42,25 @@ local FRAMES: { Frame } = {
 }
 
 -- The line those frames and one rate sample give, a part at a time
-local RATES: string = "Mike: Stats.DataReceiveKbps p50 1 p95 1 p99 1 n 1; Stats.PhysicsReceiveKbps p50 2 p95 2 p99 2 n 1; "
-	.. "Stats.DataReceiveKbps + Stats.PhysicsReceiveKbps p50 3 p95 3 p99 3 n 1"
-local FIGURES: string = "3 frames, FPS p10 16.0, frame ms p50/p95/p99/max 15.625/62.500/62.500/62.500, "
-	.. "hitches 1 (33.33%) past 2x the median frame, 1 (33.33%) past 33.3 ms, "
-	.. "of the 1 past 2x the median frame, 1 followed a heap drop, of the 1 past 33.3 ms, 1 followed a heap drop"
-local RENDER: string = "Stats.RenderCPUFrameTime p50/p95/p99 0.006/0.012/0.012, 0 of 3 read 0, "
-	.. "Stats.RenderGPUFrameTime p50/p95/p99 0/0.003/0.003, 2 of 3 read 0"
+local DATA_RATE: string = "Mike: Stats.DataReceiveKbps p50 1 p95 1 p99 1 n 1"
+local PHYSICS_RATE: string = "Stats.PhysicsReceiveKbps p50 2 p95 2 p99 2 n 1"
+local SUM_RATE: string = "Stats.DataReceiveKbps + Stats.PhysicsReceiveKbps p50 3 p95 3 p99 3 n 1"
+local RATES: string = `{DATA_RATE}; {PHYSICS_RATE}; {SUM_RATE}`
+local FRAME_TIMES: string = "3 frames, FPS p10 16.0, frame ms p50/p95/p99/max 15.625/62.500/62.500/62.500"
+local HITCHES: string = "hitches 1 (33.33%) past 2x the median frame, 1 (33.33%) past 33.3 ms"
+local HEAP_DROPS: string =
+	"of the 1 past 2x the median frame, 1 followed a heap drop, of the 1 past 33.3 ms, 1 followed a heap drop"
+local FIGURES: string = `{FRAME_TIMES}, {HITCHES}, {HEAP_DROPS}`
+local RENDER_CPU: string = "Stats.RenderCPUFrameTime p50/p95/p99 0.006/0.012/0.012, 0 of 3 read 0"
+local RENDER_GPU: string = "Stats.RenderGPUFrameTime p50/p95/p99 0/0.003/0.003, 2 of 3 read 0"
+local RENDER: string = `{RENDER_CPU}, {RENDER_GPU}`
 local LINE: string = `{RATES}; {FIGURES}; {RENDER}`
 
 -- That line is 561 B, and of the 2,009 B the left-out note leaves, the first 9 candidates take 70 B each and the rest
 -- 73 B, so 20 fit
 local CUT: string = "; 20 more left out at the line's 2048 B"
 
+-- An instance of a class, named and parented
 local function create(className: string, name: string, parent: any): any
 	local instance: any = roblox.Instance.new(className)
 	instance.Name = name
@@ -94,6 +100,7 @@ local function sample(Receive: any, window: { [string]: any }, stats: { [string]
 	Receive.read(window, stats)
 end
 
+-- A window as the receive keeps one, holding the candidates given and no sample yet
 local function windowOf(candidates: { any }?): { [string]: any }
 	return {
 		label = "case",

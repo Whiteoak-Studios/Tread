@@ -50,6 +50,7 @@ local function freeIn(walls: Walls): (origin: any, direction: any) -> number
 	end
 end
 
+-- Whether two positions or directions sit within CLOSE of each other
 local function near(a: any, b: any): boolean
 	return (a - b).Magnitude < CLOSE
 end

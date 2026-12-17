@@ -58,6 +58,7 @@ local GapLine = {
 	LINE_BYTES = 2048, -- The clientCost event's line, string(1..2048) in dev/Schemas/Dev.volt
 }
 
+-- A place as the line writes it, its X and Z, or a dash for none
 local function placeText(place: Place?): string
 	if not place then
 		return NONE
@@ -66,6 +67,7 @@ local function placeText(place: Place?): string
 	return string.format(PLACE_FIGURE, place.x, place.z)
 end
 
+-- The place a line's X and Z give, nil for text that isn't one
 local function placeOf(text: string): Place?
 	local x: string?, z: string? = string.match(text, PLACE)
 	local east: number? = x and tonumber(x)

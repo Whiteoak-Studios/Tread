@@ -1,8 +1,7 @@
 --[[
-    A player's relay view lasts across their characters: after one is
-    destroyed and the next built, a reveal pending for the new character's
-    view rides one block and is cleared by the client's next acknowledgment,
-    which never resets, so it stops repeating
+    A player's relay view lasts across their characters: after a respawn, a
+    reveal pending for the new character rides one block and the client's
+    next acknowledgment, which never resets, clears it
 --]]
 
 --!strict

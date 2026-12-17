@@ -12,9 +12,16 @@ local SPACING: number = 10 -- Studs between the viewers
 local LATER: number = 4 -- Worker viewers that join after the run that handed none in
 local QUARTER: number = 1 -- A quarter of those four, rounded down
 
--- A stand-in pool that counts the rounds it is sent
+--[[
+    A stand-in pool that counts the rounds it is sent
+--]]
+
 local function counting(sent: { number }): any
 	local pool: any = {}
+
+	--[[
+	    Builds the stand-in pool, its send counting each round before it goes
+	--]]
 
 	function pool.new(count: number, name: string, remote: any, settings: any): any
 		local built: any = StandIn.new(count, name, remote, settings)

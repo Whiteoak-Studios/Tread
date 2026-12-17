@@ -1,9 +1,7 @@
 --[[
-    Under perFrame.draws a rig's draw into the Workspace waits for the
-    frame's end, which draws up to the cap a frame, those that waited from
-    frames before first and then the nearest, each placed where its pose
-    put it, until all are drawn; a rig back from past the draw distance
-    waits as a first draw, and a rig released while it waits is never drawn
+    Under perFrame.draws each frame's end draws up to the cap, the longest
+    waiting then the nearest, where each pose put it; a rig back from past the
+    draw distance draws as a first one, and one released waiting never draws
 --]]
 
 --!strict
@@ -74,6 +72,8 @@ return function (): (boolean, string | nil)
 	local models: { [number]: any } = {}
 	local states: { [number]: any } = {}
 	local distances: { [number]: number } = table.clone(DISTANCES)
+
+	-- Checks out a slot's rig with a state standing on the ground, posed at a distance from the eye
 	local function take(slot: number, distance: number)
 		models[slot] = rigs:checkout(slot, {})
 		distances[slot] = distance

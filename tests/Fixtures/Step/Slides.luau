@@ -25,6 +25,7 @@ local RAMP_WIDTH: number = 10 -- Along Z
 local RAMP_LENGTH: number = 90 -- Up its tilt
 local RAMP_FOOT_X: number = -110 -- Where each ramp's low edge meets the floor, so a ramp falls toward -X
 local LEDGE_DROP: number = 1 -- The ledge's top over the floor, past the walk's snap
+local SPRINT_TICKS: number = 2 -- Ticks a standing start takes until its sprint holds
 
 type Allow = State.Allow
 type Collision = State.Collision
@@ -39,7 +40,7 @@ type World = State.World
 
 local Slides = {}
 
--- The dev place's slide, from the research's values
+-- The dev place's slide
 local SLIDE: SlideSettings = {
 	start = 15,
 	boost = 0,
@@ -69,12 +70,19 @@ function Slides.settings(changes: { [string]: number }?): Settings
 	return settings
 end
 
--- An axis-aligned part by its center and size
+--[[
+    An axis-aligned part by its center and size
+--]]
+
 local function block(name: string, center: vector, size: vector): Part
 	return { name = name, center = center, size = size, tilt = 0 }
 end
 
--- A ramp along Z at z, its low edge on the floor at the foot and its top face rising toward +X at a tilt in degrees
+--[[
+    A ramp along Z at z, its low edge on the floor at the foot and its top
+    face rising toward +X at a tilt in degrees
+--]]
+
 local function ramp(name: string, z: number, tilt: number): Part
 	local radians: number = math.rad(tilt)
 	local along: vector = vector.create(math.cos(radians), math.sin(radians), 0)
@@ -121,7 +129,10 @@ Slides.parts = {
 	Slides.ramps.steeper,
 } :: { Part }
 
--- A rules function that refuses nothing and caps no speed
+--[[
+    A rules function that refuses nothing and caps no speed
+--]]
+
 local function free(_: RuleStep, _: Allow): number
 	return math.huge
 end
@@ -136,7 +147,10 @@ function Slides.world(settings: Settings?, rules: Rules?): World
 	return World.new(settings or Slides.settings(), SIMULATION_RATE, Casts(Slides.parts), nil, rules or free, true)
 end
 
--- Registers an axis-aligned ladder box on a world by its center and size
+--[[
+    Registers an axis-aligned ladder box on a world by its center and size
+--]]
+
 function Slides.ladder(world: World, center: vector, size: vector): () -> ()
 	return World.addLadder(world, CFrame.new(center.x, center.y, center.z), Vector3.new(size.x, size.y, size.z))
 end
@@ -159,7 +173,10 @@ function Slides.state(feet: vector, grounded: boolean): State
 	return state
 end
 
--- A command with no input, numbered 1, its presses all off
+--[[
+    A command with no input, numbered 1, its presses all off
+--]]
+
 function Slides.command(): Command
 	return {
 		number = 1,
@@ -197,7 +214,10 @@ function Slides.advance(state: State, world: World, order: Command, ticks: numbe
 	end
 end
 
--- The horizontal speed a body carries
+--[[
+    The horizontal speed a body carries
+--]]
+
 function Slides.speed(state: State): number
 	local velocity: vector = state.velocity
 
@@ -215,7 +235,7 @@ function Slides.sprinting(world: World, feet: vector, yaw: number): (State, Comm
 	order.forward = 1
 	order.sprint = true
 	order.yaw = yaw
-	Slides.advance(state, world, order, 2)
+	Slides.advance(state, world, order, SPRINT_TICKS)
 
 	return state, order
 end
@@ -230,7 +250,10 @@ function Slides.crouch(state: State, world: World, order: Command)
 	Slides.advance(state, world, order, 1)
 end
 
--- Why a value is not exactly what it should be, or nil
+--[[
+    Why a value is not exactly what it should be, or nil
+--]]
+
 function Slides.is(label: string, got: any, want: any): string?
 	if got == want then
 		return nil
@@ -239,7 +262,10 @@ function Slides.is(label: string, got: any, want: any): string?
 	return `{label} was {got}, where {want} was expected`
 end
 
--- A case's verdict from why it failed, nil for a pass
+--[[
+    A case's verdict from why it failed, nil for a pass
+--]]
+
 function Slides.verdict(problem: string?): (boolean, string | nil)
 	if problem then
 		return false, problem

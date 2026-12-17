@@ -1,8 +1,7 @@
 --[[
-    A tick owed when a deferred rest is due counts as a release counts it:
-    the split stage's latest skips the rest, its early part's time kept as
-    the tick's one entry, the stages after it and the next tick run on time
-    in today's shape, and the calm count starts again
+    A tick owed when a deferred rest is due counts as a release would: the
+    rest is skipped, its early part's time kept as the tick's one entry, the
+    stages after it and the next tick run on time, and the calm count resets
 --]]
 
 --!strict

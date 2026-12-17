@@ -106,8 +106,12 @@ local function run(hold: boolean): ({ { string } }?, number | string)
 	return beats, server:stats().ownerAcks
 end
 
--- Why a beat's messages are not the ones listed, each named by the tick whose message in the run that fired every
--- acknowledgment on its tick it must be, or nil
+--[[
+    Why a beat's messages are not the ones listed, each named by the tick
+    whose message in the run that fired every acknowledgment on its tick it
+    must be, or nil
+--]]
+
 local function expect(beat: { string }, reference: { { string } }, ticks: { number }, at: number): string?
 	if #beat ~= #ticks then
 		return `beat {at} sent the bot {#beat} Owner messages, not {#ticks}`

@@ -1,11 +1,11 @@
 --[[
-    The dev server's frame hold: the frame it holds the server to, the folder
-    its run windows are published in, and each of its histograms' bins
+    The dev server's frame limiter: the frame its busy time is read against,
+    the folder its run windows are published in, and each histogram's bins
 --]]
 
 --!strict
 return {
-	frameSeconds = 1 / 60, -- The frame the hold holds the server to, 60 Heartbeats a second
+	frameSeconds = 1 / 60, -- The frame a busy time past it counts as over, a 60 Hz server's
 	folder = "LimiterWindows", -- ServerStorage's folder each run window is published in, which never replicates
 
 	busy = { width = 0.01, bins = 10000 }, -- A frame's busy time, in ms, to 100 ms

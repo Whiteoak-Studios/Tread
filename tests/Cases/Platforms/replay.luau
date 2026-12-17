@@ -1,8 +1,7 @@
 --[[
-    The owner's prediction rides a lift as the server does: a walk onto a
-    lift flush with the floor, up with it, and off its far edge raises no
-    correction, and a server state off the prediction mid-ride replays
-    through the moving lift onto the server's own path, raising no other
+    The owner's prediction rides a lift as the server does: a walk on, up and
+    off a lift raises no correction, and a state off it mid-ride replays
+    through the moving lift onto the server's path, raising no other
 --]]
 
 --!strict

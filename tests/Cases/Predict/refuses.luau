@@ -1,8 +1,7 @@
 --[[
-    Predict refuses what it cannot run: any call before start, a second
-    start, start's functions, the look among them, missing or a debt under
-    one tick, a frame of negative, infinite or NaN seconds, an OwnerState
-    that isn't one, the eye before a body, and a callback that's no function
+    Predict refuses what it can't run: a call before start, a second start,
+    start's missing functions or a debt under a tick, a frame of negative,
+    infinite or NaN seconds, a bad OwnerState, an early eye, a bad callback
 --]]
 
 --!strict
@@ -11,7 +10,10 @@ local Harness = require("../../Fixtures/Predict/Harness")
 
 local PREDICT: string = "src/Client/Predict.luau"
 
--- Why a call that should error did not, or nil
+--[[
+    Why a call that should error did not, or nil
+--]]
+
 local function refused(label: string, call: (...any) -> ...any, ...: any): string?
 	local ran: boolean = pcall(call, ...)
 	if ran then
@@ -35,11 +37,14 @@ return function (): (boolean, string | nil)
 	-- A working rig's own settings, each broken in a fresh Predict
 	local rig: any = Harness.new()
 	local settings: any = rig.settings
+
+	-- A send and an acknowledged that work, for the rows that break something else
 	local function send(_: any) end
 	local function acknowledged(): (number, number)
 		return 0, 0
 	end
 
+	-- A copy of the settings, its ticks table its own, with one change made
 	local function withSettings(change: (copy: any) -> ()): any
 		local copy: any = table.clone(settings)
 		copy.ticks = table.clone(settings.ticks)

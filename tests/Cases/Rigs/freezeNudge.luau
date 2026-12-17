@@ -22,6 +22,7 @@ local NUDGE: number = 0.001 -- Studs a still rig's root rises on alternate frame
 local TOLERANCE: number = 1e-4 -- Studs, a tenth of the nudge, since a CFrame holds 32-bit floats
 local FRAMES: number = 6 -- Frames run once the rig is frozen
 
+-- How far apart two CFrames stand and face, summed
 local function apart(a: any, b: any): number
 	return (a.Position - b.Position).Magnitude + (a.LookVector - b.LookVector).Magnitude
 end

@@ -1,8 +1,7 @@
 --[[
-    A slice stops once its budget has passed, and works through what is due
-    in order: sleepers for their share, then overdue hidden player pairs
-    nearest first, then visible ones, one test a slice where each test
-    outlasts the budget
+    A slice stops once its budget has passed, taking what is due in order:
+    sleepers for their share, overdue hidden player pairs nearest first,
+    then visible ones, one test a slice where each outlasts the budget
 --]]
 
 --!strict
@@ -15,7 +14,10 @@ local LATER: number = 2 -- Seconds on, when every pair is due again
 local FAR: number = 50 -- The setup slice opens a ray reaching this far along X, so one pair alone is seen
 local REACH: number = 4 -- Studs across the ground from a target's feet that every ray to it ends within
 
--- Holds the thread for SPIN seconds of os.clock, then blocks the ray
+--[[
+    Holds the thread for SPIN seconds of os.clock, then blocks the ray
+--]]
+
 local function slow(_: vector, _: vector): boolean
 	local stop: number = os.clock() + SPIN
 	while os.clock() < stop do

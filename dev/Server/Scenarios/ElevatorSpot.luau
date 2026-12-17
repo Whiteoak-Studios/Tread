@@ -16,7 +16,7 @@ local Tread = require(Packages.Tread)
 local Elevator = require(ReplicatedStorage.Shared.Dev.Elevator)
 local Game = require(ServerScriptService.Server.Game)
 
-local SECONDS: number = 10 -- The longest the wait for the teleport to land runs before it fails
+local SECONDS: number = require(ServerScriptService.Server.Config.ElevatorSpot).landing
 
 return function (): (boolean, string | nil)
 	local handle: Tread.Server = Game.get()

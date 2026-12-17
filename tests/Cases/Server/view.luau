@@ -1,8 +1,7 @@
 --[[
-    The server hears each client's View: its start refuses settings that
-    give View no rate, a player whose client sends 400 studs is sent a
-    character at 300 and not one at 600, a bot, which sends none, keeps the
-    whole radius, and Views past the rate's burst are refused and reported
+    The server hears each client's View: start refuses no View rate, a client
+    sending 400 studs is sent a character at 300 and not 600, a bot keeps the
+    whole radius, and Views past the burst are refused and reported
 --]]
 
 --!strict

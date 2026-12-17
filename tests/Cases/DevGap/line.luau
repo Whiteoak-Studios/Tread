@@ -29,6 +29,7 @@ type Seen = {
 -- rays open 205 to 208 and the body's 206 and 207, Clear to 219, held, and the hide riding at 230
 local TICKS: { Seen } = {}
 
+-- Adds the ticks from one tick to another to TICKS, each filled alike
 local function add(from: number, to: number, zone: boolean, hull: boolean, body: boolean, reason: string, hid: boolean)
 	for tick: number = from, to do
 		table.insert(
@@ -56,31 +57,34 @@ local RENDERS: { number } = { 198, 198.75, 199.5, 200.25, 201, 201.75, 202.5, 20
 local UNDRAWN: { [number]: boolean } = { [1] = true, [2] = true, [12] = true }
 local ARRIVAL: number = 3
 
-local NEAR: string = "GapCrossing viewer 60 path 2 (near) crossing 1 along +Z: entered 205 (body 206), "
-	.. "found 202 (-3 from entered), rode 202 with past 3 (ages 3, 2, 1), client 13 frames, "
-	.. "reveal arrived at render 199.50, frame 3, drawn at frame 3 (0 after), "
-	.. "off 198.00-198.75 on 199.50-205.50 off 206.25-206.25 on 207.00-207.00, "
-	.. "frozen at (1999.50, -2027.25), thawed at (1999.50, -2003.75), lateFrames 1 (hull set 1), unwatched 0, "
-	.. "jump behind the walls true, closed 209 (body 208), hide rode 230, hold 0.55 s from the last Clear, "
-	.. "G8 body episodes lenient 0 strict 0"
+local EPISODES: string = "G8 body episodes lenient 0 strict 0"
+local CLOSING: string = `hide rode 230, hold 0.55 s from the last Clear, {EPISODES}`
+local UNCLOSED: string = "closed - (body -), hide rode -, hold - from the last Clear"
+
+local NEAR_ENTERED: string = "GapCrossing viewer 60 path 2 (near) crossing 1 along +Z: entered 205 (body 206)"
+local NEAR_FOUND: string = "found 202 (-3 from entered), rode 202 with past 3 (ages 3, 2, 1), client 13 frames"
+local NEAR_REVEAL: string = "reveal arrived at render 199.50, frame 3, drawn at frame 3 (0 after)"
+local NEAR_DRAWN: string = "off 198.00-198.75 on 199.50-205.50 off 206.25-206.25 on 207.00-207.00"
+local NEAR_PLACES: string = "frozen at (1999.50, -2027.25), thawed at (1999.50, -2003.75)"
+local NEAR_JUMP: string = "lateFrames 1 (hull set 1), unwatched 0, jump behind the walls true, closed 209 (body 208)"
+local NEAR: string = `{NEAR_ENTERED}, {NEAR_FOUND}, {NEAR_REVEAL}, {NEAR_DRAWN}, {NEAR_PLACES}, {NEAR_JUMP}, {CLOSING}`
 
 -- The same ticks with a window that opened late, its first frame at render 207.25, the reveal arrived and drawn in it,
 -- so the body set's open tick 206 has no frame; the thaw stood clear of the walls
 local LATE_RENDERS: { number } = { 207.25, 208, 208.75 }
-local LATE: string = "GapCrossing viewer 60 path 2 (near) crossing 3 along +Z: entered 205 (body 206), "
-	.. "found 202 (-3 from entered), rode 202 with past 3 (ages 3, 2, 1), client 3 frames, "
-	.. "reveal arrived at render 207.25, frame 1, drawn at frame 1 (0 after), on 207.25-208.75, "
-	.. "frozen at (1999.50, -2027.25), thawed at (1999.50, -1997.25), lateFrames 0 (hull set 0), "
-	.. "unwatched 1 (ticks 206), jump behind the walls false, closed 209 (body 208), hide rode 230, "
-	.. "hold 0.55 s from the last Clear, G8 body episodes lenient 0 strict 0"
+local LATE_ENTERED: string = "GapCrossing viewer 60 path 2 (near) crossing 3 along +Z: entered 205 (body 206)"
+local LATE_FOUND: string = "found 202 (-3 from entered), rode 202 with past 3 (ages 3, 2, 1), client 3 frames"
+local LATE_REVEAL: string = "reveal arrived at render 207.25, frame 1, drawn at frame 1 (0 after), on 207.25-208.75"
+local LATE_PLACES: string = "frozen at (1999.50, -2027.25), thawed at (1999.50, -1997.25), lateFrames 0 (hull set 0)"
+local LATE_JUMP: string = "unwatched 1 (ticks 206), jump behind the walls false, closed 209 (body 208)"
+local LATE: string = `{LATE_ENTERED}, {LATE_FOUND}, {LATE_REVEAL}, {LATE_PLACES}, {LATE_JUMP}, {CLOSING}`
 
-local BARE: string = "GapCrossing viewer 300 path 30 (far) crossing 2 along -Z: entered - (body -), found 202, "
-	.. "rode 202 with past 0 (relay.past is off), client missing: Mike sent no line within 3 s, "
-	.. "closed - (body -), hide rode -, hold - from the last Clear, G8 body episodes lenient 0 strict 0"
+local BARE_ENTERED: string = "GapCrossing viewer 300 path 30 (far) crossing 2 along -Z: entered - (body -), found 202"
+local BARE_RODE: string = "rode 202 with past 0 (relay.past is off), client missing: Mike sent no line within 3 s"
+local BARE: string = `{BARE_ENTERED}, {BARE_RODE}, {UNCLOSED}, {EPISODES}`
 
-local EMPTY: string = "GapCrossing viewer 60 path 30 (near) crossing 3 along +Z: entered - (body -), found -, "
-	.. "no reveal rode, client missing: no line came, closed - (body -), hide rode -, hold - from the last Clear, "
-	.. "G8 body episodes lenient 0 strict 0"
+local EMPTY_ENTERED: string = "GapCrossing viewer 60 path 30 (near) crossing 3 along +Z: entered - (body -), found -"
+local EMPTY: string = `{EMPTY_ENTERED}, no reveal rode, client missing: no line came, {UNCLOSED}, {EPISODES}`
 
 -- The server's test of a place as the case stands it in: the walls hide every place short of Z -2001
 local function behindWalls(place: any): boolean

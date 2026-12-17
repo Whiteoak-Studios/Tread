@@ -14,6 +14,9 @@ local WATER_FROM: number = 96 -- Z the water starts at, toward -Z
 local LADDER: vector = vector.create(2, 6, 0.5) -- A ladder box across the lane, thin along Z
 local LIMIT: number = 20 -- Ticks a slide is stepped at most before its end
 
+-- A change made to a sliding body, and the mode the slide must end in once it is made
+type Change = { label: string, mode: string, change: (state: any) -> () }
+
 -- A sliding body moving along -Z at feet, and its command with forward and crouch held
 local function sliding(Slides: any, feet: vector): (any, any)
 	local state: any = Slides.state(feet, true)
@@ -47,7 +50,7 @@ return function (): (boolean, string | nil)
 	local Slides: any = Environment.load(SLIDES)
 
 	-- Going down, Noclip and Parked
-	local changes: { { label: string, mode: string, change: (state: any) -> () } } = {
+	local changes: { Change } = {
 		{
 			label = "once downed",
 			mode = "Ground",
@@ -71,7 +74,7 @@ return function (): (boolean, string | nil)
 		},
 	}
 
-	for _, row in changes do
+	for _, row: Change in changes do
 		local world: any = Slides.world()
 		local state: any, order: any = sliding(Slides, vector.create(0, Slides.resting, 100))
 		Slides.advance(state, world, order, 1)

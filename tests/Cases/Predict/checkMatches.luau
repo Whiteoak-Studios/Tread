@@ -13,7 +13,11 @@ local TICKS: number = 90 -- Frames run, a command each
 local SERVER_DEPTH: number = 3 -- The queue the server writes, which the client's prediction never holds
 local SINCE_MOST: number = 15 -- The most the fixture game's 4-bit sinceJump holds
 
--- Sprint, then crouch through a slide and its end, stand, jump, walk on, and last crouch standing still
+--[[
+    Sprint, then crouch through a slide and its end, stand, jump, walk on,
+    and last crouch standing still
+--]]
+
 local function input(command: any, sample: number)
 	command.forward = sample <= 75 and 1 or 0
 	command.sprint = sample <= 4
@@ -23,7 +27,11 @@ local function input(command: any, sample: number)
 	command.fields.shots = {}
 end
 
--- The game's rules: sinceJump counts the ticks since the last jump press, up to what its field holds
+--[[
+    The game's rules: sinceJump counts the ticks since the last jump press,
+    up to what its field holds
+--]]
+
 local function rules(step: any, _: any): number
 	local block: any = step.block
 	block.sinceJump = step.pressed.jump and 0 or math.min(block.sinceJump + 1, SINCE_MOST)

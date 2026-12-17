@@ -15,7 +15,7 @@ local SLIDES: string = "tests/Fixtures/Step/Slides.luau"
 -- covers the sum of (1152 - 19 n) / 64 × 0.05 over n from 1 to 41, 30,873 / 1,280, about 24.12 studs
 local TICKS: number = 41
 local LAST_SPEED: number = 373 / 64
-local SHORTEST: number = 23.5 -- The research's 24 studs, within half a stud
+local SHORTEST: number = 23.5 -- 24 studs, within half a stud
 local LONGEST: number = 24.5
 local LIMIT: number = 60 -- Ticks it is stepped at most, past where it ends
 

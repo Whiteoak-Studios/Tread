@@ -12,6 +12,10 @@ local Environment = require("../../Environment")
 local CLIENT_PLATFORMS: string = "src/Client/Platforms.luau"
 local RIDERS: string = "tests/Fixtures/Step/RiderParity.luau"
 
+--[[
+    A still platform of one box with the id and model given
+--]]
+
 local function platform(id: any, model: any): { [string]: any }
 	return {
 		id = id,
@@ -23,7 +27,11 @@ local function platform(id: any, model: any): { [string]: any }
 	}
 end
 
--- A model holding one part off and, in a folder inside it, one part with CanCollide as given
+--[[
+    A model holding one part off and, in a folder inside it, one part with
+    CanCollide as given
+--]]
+
 local function model(deepCollides: boolean): any
 	local made: any = roblox.Instance.new("Model")
 	local shell: any = roblox.Instance.new("Part")

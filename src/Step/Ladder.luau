@@ -11,7 +11,7 @@ local Hulls = require(script.Parent.Hulls)
 local Math = require(script.Parent.Math)
 local State = require(script.Parent.State)
 
-local DEGREES: number = math.pi / 180 -- Radians a degree, which the game's ladder drop is given in
+local DEGREES: number = Math.DEGREES -- Radians a degree, which the game's ladder drop is given in
 
 type Box = State.Box
 type Command = State.Command
@@ -65,7 +65,7 @@ end
     and that ladder, or 0 and nil when it touches none
 --]]
 
-function Ladder.touching(state: State, world: World): (number, Ladder?)
+local function touching(state: State, world: World): (number, Ladder?)
 	local settings: Settings = world.settings
 	local half: number = Hulls.height(state, settings) / 2
 	local feet: vector = state.position
@@ -107,7 +107,7 @@ function Ladder.mount(state: State, command: Command, world: World, forward: num
 		return
 	end
 
-	local id: number, ladder: Ladder? = Ladder.touching(state, world)
+	local id: number, ladder: Ladder? = touching(state, world)
 	if not ladder then
 		return
 	end
@@ -209,7 +209,7 @@ function Ladder.run(
 		return false
 	end
 
-	local id: number = Ladder.touching(state, world)
+	local id: number = touching(state, world)
 	if id ~= 0 then
 		state.ladder = id
 

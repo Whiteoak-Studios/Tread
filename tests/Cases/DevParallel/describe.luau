@@ -12,11 +12,14 @@ local BUFFER_BYTES: number = 16
 local STRING_BYTES: number = 5
 local SMALL_BYTES: number = 3
 
+-- A value beside what it must be described as
+type Case = { value: any, expected: string }
+
 return function (): (boolean, string | nil)
 	local Work: any = Harness.new().load(WORK)
 
 	-- Each value beside what it must be described as
-	local cases: { { value: any, expected: string } } = {
+	local cases: { Case } = {
 		{ value = buffer.create(BUFFER_BYTES), expected = "buffer of 16 B" },
 		{ value = string.rep("x", STRING_BYTES), expected = "string of 5 B" },
 		{ value = nil, expected = "nil" },
@@ -37,7 +40,7 @@ return function (): (boolean, string | nil)
 		{ value = {}, expected = "table ()" },
 	}
 
-	for index: number, case in cases do
+	for index: number, case: Case in cases do
 		local described: string = Work.describe(case.value)
 		if described ~= case.expected then
 			return false, `Value {index} was described as "{described}", not "{case.expected}"`

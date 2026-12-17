@@ -35,6 +35,10 @@ type Side = {
 	throwing: boolean,
 }
 
+--[[
+    A seeded Park and Miller generator, so both sides draw the same scene
+--]]
+
 local function generator(seed: number): Generator
 	local value: number = seed
 
@@ -44,6 +48,12 @@ local function generator(seed: number): Generator
 		return value / MODULUS
 	end
 end
+
+--[[
+    One side of the comparison, in process or on the workers, whose blocks
+    are logged under its keys' names and whose send throws for the thrower
+    while throwing is on
+--]]
 
 local function side(workers: number?): Side
 	local Harness: any
@@ -63,6 +73,10 @@ local function side(workers: number?): Side
 		frames = {},
 		throwing = false,
 	}
+
+	--[[
+	    The names of a send's keys, in its order
+	--]]
 
 	local function label(keys: { any }): string
 		local names: { string } = {}
@@ -84,6 +98,11 @@ local function side(workers: number?): Side
 
 	return built
 end
+
+--[[
+    Every answer a side's queries give now: each key's keyframe and isSent
+    for every slot, and each slot's viewersOf
+--]]
 
 local function queries(built: Side, top: number): { string }
 	local Relay: any = built.Harness.Relay
@@ -116,6 +135,11 @@ local function queries(built: Side, top: number): { string }
 
 	return answers
 end
+
+--[[
+    The first line the serial and the workers' lists differ at, named as
+    what they list, or nil
+--]]
 
 local function compare(what: string, serial: { string }, workers: { string }): string?
 	for index: number = 1, math.max(#serial, #workers) do

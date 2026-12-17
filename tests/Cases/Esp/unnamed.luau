@@ -19,6 +19,7 @@ return function (): (boolean, string | nil)
 	local other: any = roblox.Instance.new("Player")
 	other.Name = "Other"
 
+	-- A record of a slot's first life, standing as far along x as its slot number
 	local function record(slot: number): { [string]: any }
 		return { slot = slot, generation = 1, position = vector.create(slot, 0, 0), word = rig.word({}) }
 	end

@@ -5,10 +5,7 @@
 --]]
 
 --!strict
-local fs = require("@lune/fs")
-local luau = require("@lune/luau")
 local roblox: any = require("@lune/roblox") -- Its typedefs leave out implementMethod and the datatypes
-local task = require("@lune/task")
 
 local Harness = require("../../Fixtures/DevServer/Harness")
 local Kit = require("../../Fixtures/Exploits/Kit")
@@ -17,7 +14,6 @@ local RUN: string = "dev/Server/Bots/Run.luau"
 local LOAD: string = "S0" -- The bot harness's load with no bodies, so a run of it lays no floor and builds no bot
 local LABEL: string = "Bots S0 seed 1" -- Its one seed's label, unmarked whatever its mode
 local WORKERS: number = 4 -- The relay workers a gate server started
-local DATATYPE: string = "^%u" -- A name Lune's library holds a Roblox datatype, Enum or Instance under
 local CALIBRATION: string = "native loop µs a pass of 1024 B p50/p95 13.310/16.091"
 local DROVE: string = `{LABEL}: drove and cleaned up`
 local MISSED: string = "149 of its bots' views stayed in process, though it asked for the 4 relay workers"
@@ -54,10 +50,16 @@ type Drive = {
 	said: string,
 }
 
-local GATE_MODE: string = `{LABEL} mode: 4 relay workers started, on for this load; views 1 in process, 0/0/0/0 `
-	.. "on the workers; split on, relay clocks off"
-local SERIAL_MODE: string = `{LABEL} mode: 4 relay workers started, off for this load; views 150 in process, `
-	.. "0/0/0/0 on the workers; split on, relay clocks off"
+-- The mode line's clauses: the workers the server started and whether this load runs on them, then the split
+local GATE_HEAD: string = `{LABEL} mode: 4 relay workers started, on for this load`
+local SERIAL_HEAD: string = `{LABEL} mode: 4 relay workers started, off for this load`
+local UNBOOTED_HEAD: string = `{LABEL} mode: no relay workers started, so this load, which asked for them, runs serial`
+local SPLIT_ON: string = "split on, relay clocks off"
+
+local GATE_MODE: string = `{GATE_HEAD}; views 1 in process, 0/0/0/0 on the workers; {SPLIT_ON}`
+local SERIAL_MODE: string = `{SERIAL_HEAD}; views 150 in process, 0/0/0/0 on the workers; {SPLIT_ON}`
+local MISSED_MODE: string = `{GATE_HEAD}; views 150 in process, 0/0/0/0 on the workers; {SPLIT_ON}`
+local UNBOOTED_MODE: string = `{UNBOOTED_HEAD}; views 150 in process; split off, relay clocks on`
 
 local DRIVES: { Drive } = {
 	{
@@ -95,8 +97,7 @@ local DRIVES: { Drive } = {
 		inProcess = 150,
 		views = { 0, 0, 0, 0 },
 		asks = "true,false",
-		mode = `{LABEL} mode: 4 relay workers started, on for this load; views 150 in process, 0/0/0/0 on the `
-			.. "workers; split on, relay clocks off",
+		mode = MISSED_MODE,
 		passed = false,
 		said = `{LABEL}: {MISSED}`,
 	},
@@ -109,8 +110,7 @@ local DRIVES: { Drive } = {
 		inProcess = 150,
 		views = {},
 		asks = "",
-		mode = `{LABEL} mode: no relay workers started, so this load, which asked for them, runs serial; views 150 in `
-			.. "process; split off, relay clocks on",
+		mode = UNBOOTED_MODE,
 		passed = true,
 		said = DROVE,
 	},
@@ -128,7 +128,11 @@ pcall(roblox.implementMethod, "Players", "GetPlayers", function (players: any): 
 	return found
 end)
 
--- An instance of a class under a name, in a parent unless one of that name is there
+--[[
+    An instance of a class under a name, in a parent unless one of that name
+    is there
+--]]
+
 local function ensure(className: string, name: string, parent: any)
 	if parent:FindFirstChild(name) == nil then
 		local instance: any = roblox.Instance.new(className)
@@ -222,24 +226,17 @@ return function (): (boolean, string | nil)
 		end,
 	}
 
-	local scope: { [string]: any } = {}
-	for name: string, value: any in roblox do
-		if name:match(DATATYPE) then
-			scope[name] = value
-		end
-	end
+	-- The run and the files beside it, with Lune's missing params and a print that keeps each line
+	local globals: { [string]: any } = {
+		RaycastParams = params,
+		OverlapParams = params,
+		print = function (line: string)
+			table.insert(printed, line)
+		end,
+	}
 
-	scope.game = dataModel
-	scope.script = server.Bots.Run
-	scope.require = Kit.loader(dataModel, {}, results, loaded.require)
-	scope.task = task
-	scope.RaycastParams = params
-	scope.OverlapParams = params
-	scope.print = function (line: string)
-		table.insert(printed, line)
-	end
-
-	local Run: any = luau.load(fs.readFile(RUN), { debugName = RUN, environment = scope })()
+	local Run: any =
+		Kit.loader(dataModel, { [server.Bots.Run] = RUN }, results, loaded.require, globals)(server.Bots.Run)
 
 	for _, miss: Miss in MISSES do
 		local said: string? = Run.missed(miss.asked, miss.started, miss.inProcess, miss.real)

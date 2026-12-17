@@ -14,7 +14,11 @@ local COUNT: number = 4
 local SPACING: number = 10 -- Studs between the NPCs along Z
 local OFF_TICKS: number = 2 -- Ticks run with the budget cleared
 
--- Steps one tick and gives the slots of the NPCs that did not step on it, in slot order, as one line
+--[[
+    Steps one tick and gives the slots of the NPCs that did not step on it,
+    in slot order, as one line
+--]]
+
 local function waits(stage: any, npcs: { any }, tick: number): string
 	stage.Npcs.step(tick)
 

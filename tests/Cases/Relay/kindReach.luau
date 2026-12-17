@@ -65,7 +65,10 @@ type Arm = {
 	stale: number, -- And those still drawn once each move's run was read
 }
 
--- A seeded generator of numbers between 0 and 1
+--[[
+    A seeded generator of numbers between 0 and 1
+--]]
+
 local function generator(seed: number): Generator
 	local value: number = seed
 
@@ -76,12 +79,18 @@ local function generator(seed: number): Generator
 	end
 end
 
--- A place in a square of a side around the center, on the ground
+--[[
+    A place in a square of a side around the center, on the ground
+--]]
+
 local function within(random: Generator, side: number): vector
 	return CENTER + vector.create((random() - 0.5) * side, 0, (random() - 0.5) * side)
 end
 
--- A place on the ground between FAR_FROM and FAR_TO from the center
+--[[
+    A place on the ground between FAR_FROM and FAR_TO from the center
+--]]
+
 local function afar(random: Generator): vector
 	local angle: number = random() * 2 * math.pi
 	local length: number = FAR_FROM + random() * (FAR_TO - FAR_FROM)
@@ -89,7 +98,10 @@ local function afar(random: Generator): vector
 	return CENTER + vector.create(math.cos(angle) * length, 0, math.sin(angle) * length)
 end
 
--- The pairs the clients draw of the slots listed
+--[[
+    The pairs the clients draw of the slots listed
+--]]
+
 local function drawn(clients: { any }, slots: { number }): number
 	local count: number = 0
 
@@ -124,6 +136,10 @@ local function arm(reach: number?): Arm
 	local names: { [any]: string } = {}
 	local clients: { any } = {}
 	local result: Arm = { digest = "", reveals = 0, hides = 0, visits = 0, left = 0, stale = 0 }
+
+	--[[
+	    The recipients' names of a block, in the order of its keys
+	--]]
 
 	local function label(keys: { any }): string
 		local list: { string } = {}

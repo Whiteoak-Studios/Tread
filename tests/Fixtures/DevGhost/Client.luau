@@ -5,23 +5,21 @@
 --]]
 
 --!strict
-local fs = require("@lune/fs")
-local luau = require("@lune/luau")
-local roblox: any = require("@lune/roblox") -- Its typedefs leave out the datatypes and implementMethod
-local task = require("@lune/task")
+local roblox: any = require("@lune/roblox") -- Its typedefs leave out implementMethod
 
 local DevServer = require("../DevServer/Harness")
+local Kit = require("../Exploits/Kit")
 local Pings = require("../Connections/Ping")
 
 local GHOST: string = "dev/Client/Ghost.luau"
 local CONFIG: string = "dev/Client/Config.luau"
-local DATATYPE: string = "^%u" -- A name Lune's library holds a Roblox datatype, Enum or Instance under
 local RELAY: number = 20 -- The stand-in shared table's relay rate, the dev table's
 local RADIUS: number = 1.39 -- Its hull, the dev table's
 local STANDING: number = 5
 local CROUCHED: number = 3.06
 local PING: number = 0.06 -- Seconds of network ping the local player reports unless a case sets another
 local DELAY: number = 0.15 -- Seconds of interpolation delay unless a case sets another
+local FRAME_DELTA: number = 0 -- Seconds each PreRender a case runs hands its listeners
 
 type Callback = (...any) -> ()
 
@@ -74,6 +72,12 @@ roblox.implementMethod("Workspace", "GetServerTimeNow", function (workspace: any
 	return Clocks[workspace]
 end)
 
+local Client = {}
+
+--[[
+    An instance of a class, named and parented
+--]]
+
 local function create(className: string, name: string, parent: any): any
 	local instance: any = roblox.Instance.new(className)
 	instance.Name = name
@@ -82,7 +86,10 @@ local function create(className: string, name: string, parent: any): any
 	return instance
 end
 
--- A list's listener taken out, as its disconnect does
+--[[
+    A list's listener taken out, as its disconnect does
+--]]
+
 local function remove(list: { Callback }, callback: Callback)
 	local index: number? = table.find(list, callback)
 	if index then
@@ -90,7 +97,11 @@ local function remove(list: { Callback }, callback: Callback)
 	end
 end
 
--- A signal over a list a case fires and counts, as an engine signal's Connect hands back a connection
+--[[
+    A signal over a list a case fires and counts, as an engine signal's
+    Connect hands back a connection
+--]]
+
 local function signal(list: { Callback }): any
 	return {
 		Connect = function (_: any, callback: Callback): any
@@ -105,13 +116,16 @@ local function signal(list: { Callback }): any
 	}
 end
 
+--[[
+    Calls every listener a list held when a case fired it, with what the
+    case fired
+--]]
+
 local function fire(list: { Callback }, ...: any)
 	for _, callback: Callback in table.clone(list) do
 		callback(...)
 	end
 end
-
-local Client = {}
 
 --[[
     Loads the ghosts' module in a fresh fake game on a device, a desktop's
@@ -269,32 +283,7 @@ function Client.load(device: Device?): Rig
 		[replicated.Shared.Dev.Config] = shared,
 	}
 
-	local function load(target: any): any
-		local result: any = results[target]
-		if result ~= nil then
-			return result
-		end
-
-		local path: string? = files[target]
-		if not path then
-			return loaded.require(target)
-		end
-
-		local scope: { [string]: any } = { game = moduleGame, script = target, require = load, task = task }
-		for name: string, value: any in roblox do
-			if name:match(DATATYPE) then
-				scope[name] = value
-			end
-		end
-
-		scope.Instance = instance
-
-		local chunk: () -> any = luau.load(fs.readFile(path), { debugName = path, environment = scope })
-		results[target] = chunk()
-
-		return results[target]
-	end
-
+	local load: (target: any) -> any = Kit.loader(moduleGame, files, results, loaded.require, { Instance = instance })
 	local Ghost: any = load(ghostModule)
 
 	rig = {
@@ -326,7 +315,7 @@ function Client.load(device: Device?): Rig
 
 		frame = function (now: number)
 			Clocks[workspace] = now
-			fire(frames, 0)
+			fire(frames, FRAME_DELTA)
 		end,
 
 		send = function (tick: number, time: number, label: string, sent: { { [string]: number } })

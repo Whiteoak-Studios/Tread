@@ -1,7 +1,7 @@
 --[[
     A Heartbeat that owes two ticks after calm ones, with the split on, runs
-    both in today's shape with nothing deferred, the split stage on the
-    later alone, and the calm count starts again from the tick after them
+    both as it would with the split off, nothing deferred and the split stage
+    on the later alone, and the calm count starts again from the tick after
 --]]
 
 --!strict

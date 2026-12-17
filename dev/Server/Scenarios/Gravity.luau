@@ -1,13 +1,11 @@
 --[[
     Changes Tread's gravity under a falling Volt bot and a moved sleeper:
-    Workspace.Gravity set to match, the bot's ticks held to the step's own
-    update and the sleeper's to Math.fall under each tick's gravity, then
-    the shared table's gravity put back
+    Workspace.Gravity set to match, the bot held to the step's update and
+    the sleeper to Math.fall, then the shared table's gravity put back
 --]]
 
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 local Packages = ReplicatedStorage.Packages
@@ -18,6 +16,7 @@ local Volt = require(Packages.Volt)
 local Math = require(Packages.Tread.Step.Math)
 
 local Game = require(ServerScriptService.Server.Game)
+local WaitFor = require(ServerScriptService.Server.Functions.WaitFor)
 
 local AT: Vector3 = require(ServerScriptService.Server.Config.Gravity).at
 local CHANGED: number = require(ServerScriptService.Server.Config.Gravity).changed
@@ -76,21 +75,6 @@ local function probe(tick: number)
 	end
 end
 
--- Waits a frame at a time until done says so or the seconds pass, and gives whether it got there
-local function waitFor(seconds: number, done: () -> boolean): boolean
-	local deadline: number = os.clock() + seconds
-
-	while not done() do
-		if os.clock() >= deadline then
-			return false
-		end
-
-		RunService.Heartbeat:Wait()
-	end
-
-	return true
-end
-
 --[[
     The bot built in open air and falling, the change on the tick after the
     newest the server ran, each tick from it through CHECKED after held to
@@ -113,7 +97,7 @@ local function drive(handle: Tread.Server, shared: Tread.Shared, made: Made): (s
 	made.character = character
 	Watched = character
 
-	local fell: boolean = waitFor(AIRBORNE_WAIT, function (): boolean
+	local fell: boolean = WaitFor(AIRBORNE_WAIT, function (): boolean
 		return Airborne >= AIRBORNE
 	end)
 
@@ -133,7 +117,7 @@ local function drive(handle: Tread.Server, shared: Tread.Shared, made: Made): (s
 		return `Workspace.Gravity read {set} after the change, not {CHANGED}`, ""
 	end
 
-	local ran: boolean = waitFor(CHECKED_WAIT, function (): boolean
+	local ran: boolean = WaitFor(CHECKED_WAIT, function (): boolean
 		return Present >= last
 	end)
 
@@ -212,7 +196,7 @@ local function sleep(handle: Tread.Server, shared: Tread.Shared, made: Made): (s
 
 	-- A call lands on the tick after the newest the server ran, so it goes in once that tick is the one wanted
 	local wanted: number = (moved + SLEEPER_CHANGE) * rate / relay
-	local reached: boolean = waitFor(SLEEPER_WAIT, function (): boolean
+	local reached: boolean = WaitFor(SLEEPER_WAIT, function (): boolean
 		return Present + 1 >= wanted
 	end)
 
@@ -226,7 +210,7 @@ local function sleep(handle: Tread.Server, shared: Tread.Shared, made: Made): (s
 	handle:setGravity(CHANGED)
 
 	local last: number = moved + math.ceil(math.sqrt(2 * SLEEPER_DROP / CHANGED) * relay) + SLEEPER_AFTER
-	local ran: boolean = waitFor(SLEEPER_WAIT, function (): boolean
+	local ran: boolean = WaitFor(SLEEPER_WAIT, function (): boolean
 		return Present * relay / rate >= last
 	end)
 

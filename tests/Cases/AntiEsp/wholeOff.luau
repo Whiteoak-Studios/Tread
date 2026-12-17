@@ -1,8 +1,7 @@
 --[[
-    With the slice not running whole, as it starts, its timers, walks and
-    drains read no clock and run to the end past the deadline, a slice
-    reads the clock as often as before, and that slice counts as a cut
-    though nothing in it stopped but its tests
+    Not running whole, as it starts, a slice's timers, walks and drains read
+    no clock and run to the end past the deadline, and a slice whose tests
+    alone stopped there counts as a cut; and the clock's and switch's refusals
 --]]
 
 --!strict
@@ -15,13 +14,13 @@ local WALKED: vector = vector.create(5, 0, 0) -- Past the example's 4-stud retes
 local MEASURED: number = 2 -- Seconds on, when both held sleepers' timers fall due, the example's 2 s hold past 0 s
 local LATE_READ: number = 2 -- The late slice's first read after its deadline's, the one its tests begin at
 
--- The late slice's reads by today's rules: its deadline, its tests' start, and the first check of the two heaps it
+-- The late slice's reads not running whole: its deadline, its tests' start, and the first check of the two heaps it
 -- finds waiting, the sleepers' and the hidden players', each of which stops there
 local LATE_READS: number = 4
 local WAITING: number = 3 -- The sleepers it lets wait all the same: both held ones and the walked-to one
 
 -- Each body's name, kind and place, and whether rays to it are blocked from the second slice on
-local BODIES: { { name: string, kind: string, at: vector, walled: boolean } } = {
+local BODIES: { Body } = {
 	{ name = "Hidden", kind = "Player", at = vector.create(0, 0, -30), walled = true },
 	{ name = "Seen", kind = "Player", at = vector.create(20, 0, 0), walled = false },
 	{ name = "Held", kind = "Sleeper", at = vector.create(-30, 0, 0), walled = true },
@@ -29,13 +28,15 @@ local BODIES: { { name: string, kind: string, at: vector, walled: boolean } } = 
 	{ name = "Walked", kind = "Sleeper", at = vector.create(30, 0, 30), walled = false },
 }
 
--- The next slice's tests and rays at each body, by today's rules, of what the late one let wait: both held sleepers
--- from their timers, still held, the walked-to sleeper from its viewer's walk, the hidden player from the near queue
--- and the seen one from the visible queue
+-- The next slice's tests and rays at each body, of what the late one let wait: both held sleepers from their timers,
+-- still held, the walked-to sleeper from its viewer's walk, the hidden player from the near queue and the seen one
+-- from the visible queue
 local RAYS: { [string]: number } = { Hidden = 6, Seen = 1, Held = 3, Kept = 3, Walked = 1 }
 local TESTS: number = 5
 local HIDDEN_RESULTS: number = 1
 local READS: number = 2 + 2 * TESTS -- Its deadline, its tests' start, and before and after each test
+
+type Body = { name: string, kind: string, at: vector, walled: boolean }
 
 return function (): (boolean, string | nil)
 	local Harness: any = Environment.load(HARNESS)
@@ -69,7 +70,7 @@ return function (): (boolean, string | nil)
 	local slots: { [string]: number } = {}
 	local feet: { [number]: vector } = {}
 
-	for _, body in BODIES do
+	for _, body: Body in BODIES do
 		local slot: number = harness:body(body.kind, body.at)
 		slots[body.name] = slot
 		feet[slot] = body.at
@@ -80,7 +81,7 @@ return function (): (boolean, string | nil)
 	harness.wall = function (origin: vector, direction: vector): boolean
 		local finish: vector = origin + direction
 
-		for _, body in BODIES do
+		for _, body: Body in BODIES do
 			local offset: vector = finish - body.at
 			if walled[body.name] and math.sqrt(offset.x * offset.x + offset.z * offset.z) < REACH then
 				return true
@@ -89,6 +90,11 @@ return function (): (boolean, string | nil)
 
 		return false
 	end
+
+	--[[
+	    The relay's asks: the viewer about its players and sleepers, and the
+	    walker about its own sleeper
+	--]]
 
 	local function ask()
 		for _, name: string in { "Hidden", "Seen", "Held", "Kept" } do
@@ -103,7 +109,7 @@ return function (): (boolean, string | nil)
 	ask()
 	harness:slice(0)
 
-	for _, body in BODIES do
+	for _, body: Body in BODIES do
 		walled[body.name] = body.walled
 	end
 

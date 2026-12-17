@@ -40,6 +40,7 @@ local STEP: { [string]: any } = {
 -- One plant the pool asked for: the frame it was handed and where the rig's root stood then
 type Plant = { frame: any, root: any }
 
+-- How far apart two CFrames stand and face, summed
 local function apart(a: any, b: any): number
 	return (a.Position - b.Position).Magnitude + (a.LookVector - b.LookVector).Magnitude
 end

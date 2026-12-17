@@ -54,6 +54,7 @@ local PAST_MEDIAN: string =
 local PAST_HITCH: string =
 	"of the 2 past 33.3 ms, 1 had a relay block, 1 followed a heap drop, 1 had a first draw and 1 more than 0 track switches"
 
+-- A new instance of a class, named and parented
 local function create(className: string, name: string, parent: any): any
 	local instance: any = roblox.Instance.new(className)
 	instance.Name = name

@@ -11,7 +11,7 @@ local Math = require(script.Parent.Math)
 local State = require(script.Parent.State)
 local Types = require(script.Parent.Parent.Types)
 
-local DEGREES: number = math.pi / 180 -- Radians a degree of lean
+local DEGREES: number = Math.DEGREES -- Radians a degree of lean
 
 type Mode = State.Mode
 type Posture = State.Posture
@@ -45,6 +45,7 @@ type GameShapes = {
 
 local Shapes = {}
 
+-- One capsule from the shared table crossed onto vector, as a new table
 local function crossShape(shape: Types.Shape): Shape
 	return { from = Engine.toVector(shape.from), to = Engine.toVector(shape.to), radius = shape.radius }
 end
@@ -100,6 +101,7 @@ local function point(
 	return vector.create(feet.x + cosine * x + sine * z, feet.y + y, feet.z - sine * x + cosine * z)
 end
 
+-- Places one capsule's two points into another capsule's table, and copies its radius
 local function capsule(
 	from: Shape,
 	into: Shape,

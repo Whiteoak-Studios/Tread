@@ -18,7 +18,10 @@ type Refusal = {
 	refusal: string,
 }
 
--- Why a call that should refuse ran, or failed with another message, or nil
+--[[
+    Why a call that should refuse ran, or failed with another message, or nil
+--]]
+
 local function refuses(refusal: Refusal): string?
 	local ran: boolean, message: any = pcall(refusal.call)
 	if ran then
@@ -30,7 +33,10 @@ local function refuses(refusal: Refusal): string?
 	return nil
 end
 
--- Why the first of the refusals that failed to refuse did, or nil
+--[[
+    Why the first of the refusals that failed to refuse did, or nil
+--]]
+
 local function refuseAll(refusals: { Refusal }): string?
 	for _, refusal: Refusal in refusals do
 		local failure: string? = refuses(refusal)
@@ -42,7 +48,10 @@ local function refuseAll(refusals: { Refusal }): string?
 	return nil
 end
 
--- An NPC command with one key set to a value of the wrong kind
+--[[
+    An NPC command with one key set to a value of the wrong kind
+--]]
+
 local function badOrder(stage: any, key: string, value: any): any
 	local order: any = stage.order()
 	order[key] = value

@@ -9,7 +9,11 @@ local Step = require("../../Fixtures/DevStep/Step")
 
 local READ: string = "a stand-in read" -- What a throwing getter throws
 
--- A live lever of a session that keeps each state it is set to, from the one given, logging each set
+--[[
+    A live lever of a session that keeps each state it is set to, from the
+    one given, logging each set
+--]]
+
 local function kept(name: string, session: number, state: boolean, sets: { string }): any
 	local on: boolean = state
 
@@ -27,7 +31,11 @@ local function kept(name: string, session: number, state: boolean, sets: { strin
 	}
 end
 
--- A live lever of a session whose getter always throws, logging any set it is given
+--[[
+    A live lever of a session whose getter always throws, logging any set it
+    is given
+--]]
+
 local function unreadable(name: string, session: number, sets: { string }): any
 	return {
 		name = name,
@@ -42,7 +50,10 @@ local function unreadable(name: string, session: number, sets: { string }): any
 	}
 end
 
--- Each state a flip found, by name, in name order
+--[[
+    Each state a flip found, by name, in name order
+--]]
+
 local function foundOf(states: { [string]: boolean }): string
 	local found: { string } = {}
 	for name: string, state: boolean in states do
@@ -54,7 +65,11 @@ local function foundOf(states: { [string]: boolean }): string
 	return table.concat(found, ",")
 end
 
--- Each half drives, the after half showing verdict memory, so only a throw can fail the run
+--[[
+    Each half drives, the after half showing verdict memory, so only a throw
+    can fail the run
+--]]
+
 local function answer(_: string, half: string?): (boolean, string, { [string]: number }?)
 	local remembered: number = 0
 	if half == "after" then
@@ -64,7 +79,11 @@ local function answer(_: string, half: string?): (boolean, string, { [string]: n
 	return true, "drove and cleaned up", { skipped = 1, antiEspKept = remembered }
 end
 
--- Makes the boot lever changes' getter throw whenever the predicate holds, as a lever line read mid-flip would
+--[[
+    Makes the boot lever changes' getter throw whenever the predicate holds,
+    as a lever line read mid-flip would
+--]]
+
 local function throwWhen(mounted: Step.Mounted, predicate: () -> boolean)
 	for _, lever: any in mounted.Levers.list do
 		if lever.name == "changes" then

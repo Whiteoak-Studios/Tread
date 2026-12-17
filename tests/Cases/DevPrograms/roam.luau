@@ -18,7 +18,11 @@ local SEED: number = 3
 local OTHER_SEED: number = 4
 local STUCK_TICKS: number = 1200 -- Ticks a walker held in place runs, past several of the longest goals' patience
 
--- Walks a roaming bot's commands from the area's center, moving the walker along its look, and gives each tick's yaw
+--[[
+    Walks a roaming bot's commands from the area's center, moving the walker
+    along its look, and gives each tick's yaw
+--]]
+
 local function walk(harness: Harness.Loaded, seed: number, held: boolean): ({ number }, number, any)
 	local area: any = { center = roblox.Vector3.new(0, 0, 0), size = roblox.Vector2.new(SIZE, SIZE) }
 	local gait: any = { speed = SPEED, rate = RATE, sprint = true, crouch = false, long = false }
@@ -48,7 +52,11 @@ local function walk(harness: Harness.Loaded, seed: number, held: boolean): ({ nu
 	return yaws, farthest, command
 end
 
--- How many times a list of yaws changes from one tick to the next by more than a hair
+--[[
+    How many times a list of yaws changes from one tick to the next by more
+    than a hair
+--]]
+
 local function turns(yaws: { number }): number
 	local count: number = 0
 	for index: number = 2, #yaws do

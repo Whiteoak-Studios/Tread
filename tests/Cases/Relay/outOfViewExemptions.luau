@@ -1,8 +1,7 @@
 --[[
-    The out-of-view rate holds back only players: a recent shooter behind
-    the viewer keeps its rate, an NPC keeps its own, a viewer with no body
-    has no cone whether or not it has a look, and one with a body and no
-    look yet has its cone along the body's facing
+    The out-of-view rate holds back only players: a recent shooter and an NPC
+    keep their rates, a viewer with no body has no cone, and one with a body
+    and no look yet has its cone along the body's facing
 --]]
 
 --!strict
@@ -19,7 +18,11 @@ local AHEAD: vector = vector.create(0, 0, -1) -- The look, and the facing of a b
 local EVERY: number = RUNS -- A near player or NPC's records: the reveal's, then one each run
 local LOWERED: number = 1 + (RUNS - 1) // (RELAY / RATE) -- The reveal's, then one each fourth run
 
--- A harness whose viewer, with a body at the origin or none, holds the out-of-view rate
+--[[
+    A harness whose viewer, with a body at the origin or none, holds the
+    out-of-view rate
+--]]
+
 local function start(Harness: any, body: boolean, look: vector?): (any, any)
 	local harness: any = Harness.new(false, function (_: any, server: any)
 		server.tiers.outOfView = { rate = RATE, cone = CONE, radius = RADIUS }
@@ -35,7 +38,11 @@ local function start(Harness: any, body: boolean, look: vector?): (any, any)
 	return harness, client
 end
 
--- Each slot's records over the runs, each slot moving every run so each changes
+--[[
+    Each slot's records over the runs, each slot moving every run so each
+    changes
+--]]
+
 local function count(
 	Harness: any,
 	harness: any,

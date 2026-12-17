@@ -1,9 +1,7 @@
 --[[
-    The history refuses every call before its start and a second start, a
-    slot outside the table, a tick that isn't a whole number or isn't newer
-    than the slot's last, a rider with no platform place, a platform or
-    epoch its bits can't hold, a render time that isn't finite, and rewind
-    terms below 0
+    The history refuses a call before start, a second start, a slot outside
+    the table, a tick not whole or not newer, a rider with no platform place,
+    a platform or epoch past its bits, a time not finite, rewind terms below 0
 --]]
 
 --!strict
@@ -16,7 +14,11 @@ local SLOTS: number = 4096
 
 type Refusal = { name: string, call: () -> (), says: string }
 
--- Why a refusal did not happen as it should, or nil when the call errored saying what it was due to say
+--[[
+    Why a refusal did not happen as it should, or nil when the call errored
+    saying what it was due to say
+--]]
+
 local function refused(refusal: Refusal): string?
 	local passed: boolean, failure: any = pcall(refusal.call)
 	if passed then
@@ -32,8 +34,9 @@ return function (): (boolean, string | nil)
 	local History: any = Environment.load(HISTORY)
 	local State: any = Environment.load(STATE)
 	local Example: any = Environment.load(EXAMPLE)
-	local state = State.new()
-	local lying = { epoch = 0, position = vector.zero, platform = 0, yaw = 0 }
+	local state: any = State.new()
+	local lying: { epoch: number, position: vector, platform: number, yaw: number } =
+		{ epoch = 0, position = vector.zero, platform = 0, yaw = 0 }
 
 	local before: { Refusal } = {
 		{
@@ -80,13 +83,13 @@ return function (): (boolean, string | nil)
 		History.write(0, tick, state, 0)
 	end
 
-	local rider = State.new()
+	local rider: any = State.new()
 	rider.platform = 3
 
-	local wide = State.new()
+	local wide: any = State.new()
 	wide.platform = 128
 
-	local late = State.new()
+	local late: any = State.new()
 	late.epoch = 256
 
 	local after: { Refusal } = {
@@ -276,7 +279,7 @@ return function (): (boolean, string | nil)
 
 	-- A refused write leaves the slot as it was, its held ticks unwritten, and the refused slots hold nothing
 	for tick: number = 1, 10 do
-		local kept = History.sampleAt(0, tick + 0.5)
+		local kept: any = History.sampleAt(0, tick + 0.5)
 		local want: number = math.min(tick + 0.5, 10)
 
 		if kept == nil or kept.position.x ~= want then

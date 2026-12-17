@@ -1,8 +1,7 @@
 --[[
-    Interpolate refuses work before start and a second start, a block that
-    isn't one and a look part its declarations refuse, a frame's seconds
-    below 0 or not finite, a slot outside the table, and a callback that
-    isn't a function
+    Interpolate refuses work before start, a second start, a short block, a
+    look part its declarations refuse, a frame's seconds below 0 or not
+    finite, a slot outside the table, and a callback that isn't a function
 --]]
 
 --!strict

@@ -14,7 +14,7 @@ local Tread = require(Packages.Tread)
 
 local Move = require(Packages.Tread.Codec.Move)
 
-local Bot = require(ServerScriptService.Server.Bots.Bot)
+local BotTypes = require(ServerScriptService.Server.Bots.Config.Types.Bot)
 local Fleet = require(ServerScriptService.Server.Bots.Fleet)
 local Game = require(ServerScriptService.Server.Game)
 
@@ -33,7 +33,10 @@ type Pending = {
 	wires: { any },
 }
 
--- A real player's character standing still on the ground, or nil for none
+--[[
+    A real player's character standing still on the ground, or nil for none
+--]]
+
 local function stillPlayer(server: Tread.Server): (Player?, Tread.Character?)
 	for _, target: Tread.Target in server:getAll() do
 		-- An NPC has no player, and a bot's is no Instance
@@ -51,7 +54,11 @@ local function stillPlayer(server: Tread.Server): (Player?, Tread.Character?)
 	return nil, nil
 end
 
--- Waits a frame at a time, up to FIND seconds, for a real player's character standing still
+--[[
+    Waits a frame at a time, up to FIND seconds, for a real player's
+    character standing still
+--]]
+
 local function waitForStill(server: Tread.Server): (Player?, Tread.Character?)
 	local deadline: number = os.clock() + FIND
 
@@ -67,7 +74,11 @@ local function waitForStill(server: Tread.Server): (Player?, Tread.Character?)
 	return nil, nil
 end
 
--- The first way the bot's state differs from the player's, the offset taken off its place, or nil when none does
+--[[
+    The first way the bot's state differs from the player's, the offset
+    taken off its place, or nil when none does
+--]]
+
 local function differs(mine: Tread.State, theirs: Tread.State, offset: Vector3): string?
 	local moved: Vector3 = theirs.root - offset
 
@@ -90,7 +101,7 @@ end
 
 return function (): (boolean, string | nil)
 	local server: Tread.Server = Game.get()
-	local context: Bot.Context = Fleet.start()
+	local context: BotTypes.Context = Fleet.start()
 	if #Fleet.entries() > 0 then
 		return false, `another run's {#Fleet.entries()} bots are still on the server`
 	end
@@ -121,13 +132,24 @@ return function (): (boolean, string | nil)
 	local function forward()
 		scheduled = false
 
+		-- The bot sends on only the commands, so the player's acknowledgments decode as none
+		local acknowledged: number, received: number = 0, 0
+
 		for _, move: Pending in pending do
 			if not mirroring then
 				break
 			end
 
-			local failed: number? =
-				Move.decode(move.command, 0, 0, move.delay, move.wires, context.layout, context.limits, incoming)
+			local failed: number? = Move.decode(
+				move.command,
+				acknowledged,
+				received,
+				move.delay,
+				move.wires,
+				context.layout,
+				context.limits,
+				incoming
+			)
 			if failed ~= nil then
 				refused += 1
 			elseif incoming.count > 0 then

@@ -1,8 +1,7 @@
 --[[
-    A sleeper and a body first met by their reveals are drawn lying, in the
-    Downed posture with no aim pitch whatever their records hold, and are
-    never handed to the owner's prediction to block against; a player who
-    falls asleep in view lies down in the same rig
+    A sleeper and a body are drawn lying, Downed with no aim pitch whatever
+    their records hold, and never blocked against; a player who falls
+    asleep in view lies down in the same rig
 --]]
 
 --!strict

@@ -1,8 +1,7 @@
 --[[
-    stats gives relaySend, the smoothed seconds from a tick's decode to the
-    flush that sent its blocks, on a stand-in clock: a Heartbeat on the
-    workers, two once the split defers, none in process; the history's send
-    lag takes it while the split is on with workers, else is 0
+    stats gives relaySend, decode to the flush that sent a tick's blocks, on
+    a stand-in clock: a Heartbeat on the workers, two once the split defers,
+    none in process; the history's send lag takes it only with the split on
 --]]
 
 --!strict

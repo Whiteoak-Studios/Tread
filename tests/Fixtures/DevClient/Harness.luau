@@ -6,17 +6,18 @@
 
 --!strict
 local fs = require("@lune/fs")
-local luau = require("@lune/luau")
-local roblox: any = require("@lune/roblox") -- Its typedefs leave out the datatypes
+local roblox = require("@lune/roblox")
 
 local Environment = require("../../Environment")
+local Kit = require("../Exploits/Kit")
 
 local GLOBALS: string = "tests/Fixtures/Environment/Globals.luau"
-local DATATYPE: string = "^%u" -- A name Lune's library holds a Roblox datatype, Enum or Instance under
+local CONFIG: string = "Config" -- The config module a dev module's folder holds, which it requires beside it
+local FILE_NAME: string = "[^/]+$" -- A path's file name, which its folder's config file takes the place of
 
 export type Game = {
 	game: any, -- The fake game
-	load: (path: string) -> any, -- What a dev module at a repo-relative path returns, run in this game
+	load: (path: string) -> any, -- What a dev module at a repo-relative path returns, run afresh in this game
 	tread: (path: string) -> any, -- A module of Tread's, by its dotted path inside the package
 	fixture: (path: string) -> any, -- A fixture, by its dotted path inside tests/Fixtures
 }
@@ -33,14 +34,11 @@ function Harness.new(): Game
 	local globals: any = Environment.load(GLOBALS)
 	local dataModel: any = globals.game
 
-	local scope: { [string]: any } = { game = dataModel, require = globals.require }
-	for name: string, value: any in roblox do
-		if name:match(DATATYPE) then
-			scope[name] = value
-		end
-	end
+	--[[
+	    The instance at a dotted path below a folder, as the game's require
+	    takes it
+	--]]
 
-	-- The instance at a dotted path below a folder, as the game's require takes it
 	local function find(root: any, path: string): any
 		local instance: any = root
 		for _, segment: string in path:split(".") do
@@ -53,10 +51,23 @@ function Harness.new(): Game
 	return {
 		game = dataModel,
 
+		-- Each load runs the file as a ModuleScript of its own, which a folder module's files are synced under, beside
+		-- its folder's Config when the folder holds one, as the dev place mounts them
 		load = function (path: string): any
-			local chunk: () -> any = luau.load(fs.readFile(path), { debugName = path, environment = scope })
+			local module: any = roblox.Instance.new("ModuleScript")
+			local files: { [any]: string } = { [module] = path }
+			local config: string = (path:gsub(FILE_NAME, `{CONFIG}.luau`))
 
-			return chunk()
+			if config ~= path and fs.isFile(config) then
+				local folder: any = roblox.Instance.new("Folder")
+				local sibling: any = roblox.Instance.new("ModuleScript")
+				sibling.Name = CONFIG
+				sibling.Parent = folder
+				module.Parent = folder
+				files[sibling] = config
+			end
+
+			return Kit.loader(dataModel, files, {}, globals.require)(module)
 		end,
 
 		tread = function (path: string): any

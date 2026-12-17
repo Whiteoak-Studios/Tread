@@ -1,9 +1,7 @@
 --[[
-    A platform's calls reach prediction's world: one added before its first
-    call takes each call as it comes, one called before it is added takes
-    the calls heard at its add, the latest two as the step keeps them, and
-    so does one added again; a repeat changes nothing, and a client the
-    handshake refused takes no call
+    A platform's calls reach prediction's world, as they come once it is
+    added or the latest two heard at its add, a repeat changing nothing,
+    and a client the handshake refused takes no call
 --]]
 
 --!strict
@@ -17,8 +15,17 @@ local RIDERS: string = "tests/Fixtures/Step/RiderParity.luau"
 local EARLY: number = 3 -- Added before its first call
 local LATE: number = 4 -- Called before it is added
 local SPARE: number = 5 -- Added to a client the handshake refused
+local SPACING: number = 20 -- Studs along X between the lifts, by id
+local HEIGHT: number = 1200 -- Studs up each lift's bottom stands
+local START: number = 0 -- The tick each lift is held at its bottom until
+local RISE: number = 0 -- Studs a tick each lift rises after it
+local WRONG_HASH: number = 1 -- A hash the shared table doesn't give, so the handshake refuses
 
--- Why a platform's calls in prediction's world aren't the two given, or nil when they are
+--[[
+    Why a platform's calls in prediction's world aren't the two given, or
+    nil when they are
+--]]
+
 local function calls(world: any, id: number, latest: number?, before: number?): string?
 	local entry: any = world.platforms[id]
 	if entry == nil then
@@ -33,8 +40,10 @@ end
 
 return function (): (boolean, string | nil)
 	local Riders: any = Environment.load(RIDERS)
+
+	-- A still lift of its own place for an id
 	local function lift(id: number): any
-		return Riders.lift(id, roblox.Vector3.new(id * 20, 1200, 0), 0, 0)
+		return Riders.lift(id, roblox.Vector3.new(id * SPACING, HEIGHT, 0), START, RISE)
 	end
 
 	local rig: any = Handle.new()
@@ -93,7 +102,7 @@ return function (): (boolean, string | nil)
 
 	-- 5) A client the handshake refused takes no call
 	local refused: any = Handle.new()
-	refused.handshake(1)
+	refused.handshake(WRONG_HASH)
 	refused.handle:addPlatform(lift(SPARE))
 	refused.send("Platform", SPARE, 3000)
 

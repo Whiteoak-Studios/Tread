@@ -1,8 +1,7 @@
 --[[
-    A new look and a held item on the local player's own slot reach its
-    first-person copy too, the copy dressed as the copy, and what the hooks
-    add stays hidden on the world rig and takes its region on the copy.
-    Another slot's look and item reach only its own rig
+    The own slot's new look and held item reach its first-person copy too,
+    their attire hidden on the world rig and in its region on the copy, while
+    another slot's look and item reach only its own rig
 --]]
 
 --!strict

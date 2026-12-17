@@ -14,7 +14,10 @@ local VIEWERS: number = 4 -- So each run under a budget of 0 leaves one
 local RUNS: number = 8
 local PORTLESS: boolean = true -- Harness.new's flag that starts the relay with no passed port
 
--- Runs the budget's runs and gives why they went wrong, or nil
+--[[
+    Runs the budget's runs and gives why they went wrong, or nil
+--]]
+
 local function drive(Harness: any, workers: number?): string?
 	local harness: any = Harness.new(nil, nil, workers, PORTLESS)
 	for index: number = 1, VIEWERS do

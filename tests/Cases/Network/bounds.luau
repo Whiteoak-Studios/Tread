@@ -44,6 +44,7 @@ local function command(field: string, value: number, fields: number): { [string]
 	return made
 end
 
+-- count commands, each with that many bytes of game fields and the check given, or 0
 local function commands(count: number, fields: number, check: number?): { { [string]: any } }
 	local made: { { [string]: any } } = {}
 
@@ -54,6 +55,7 @@ local function commands(count: number, fields: number, check: number?): { { [str
 	return made
 end
 
+-- A slot list of count entries, for slots 1 to count
 local function entries(count: number): { { [string]: any } }
 	local made: { { [string]: any } } = {}
 

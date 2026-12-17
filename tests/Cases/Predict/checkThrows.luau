@@ -8,6 +8,7 @@
 local Harness = require("../../Fixtures/Predict/Harness")
 
 local IDLE: number = 3 -- Frames run with no body
+local PREDICTED: number = 2 -- Commands predicted before the one whose step throws
 local DEPTH: number = 2
 local PAST: number = 99 -- A sinceJump the fixture game's 4-bit field can't hold
 local OFF: vector = vector.create(0, 0, 1) -- How far the server's state is off the prediction, past the tolerance
@@ -32,13 +33,13 @@ return function (): (boolean, string | nil)
 
 	-- Commands 1 and 2 predicted, then 3 whose step throws, then 4 predicted from where the body held
 	rig.spawn()
-	rig.frames(2)
+	rig.frames(PREDICTED)
 	rig.fail = true
 	rig.frames(1)
 	rig.fail = false
 	rig.frames(1)
 
-	for number: number = 1, 2 do
+	for number: number = 1, PREDICTED do
 		if rig.checks[number] == 0 or rig.checks[number] ~= rig.hash(rig.twin(number), DEPTH) then
 			return false, `Predicted command {number} carried check {rig.checks[number]}, not the server's hash`
 		end

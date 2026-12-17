@@ -30,10 +30,10 @@ local VALUES: { [string]: number } = {
 local STUDIO: string =
 	"it sends players to a live server of the A0 place, so it runs on a live server of the dev place only"
 local EMPTY: string = "no real player is in to send to the A0 place"
-local RETRIED: string = "a teleport started for Mike to reserved server guid false of place 108848112043191 on try 3; "
-	.. `try 1: TeleportAsync threw: {THROWN}; try 2: Mike's teleport failed with Failure: {FAILED}`
-local RAN_OUT: string = "no teleport started for Mike in 3 tries; "
-	.. `try 1: TeleportAsync threw: {THROWN}; try 2: TeleportAsync threw: {THROWN}; try 3: TeleportAsync threw: {THROWN}`
+local THREW: string = `TeleportAsync threw: {THROWN}` -- A try whose call threw
+local TELEPORTED: string = "a teleport started for Mike to reserved server guid false of place 108848112043191"
+local RETRIED: string = `{TELEPORTED} on try 3; try 1: {THREW}; try 2: Mike's teleport failed with Failure: {FAILED}`
+local RAN_OUT: string = `no teleport started for Mike in 3 tries; try 1: {THREW}; try 2: {THREW}; try 3: {THREW}`
 local CALL: string = "108848112043191 Mike guid false" -- Each call: the place, the players and the reserved server's id
 
 -- What one run of the scenario did
@@ -52,6 +52,7 @@ end, function (options: any, id: string)
 	Ids[options] = id
 end)
 
+-- An instance of a class by its name under a parent
 local function create(className: string, name: string, parent: any): any
 	local instance: any = roblox.Instance.new(className)
 	instance.Name = name

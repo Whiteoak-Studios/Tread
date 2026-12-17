@@ -1,8 +1,7 @@
 --[[
-    AntiEsp.passed runs inside a relay round's hold as an ask does, keeping
-    a left viewer's pairs, and a leave held beside it still forgets the
-    viewer at the release; called first after a slice, it keeps the pairs
-    the run before it asked about, as the next run's
+    AntiEsp.passed keeps a left viewer's pairs inside a round's hold as an
+    ask does, a leave held beside it still forgetting the viewer, and called
+    first after a slice keeps the pairs the last run asked about as the next's
 --]]
 
 --!strict
@@ -23,7 +22,11 @@ return function (): (boolean, string | nil)
 	local _, other: any = harness:player("Other", vector.create(0, 0, 50))
 	local target: number = harness:body("Player", vector.create(20, 0, 0))
 
-	-- Whether a slice's rays held one from a viewer's eye, straight above where it stands, to the target
+	--[[
+	    Whether a slice's rays held one from a viewer's eye, straight above
+	    where it stands, to the target
+	--]]
+
 	local function rechecked(viewer: any): boolean
 		local feet: vector = harness.states[target].position
 

@@ -35,24 +35,26 @@ type Collision = State.Collision
 type Command = State.Command
 type Part = Geometry.Part
 type State = State.State
+type Trial = Course.Trial
 type World = State.World
-
-type Trial = {
-	name: string,
-	run: (collision: Collision) -> string?,
-}
 
 local near = Course.near
 local is = Course.is
 
 local Swims = {}
 
--- Feet at rest on a shelf, on the quanta
+--[[
+    Feet at rest on a shelf, on the quanta
+--]]
+
 local function onShelf(shelf: Part): vector
 	return vector.create(SHELF_X, Math.quantize(Course.top(shelf) + SKIN), shelf.center.z)
 end
 
--- Why a swimmer did not end at the float depth, or nil
+--[[
+    Why a swimmer did not end at the float depth, or nil
+--]]
+
 local function floating(label: string, state: State): string?
 	return near(`{label}'s feet`, state.position.y, FLOAT)
 		or is(`{label}'s mode`, state.mode, "Swim")

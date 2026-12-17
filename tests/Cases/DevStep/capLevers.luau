@@ -18,16 +18,22 @@ local CHANGED: string = "true 0.0025 0.0075 10/0.25"
 local FOUND: string = "antiEspWhole true,farUnderLoad true,npcBudget true,relayBudget true"
 
 -- What the relay says when its budget is cleared under the far rate, and when the far rate is set with no budget
-local BUDGET_HELD: string = "Relay.setBudget takes nil only once Relay.setUnderLoad(nil) has turned the far rate "
-	.. "under load off"
+local BUDGET_CLEARED: string = "Relay.setBudget takes nil only once Relay.setUnderLoad(nil)"
+local BUDGET_HELD: string = `{BUDGET_CLEARED} has turned the far rate under load off`
 local NO_BUDGET: string = "Relay.setUnderLoad takes the far rate under load only once Relay.setBudget has set a budget"
 
--- Each half drives and gives a figure, so its table prints
+--[[
+    Each half drives and gives a figure, so its table prints
+--]]
+
 local function answer(_: string, _: string?): (boolean, string, { [string]: number }?)
 	return true, "drove and cleaned up", { skipped = 1 }
 end
 
--- Each state a flip found, by name, in name order
+--[[
+    Each state a flip found, by name, in name order
+--]]
+
 local function foundOf(states: { [string]: boolean }): string
 	local found: { string } = {}
 	for name: string, state: boolean in states do
@@ -39,7 +45,10 @@ local function foundOf(states: { [string]: boolean }): string
 	return table.concat(found, ",")
 end
 
--- The lever of that name
+--[[
+    The lever of that name
+--]]
+
 local function leverOf(Levers: any, name: string): any
 	for _, lever: any in Levers.list do
 		if lever.name == name then

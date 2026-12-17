@@ -1,9 +1,7 @@
 --[[
-    A hidden player's reveal carries its past only while the viewer's soft
-    room holds it, going bare in the hard room when only that is left and
-    carrying it again on a repeat with room; a wall falling on 40 hidden
-    players sends every past inside the soft room at 100 ms, and at 250 ms
-    the past rides until that room runs out and the rest go bare
+    A reveal carries its past only while the viewer's soft room holds it,
+    bare in the hard room and whole again on a repeat with room; a wall
+    falling on 40 hidden players carries pasts until the soft room runs out
 --]]
 
 --!strict
@@ -34,7 +32,11 @@ type Scene = {
 	slots: { number },
 }
 
--- A harness with relay.past and a viewer of a delay, and count players anti-ESP hides from it for HIDDEN_RUNS
+--[[
+    A harness with relay.past and a viewer of a delay, and count players
+    anti-ESP hides from it for HIDDEN_RUNS
+--]]
+
 local function scene(delay: number, count: number, lag: number): Scene
 	local Harness: any = Environment.load(HARNESS)
 	local harness: any = Harness.new(false, function (_: any, server: any)
@@ -60,7 +62,11 @@ local function scene(delay: number, count: number, lag: number): Scene
 	return { Harness = Harness, harness = harness, client = client, slots = slots }
 end
 
--- How many of the run's reveals carried records, and how many of those carried a count other than count
+--[[
+    How many of the run's reveals carried records, and how many of those
+    carried a count other than count
+--]]
+
 local function carried(s: Scene, count: number): (number, number)
 	local with: number, other: number = 0, 0
 	for _, past: any in s.client.seen.pasts do
@@ -75,7 +81,10 @@ local function carried(s: Scene, count: number): (number, number)
 	return with, other
 end
 
--- The bytes the run's blocks took with Volt's framing
+--[[
+    The bytes the run's blocks took with Volt's framing
+--]]
+
 local function spent(s: Scene): number
 	local total: number = 0
 	for _, size: number in s.client.seen.sizes do

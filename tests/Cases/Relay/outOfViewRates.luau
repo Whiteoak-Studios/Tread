@@ -1,8 +1,7 @@
 --[[
-    With the out-of-view rate on, moving players near a viewer looking along
-    -Z go every relay tick inside its cone and inside the radius behind it,
-    and at the out-of-view rate outside the cone past the radius, for a
-    cone of 60 degrees, one wider than a quarter turn and one of 180
+    With the out-of-view rate on, near players go every relay tick inside the
+    viewer's cone or radius and at that rate outside both, for a cone of 60
+    degrees, one wider than a quarter turn and one of 180
 --]]
 
 --!strict
@@ -28,7 +27,11 @@ local LOWERED: number = 1 + (RUNS - 1) // (RELAY / RATE)
 
 type Target = { name: string, at: vector, expected: number }
 
--- Each target's records over the runs with the viewer's cone at a half-angle, or why one is off
+--[[
+    Each target's records over the runs with the viewer's cone at a
+    half-angle, or why one is off
+--]]
+
 local function drive(cone: number, targets: { Target }): string?
 	local Harness: any = Environment.load(HARNESS)
 	local harness: any = Harness.new(false, function (_: any, server: any)

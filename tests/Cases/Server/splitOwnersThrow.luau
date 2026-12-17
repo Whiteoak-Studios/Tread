@@ -1,8 +1,7 @@
 --[[
-    An owners' part that throws at one owner: under the split the early
-    flush still goes, one stage report names relay, that owner and those
-    after it get no OwnerState, and every viewer still gets the tick's
-    blocks; with the split off the same throw stops the tick's relay run
+    An owners' part that throws at one owner: with the split, the early flush
+    goes, relay is reported once, that owner and later ones get no OwnerState
+    and every viewer gets the blocks; with it off the tick's relay run stops
 --]]
 
 --!strict

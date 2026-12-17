@@ -45,6 +45,7 @@ export type Word = {
 
 local StateWord = {}
 
+-- A jump or land counter, erroring when its 2 bits don't hold it
 local function counter(value: number): number
 	if bit32.extract(value, 0, Constants.COUNTER_BITS) ~= value then
 		error(`A state word's counter holds 0 to 3, not {value}`)

@@ -1,7 +1,7 @@
 --[[
     The dev place's server bootstrap: starts the dev game with Tread's
     server, G7's shot telemetry, the clips' reports, the live and bot panels,
-    the split's switch, the ghosts, the hold a test asks for, then its scenario
+    the split's switch, the ghosts, a test's frame limiter, then its scenario
 --]]
 
 --!strict
@@ -50,14 +50,14 @@ if found then
 	read, args = pcall(studioTestService.GetTestArgs, studioTestService)
 end
 
--- Only a test's args start the hold, which a live server has none of, and it starts before the test's scenario so it
--- holds every frame the scenario runs
+-- Only a test's args start the frame limiter, which a live server has none of, and it starts before the test's
+-- scenario so it times every frame the scenario runs
 if read and type(args) == "table" and args.limiter == true then
 	Limiter.start(Live.running)
 end
 
--- A Play session, or a test Mike starts, names no scenario, and nothing ends it. The Runner ends a test that names one
--- with its verdict, on a thread of its own so the scenario's waits hold nothing else up
+-- A Play session, or a test started by hand, names no scenario, and nothing ends it. The Runner ends a test that
+-- names one with its verdict, on a thread of its own so the scenario's waits hold nothing else up
 if read and type(args) == "table" and type(args.scenario) == "string" then
 	task.spawn(Runner.run, args.scenario)
 end

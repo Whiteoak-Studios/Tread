@@ -16,13 +16,17 @@ local VALUE_BYTES: number = 8
 local UNSOUND_AT: string = "center (10.000, 2.500, -30.000), size (4.000, 5.000, 4.000)"
 local SEPARATOR: string = " | "
 
+-- The two loads' lines, each its boxes' clause and then its recording's
+local S3_BOXES: string = "3000 boxes, 2250 settled (75.0%), 700 exact inside, 0 unsound, 0 Terrain-only"
+local S3_READS: string = "45000 reads, 3012 walkers, 12 dropped, 3 skipped, 0 failed"
+local SPREAD_BOXES: string = "1500 boxes, 500 settled (33.3%), 1000 exact inside, 0 unsound, 4 Terrain-only"
+local SPREAD_READS: string = "22000 reads, 1500 walkers, 0 dropped, 0 skipped, 1 failed"
+
 -- The lines the judge gives for the passing figures, the sources' then the clones'
 local LINES: { string } = {
 	"ParallelBounds P7: 2000 boxes, 1200 settled (60.0%), 780 exact inside, 0 unsound, 20 Terrain-only",
-	"ParallelBounds S3: 3000 boxes, 2250 settled (75.0%), 700 exact inside, 0 unsound, 0 Terrain-only; 45000 reads, "
-		.. "3012 walkers, 12 dropped, 3 skipped, 0 failed",
-	"ParallelBounds Spread150: 1500 boxes, 500 settled (33.3%), 1000 exact inside, 0 unsound, 4 Terrain-only; "
-		.. "22000 reads, 1500 walkers, 0 dropped, 0 skipped, 1 failed",
+	`ParallelBounds S3: {S3_BOXES}; {S3_READS}`,
+	`ParallelBounds Spread150: {SPREAD_BOXES}; {SPREAD_READS}`,
 	"ParallelBounds clone 1: 6 boxes compared, 0 differing, first difference none",
 	"ParallelBounds clone 2: 6 boxes compared, 0 differing, first difference none",
 }
@@ -34,7 +38,10 @@ type Fault = {
 	needles: { string },
 }
 
--- Answers as the probe keeps them, one f64 a box
+--[[
+    Answers as the probe keeps them, one f64 a box
+--]]
+
 local function answers(values: { number }): buffer
 	local stream: buffer = buffer.create(#values * VALUE_BYTES)
 	for index: number, value: number in values do
@@ -44,7 +51,11 @@ local function answers(values: { number }): buffer
 	return stream
 end
 
--- A recording's own counts, its boxes left empty since the judge never reads them
+--[[
+    A recording's own counts, its boxes left empty since the judge never
+    reads them
+--]]
+
 local function recording(name: string, recorded: number, counts: { number }): any
 	return {
 		name = name,
@@ -58,6 +69,11 @@ local function recording(name: string, recorded: number, counts: { number }): an
 	}
 end
 
+--[[
+    A source's counts as the judge reads them, none of its boxes unsound,
+    with its recording where it is a load
+--]]
+
 local function source(name: string, counts: { number }, recorded: any?): any
 	return {
 		name = name,
@@ -70,7 +86,11 @@ local function source(name: string, counts: { number }, recorded: any?): any
 	}
 end
 
--- Figures that pass, built fresh: P7's boxes and two loads', each clone's answers the main thread's own
+--[[
+    Figures that pass, built fresh: P7's boxes and two loads', each clone's
+    answers the main thread's own
+--]]
+
 local function passing(): any
 	return {
 		workers = WORKERS,

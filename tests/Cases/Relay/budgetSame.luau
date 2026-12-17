@@ -1,8 +1,7 @@
 --[[
-    A relay budget the runs never reach sends every block byte for byte as no
-    budget does, whose digest is pinned, in process and on 1 and 2 stand-in
-    workers, through skipped relay ticks and a viewer missing from a run's
-    list, leaving nobody
+    A budget the runs never reach sends every block byte for byte as no
+    budget does, whose digest is pinned, through skipped ticks and a viewer
+    missing from a run's list, leaving nobody
 --]]
 
 --!strict
@@ -35,6 +34,11 @@ local TARGETS: { vector } = { vector.create(0, 0, -100), vector.create(0, 0, -40
 
 -- What one side's runs gave: the digest of every block in send order, and what the budget read and counted
 type Ran = { digest: string, reads: number, left: number, over: number, passed: number }
+
+--[[
+    Runs one side, under the budget given or none, through the skipped
+    ticks and the absent viewer, and gives what it sent and counted
+--]]
 
 local function drive(Harness: any, workers: number?, budget: number?): Ran
 	local harness: any = Harness.new(nil, nil, workers)
@@ -106,7 +110,11 @@ local function drive(Harness: any, workers: number?, budget: number?): Ran
 	}
 end
 
--- Why a side under the budget gave other than the side with none, or nil when it gave the same and left nobody
+--[[
+    Why a side under the budget gave other than the side with none, or nil
+    when it gave the same and left nobody
+--]]
+
 local function judge(ran: Ran, plain: Ran, where: string): string?
 	if ran.digest ~= plain.digest then
 		return `{where} the blocks under a budget never reached digest to {ran.digest}, not {plain.digest} with none`

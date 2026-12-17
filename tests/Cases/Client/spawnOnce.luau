@@ -29,6 +29,7 @@ return function (): (boolean, string | nil)
 	rig.handshake()
 	rig.slots({ { slot = SLOT, generation = GENERATION, rig = "A" } })
 
+	-- Sends a block holding the slot's record, with a reveal of the kind when given
 	local at: vector = vector.create(1, 2, 3)
 	local function block(tick: number, kind: string?)
 		local reveals: { any } = {}

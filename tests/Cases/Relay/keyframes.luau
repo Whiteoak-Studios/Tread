@@ -1,8 +1,7 @@
 --[[
-    A keyframe holds a viewer's current view whole: the declarations' hash,
-    the relay tick, its newest sequence, every character it is sent, idle
-    or moving, with its kind, newest record, look and held item, and the
-    platforms passed in, and nothing it is not sent
+    A keyframe holds a viewer's view whole: the declarations' hash, relay
+    tick, newest sequence, each character it is sent with its kind, newest
+    record, look and held item, the platforms given, and nothing more
 --]]
 
 --!strict

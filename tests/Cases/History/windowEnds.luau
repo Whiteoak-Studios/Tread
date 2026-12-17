@@ -1,8 +1,7 @@
 --[[
-    The history holds history.seconds of relay ticks back from the newest
-    tick written: 1 s at 20 Hz answers 20 ticks back and nil just past it,
-    a slot answers nothing before its first sample, a time past the newest
-    answers the newest, and a shorter setting holds less
+    The history holds history.seconds of relay ticks back from the newest:
+    20 ticks at 1 s and 20 Hz and nil past them, nothing before a slot's first
+    sample, the newest for a later time, and less for a shorter setting
 --]]
 
 --!strict
@@ -19,9 +18,13 @@ local SHORT_SECONDS: number = 0.5
 
 type Read = { time: number, x: number? }
 
--- Writes the slot from its first tick to the newest, each tick's sample at its tick along X
+--[[
+    Writes the slot from its first tick to the newest, each tick's sample
+    at its tick along X
+--]]
+
 local function fill(History: any, State: any, slot: number, first: number)
-	local state = State.new()
+	local state: any = State.new()
 
 	for tick: number = first, NEWEST do
 		state.position = vector.create(tick, 0, 0)
@@ -29,10 +32,14 @@ local function fill(History: any, State: any, slot: number, first: number)
 	end
 end
 
--- Why a slot's reads differ from what they should be, or nil when each matches
+--[[
+    Why a slot's reads differ from what they should be, or nil when each
+    matches
+--]]
+
 local function check(History: any, slot: number, reads: { Read }): string?
 	for _, read: Read in reads do
-		local sample = History.sampleAt(slot, read.time)
+		local sample: any = History.sampleAt(slot, read.time)
 		local got: number? = sample and sample.position.x
 
 		if got ~= read.x then
@@ -72,7 +79,7 @@ return function (): (boolean, string | nil)
 	end
 
 	local ShortHistory: any = Environment.load(HISTORY)
-	local server = Example.server()
+	local server: any = Example.server()
 	server.history.seconds = SHORT_SECONDS
 	ShortHistory.start(Example.shared(), server)
 	fill(ShortHistory, State, LONG, 1)

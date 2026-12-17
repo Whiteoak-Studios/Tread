@@ -12,8 +12,9 @@ local NAME: string = "stageSplit"
 local CAPS: string = "true 0.001 0.005 20/0.5" -- The caps as the stand-in server starts them, which both halves keep
 
 -- What the header says of the split, beside the build's notes every session 3 run gives
-local NOTE: string = "; with stageSplit on, the frame holding a tick holds frame 1 alone, the relay's dispatch moves to "
-	.. "the Heartbeat after and the bots' stage to the one after that; before: "
+local SPLIT: string = "; with stageSplit on, the frame holding a tick holds frame 1 alone"
+local MOVES: string = "the relay's dispatch moves to the Heartbeat after and the bots' stage to the one after that"
+local NOTE: string = `{SPLIT}, {MOVES}; before: `
 
 -- What the run printed and asked for, in order, as the step benchmark's order runs them
 local ORDER: { string } = {
@@ -29,12 +30,19 @@ local ORDER: { string } = {
 	"Spread300 table",
 }
 
--- Each half drives and gives its figures
+--[[
+    Each half drives and gives its figures
+--]]
+
 local function answer(_: string, _: string?): (boolean, string, { [string]: number }?)
 	return true, "drove and cleaned up", { skipped = 1 }
 end
 
--- Each event as the order names it: a half as asked, a table by its title, and the first line as the header
+--[[
+    Each event as the order names it: a half as asked, a table by its title,
+    and the first line as the header
+--]]
+
 local function eventsOf(events: { string }): { string }
 	local named: { string } = {}
 	for index: number, event: string in events do

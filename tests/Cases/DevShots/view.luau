@@ -44,10 +44,12 @@ local function drawn(mounted: Mount.Mounted)
 	rig.owner(rig.body(FEET, 0, OWNER_TICK))
 end
 
+-- The target's relay record at a position, facing a yaw of 0
 local function record(position: vector): { [string]: any }
 	return { slot = TARGET, generation = GENERATION, position = position, yaw = 0 }
 end
 
+-- The reveal that first shows the target to the shooter
 local function reveal(): { any }
 	return { { slot = TARGET, generation = GENERATION, kind = "Player" } }
 end

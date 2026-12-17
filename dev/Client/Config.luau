@@ -1,7 +1,8 @@
 --[[
     Dev client values: Frontier Zero's remote smoothing, ragdoll, correction,
     draw distance and detail numbers, stand-ins where it sets none, and the dev
-    place's view, keys, prompt, shooter, replay, kit, panels, ghosts and runs
+    place's input, rig, view, keys, prompt, shooter, replay, kit, panels,
+    ghosts and runs
 --]]
 
 --!strict
@@ -101,8 +102,41 @@ return {
 		spare = 40, -- Rigs kept built outside the Workspace, so a burst of 40 reveals clones none at its checkouts
 	},
 
+	-- The dev game's input: the look's turn, the touch controls, and the action each key and mouse button drives
+	input = {
+		mouseTurn = 0.004, -- Radians the look turns for each pixel the mouse moves
+		touchTurn = 0.008, -- Radians it turns for each pixel a look drag moves
+		pitchDegrees = 89, -- The look's pitch either way, short of straight up or down, where the camera has no up
+		stickRadius = 60, -- Pixels the stick's thumb travels from where it was touched to a full input
+		stickSide = 0.5, -- The share of the screen's width, from the left, where a touch drives the stick
+		jumpSize = 96, -- Pixels across the jump button
+		jumpMargin = 32, -- Pixels between the jump button and the screen's bottom right corner
+		wait = 10, -- Seconds the touch controls wait at boot for the player's PlayerGui
+
+		-- The action each key and mouse button drives, by its KeyCode's name or, for a mouse button, its UserInputType's
+		bindings = {
+			W = "forward",
+			S = "back",
+			A = "left",
+			D = "right",
+			Space = "jump",
+			LeftShift = "sprint",
+			C = "crouch",
+			MouseButton2 = "aim",
+		} :: { [string]: string },
+	},
+
+	-- The dev rig's item tints and the held item's block in its right hand
+	rig = {
+		saturation = 0.65, -- Each item's tint
+		brightness = 0.85,
+		heldSize = Vector3.new(0.4, 0.5, 1.8), -- The held item's block, studs, its length along the hand's facing
+		grip = CFrame.new(0, -0.15, -0.6), -- The held item's place in the hand's space, reaching ahead of it
+	},
+
 	-- The dev place's own shoulder view on V, standing in where Frontier Zero's camera sets none
 	view = {
+		key = Enum.KeyCode.V, -- The dev place's own bind, which no game shares
 		side = 1.6, -- Studs right of the eye, just past the right shoulder of the 2.78-stud hull
 		up = 0.4, -- Studs above the eye
 		back = 6.5, -- Studs behind the eye along the look, about one and a third body heights

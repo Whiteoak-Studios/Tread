@@ -15,11 +15,11 @@ local Hulls = require(Packages.Tread.Step.Hulls)
 local Sequence = require(Packages.Tread.Codec.Sequence)
 local State = require(Packages.Tread.Step.State)
 
-local Queries = require(ServerScriptService.Server.Parallel.Queries)
+local Layout = require(ServerScriptService.Server.Parallel.Queries.Layout)
 local Run = require(ServerScriptService.Server.Bots.Run)
 
-local VALUE_BYTES: number = Queries.VALUE_BYTES
-local BOX_BYTES: number = Queries.BOX_WIDTH * VALUE_BYTES
+local VALUE_BYTES: number = Layout.VALUE_BYTES
+local BOX_BYTES: number = Layout.BOX_WIDTH * VALUE_BYTES
 local AXES: number = 3 -- A vector's values
 local HALF: number = 0.5 -- The hull's center sits half its height above the feet
 local NONE: string = "none" -- The line's first failure when no read threw
@@ -49,7 +49,7 @@ export type Sampler = {
 -- What the bounds probe reads of one load
 export type Recording = {
 	name: string, -- The load's name
-	boxes: buffer, -- Queries.BOX_WIDTH f64s a box, the center then the size, recorded boxes only
+	boxes: buffer, -- Layout.BOX_WIDTH f64s a box, the center then the size, recorded boxes only
 	recorded: number, -- Boxes in the buffer
 	dropped: number, -- Walking boxes past the cap, not kept
 	reads: number, -- Bot reads that found a new tick
