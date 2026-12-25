@@ -1,8 +1,7 @@
 --[[
-    Spectate refuses a watch before start, a second start or one without
-    its functions or limits, a moderator spectating itself, a target who
-    spectates, a moderator someone spectates, ids and ticks past a u16, and
-    a watched target's bad feed or stepped command, each changing nothing
+    Spectate refuses a watch before start, a bad start, a moderator watching
+    itself, a target who spectates, a moderator someone spectates, ids and
+    ticks past a u16 and a watched target's bad feed or step, changing nothing
 --]]
 
 --!strict
@@ -37,10 +36,13 @@ local BAD_LIMITS: { [string]: any } = {
 
 return function (): (boolean, string | nil)
 	local sent: number = 0
+
+	-- A spectate send that only counts its calls
 	local function sendSpectate(_: any, _: number?, _: number)
 		sent += 1
 	end
 
+	-- A feed send that does nothing
 	local function sendFeed(_: { any }, _: buffer) end
 
 	local moderator: any = roblox.Instance.new("Player")

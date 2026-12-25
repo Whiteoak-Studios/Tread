@@ -16,8 +16,8 @@ local POSITION_TOP: number = 2 ^ Constants.RECORD_POSITION_BITS - 1 -- The highe
 local POSITION_HIGH: number = 2 ^ Constants.RECORD_POSITION_BITS -- What X's and Z's top bits count in
 local HEIGHT_SCALE: number = 1 / Constants.RECORD_HEIGHT_QUANTUM
 local HEIGHT_TOP: number = 2 ^ 16 - 1 -- The highest step Y's u16 holds
-local YAW_SCALE: number = Constants.ANGLE_STEPS / (2 * math.pi)
-local PITCH_SCALE: number = Constants.RECORD_PITCH_STEPS / (math.pi / 2) -- Steps a radian of pitch, 127 at 90°
+local YAW_SCALE: number = Constants.YAW_SCALE
+local PITCH_SCALE: number = Constants.RECORD_PITCH_SCALE -- Steps a radian of pitch, 127 at 90°
 
 -- The platform index's bits in X's top, then in Z's top below the selector, which says what the last byte holds
 local PLATFORM_LOW: number = Constants.RECORD_TOP_BITS

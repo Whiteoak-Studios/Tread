@@ -23,10 +23,13 @@ local PARKED: number = 27
 
 type Read = { slot: number, time: number, x: number? }
 
--- Why any read differs from what it should be, or nil when each matches
+--[[
+    Why any read differs from what it should be, or nil when each matches
+--]]
+
 local function check(History: any, reads: { Read }): string?
 	for _, read: Read in reads do
-		local sample = History.sampleAt(read.slot, read.time)
+		local sample: any = History.sampleAt(read.slot, read.time)
 		local got: number? = sample and sample.position.x
 
 		if got ~= read.x then
@@ -43,7 +46,7 @@ return function (): (boolean, string | nil)
 	local Example: any = Environment.load(EXAMPLE)
 	History.start(Example.shared(), Example.server())
 
-	local state = State.new()
+	local state: any = State.new()
 
 	for tick: number = 1, NEWEST do
 		state.position = vector.create(tick, 0, 0)

@@ -16,7 +16,11 @@ local ROW_BYTES: number = SLOTS // 8
 local WORKERS: number = 2
 local RUNS: number = 2
 
--- The settings a worker's Remote.setup takes, the example's as the front works them out, clocks set per case
+--[[
+    The settings a worker's Remote.setup takes, the example's as the front
+    works them out, clocks set per case
+--]]
+
 local function settings(clocks: boolean): { [string]: any }
 	return {
 		relayRate = 20,
@@ -40,7 +44,11 @@ local function settings(clocks: boolean): { [string]: any }
 	}
 end
 
--- A run's two hand-ins for one viewer with no body and no target, over a world with no bodies and no bands
+--[[
+    A run's two hand-ins for one viewer with no body and no target, over a
+    world with no bodies and no bands
+--]]
+
 local function handIns(Wire: any, world: any, run: number): (buffer, buffer)
 	local shared: buffer = Wire.writeShared(world, {
 		run = run,

@@ -1,8 +1,7 @@
 --[[
-    Decode reads a tap frame, each block's records with their 3-bit send
-    reasons packed low bit first and the OwnerState with its character, view
-    lag and looks as the feed packs them, a snapshot of slots with their
-    looks and a keyframe's own character, and refuses what is none of them
+    Decode reads a tap frame's blocks, packed send reasons, OwnerState, view
+    lag and looks, a snapshot's slots and a keyframe's own character, and
+    refuses what is none of them
 --]]
 
 --!strict
@@ -186,11 +185,11 @@ return function (): (boolean, string | nil)
 
 	-- A frame with no block and no OwnerState is 5 B, and lag and looks never go without an OwnerState
 	local empty: buffer = Tap.frame(3, 0, body, 0, nil, 0, 0)
-	local bare: buffer = Tap.frame(3, 0, body, 0, nil, 0, 0, LAG, commands, #commands, Game.limits)
+	local ownerless: buffer = Tap.frame(3, 0, body, 0, nil, 0, 0, LAG, commands, #commands, Game.limits)
 	decoded = Decode.decode(version, "tap", empty)
 	if buffer.len(empty) ~= FRAME_HEADER_BYTES + 1 or #decoded.blocks ~= 0 or decoded.owner ~= nil then
 		return false, "An empty frame took other bytes or decoded with a block or an OwnerState"
-	elseif buffer.tostring(bare) ~= buffer.tostring(empty) then
+	elseif buffer.tostring(ownerless) ~= buffer.tostring(empty) then
 		return false, "A frame with no OwnerState carried the lag and looks it was handed"
 	end
 
@@ -231,7 +230,7 @@ return function (): (boolean, string | nil)
 	})
 
 	-- The version, the hash, the count, the id, the kind and rig codes, the look behind its length and the held item's
-	local expected: string = "\1\0\99\0\0\0\1\0\5\48\3\1\2ab\0"
+	local expected: string = "\2\0\99\0\0\0\1\0\5\48\3\1\2ab\0"
 	if buffer.tostring(snapshot) ~= expected then
 		return false, "The snapshot's bytes are not its layout's"
 	end

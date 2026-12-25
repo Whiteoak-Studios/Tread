@@ -1,8 +1,7 @@
 --[[
-    A player's reveal carrying its past draws on the first frame after it
-    arrives, as a ring of those records draws at the render time; one with
-    none waits for the render time to reach its tick, a held reveal's past
-    is dropped, and no past record is a change's baseline
+    A reveal carrying its past draws on its first frame as a ring of those
+    records does, one with none or a held one's waits for the render time to
+    reach its tick, and no past record is a change's baseline
 --]]
 
 --!strict
@@ -27,6 +26,7 @@ local function at(slot: number, tick: number): vector
 	return vector.create(tick, 0, slot)
 end
 
+-- A slot's record at a tick, standing where at puts it
 local function record(slot: number, tick: number): { [string]: any }
 	return { slot = slot, generation = GENERATION, position = at(slot, tick) }
 end

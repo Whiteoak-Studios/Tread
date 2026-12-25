@@ -14,7 +14,7 @@ local STUDS: number = 10
 type Refusal = { label: string, by: string, call: () -> () }
 
 return function (): (boolean, string | nil)
-	local Range = Environment.load(RANGE)
+	local Range: any = Environment.load(RANGE)
 	local count: number = Environment.load(CONSTANTS).SLOTS
 	local origin: vector = vector.create(0, 0, 0)
 
@@ -78,7 +78,7 @@ return function (): (boolean, string | nil)
 		local ran: boolean, problem: any = pcall(refusal.call)
 		if ran then
 			return false, `{refusal.by} took {refusal.label}`
-		elseif not tostring(problem):find(refusal.by, 1, true) then
+		elseif not string.find(tostring(problem), refusal.by, 1, true) then
 			return false, `{refusal.label} failed with "{problem}", not {refusal.by}'s refusal`
 		end
 	end

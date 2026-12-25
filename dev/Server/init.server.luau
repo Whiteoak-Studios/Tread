@@ -1,7 +1,7 @@
 --[[
     The dev place's server bootstrap: starts the dev game with Tread's
-    server, G7's shot telemetry, the clips' played reports, the live panel,
-    the bot panel, the split's switch, the ghosts, then each scenario asked for
+    server, G7's shot telemetry, the clips' reports, the live and bot panels,
+    the split's switch, the ghosts, a test's frame limiter, then its scenario
 --]]
 
 --!strict
@@ -17,6 +17,7 @@ local Clips = require(ServerScriptService.Server.Clips)
 local Game = require(ServerScriptService.Server.Game)
 local Ghost = require(ServerScriptService.Server.Ghost)
 local Hits = require(ServerScriptService.Server.Hits)
+local Limiter = require(ServerScriptService.Server.Limiter)
 local Live = require(ServerScriptService.Server.Live)
 local Run = require(ServerScriptService.Server.Bots.Run)
 local Runner = require(ServerScriptService.Server.Runner)
@@ -49,10 +50,19 @@ if found then
 	read, args = pcall(studioTestService.GetTestArgs, studioTestService)
 end
 
--- A Play session, or a test Mike starts, names no scenario, and nothing ends it. The Runner ends a test that names one
--- with its verdict, on a thread of its own so the scenario's waits hold nothing else up
+-- Only a test's args start the frame limiter, which a live server has none of, and it starts before the test's
+-- scenario so it times every frame the scenario runs
+if read and type(args) == "table" and args.limiter == true then
+	Limiter.start(Live.running)
+end
+
+-- A Play session, or a test started by hand, names no scenario, and nothing ends it. The Runner ends a test that
+-- names one with its verdict, on a thread of its own so the scenario's waits hold nothing else up
 if read and type(args) == "table" and type(args.scenario) == "string" then
 	task.spawn(Runner.run, args.scenario)
+else
+	local _, shared = Game.get()
+	require(ServerScriptService.Server.Practice)(shared.rates.simulation)
 end
 
 -- An execute_luau chunk's require builds fresh copies of every module, which never see the running game, so a check

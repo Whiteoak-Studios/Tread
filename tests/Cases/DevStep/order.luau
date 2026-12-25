@@ -1,8 +1,7 @@
 --[[
-    The step benchmark prints its header, runs each load's halves in the
-    design's order with step 3's caps set for each, prints that load's
-    table, a failed half missing while the rest still run, and the noise
-    run takes the same loads twice with them on, set once and put back
+    The step benchmark prints a header, runs each load's halves in the design's
+    order with step 3's caps set, then its table, a failed half missing, and
+    the noise run takes the loads twice with them on, set once and put back
 --]]
 
 --!strict
@@ -51,10 +50,10 @@ local AFTER: string = `{STEP_1}, {BOOT}, {STEP_2}, {SPLIT_OFF}, {CAPS_ON}`
 local NOISE_LEVERS: string = `{STEP_1_OFF}, {BOOT}, {STEP_2}, {SPLIT_OFF}, {CAPS_ON}`
 
 -- What the header says of step 3's build in every run, between its workers and its levers
+local CARRIED: string = "with relayBudget on, a viewer's turn after a run that left it can carry that run's footsteps"
 local NOTES: string = table.concat({
 	"the worker clock's unpack section holds each worker's read of its own hand-in",
-	"with relayBudget on, a viewer's turn after a run that left it can carry that run's footsteps, which raises the "
-		.. "bytes rows and leaves the records rows alone",
+	`{CARRIED}, which raises the bytes rows and leaves the records rows alone`,
 }, "; ")
 
 -- The header's workers with the stand-in server's relay pool of 4
@@ -94,7 +93,11 @@ local NOISE_ORDER: { string } = {
 	"Spread300 table",
 }
 
--- Each event as the order names it: a half as asked, a table by its load, and the first line as the header
+--[[
+    Each event as the order names it: a half as asked, a table by its load,
+    and the first line as the header
+--]]
+
 local function eventsOf(events: { string }): { string }
 	local named: { string } = {}
 	for index: number, event: string in events do
@@ -111,7 +114,10 @@ local function eventsOf(events: { string }): { string }
 	return named
 end
 
--- The table event of a load, by its load's name
+--[[
+    The table event of a load, by its load's name
+--]]
+
 local function tableOf(events: { string }, load: string): string
 	for _, event: string in events do
 		if string.find(event, `{load} table, `, 1, true) == 1 then
@@ -122,7 +128,11 @@ local function tableOf(events: { string }, load: string): string
 	return ""
 end
 
--- Each half drives and gives its mark as the commands skipped, but those the given names fail or throw
+--[[
+    Each half drives and gives its mark as the commands skipped, but those the
+    given names fail or throw
+--]]
+
 local function answers(failing: string?, throwing: string?): Step.Answer
 	return function (scenario: string, half: string?): (boolean, string, { [string]: number }?)
 		local name: string = `{scenario}/{half}`

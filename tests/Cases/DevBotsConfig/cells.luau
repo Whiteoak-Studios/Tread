@@ -31,13 +31,19 @@ local LAYOUTS: { Layout } = {
 	{ count = 299, columns = 18, rows = 17 },
 }
 
--- Whether a point lies inside an area, to the tolerance
+--[[
+    Whether a point lies inside an area, to the tolerance
+--]]
+
 local function inside(area: any, x: number, z: number): boolean
 	return math.abs(x - area.center.X) <= area.size.X / 2 + TOLERANCE
 		and math.abs(z - area.center.Z) <= area.size.Y / 2 + TOLERANCE
 end
 
--- Whether two cells share more than an edge
+--[[
+    Whether two cells share more than an edge
+--]]
+
 local function overlap(a: any, b: any): boolean
 	local x: number = (a.size.X + b.size.X) / 2 - math.abs(a.center.X - b.center.X)
 	local z: number = (a.size.Y + b.size.Y) / 2 - math.abs(a.center.Z - b.center.Z)
@@ -49,6 +55,7 @@ return function (): (boolean, string | nil)
 	local harness: Harness.Loaded = Harness.load()
 	local loaded: any = harness.loaded
 	local Config: any = harness.Config
+	local Scenarios: any = harness.Scenarios
 	local Cells: any = loaded.require(loaded.game:GetService("ServerScriptService").Server.Bots.Cells)
 	local Command: any = loaded.require(loaded.game:GetService("ReplicatedStorage").Packages.Tread.Codec.Command)
 	local bound: number = harness.Constants.PLAY_BOUND
@@ -56,7 +63,7 @@ return function (): (boolean, string | nil)
 
 	-- 1) Each spread load is one group of its bots in cells, spawning and roaming the square at 0 around its viewer
 	for name: string, count: number in LOADS do
-		local scenario: any = Config.scenarios[name]
+		local scenario: any = Scenarios[name]
 		local group: any = scenario and scenario.groups[1]
 		local square: any = group and group.spawn
 		local roam: any = group and group.roam
@@ -96,7 +103,7 @@ return function (): (boolean, string | nil)
 	end
 
 	-- 2) Over the square at 0 and where a run moves it, each layout's cells, then each body's spawn and walk in its own
-	local square: any = Config.scenarios.Spread150.groups[1].spawn
+	local square: any = Scenarios.Spread150.groups[1].spawn
 	local areas: { any } = { square, { center = square.center + FOLLOWED, size = square.size } }
 	local run: any = harness.Seeded.new(SEED)
 	local gait: any = { speed = SPEED, rate = RATE, sprint = false, crouch = false, long = false }

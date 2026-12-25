@@ -1,8 +1,7 @@
 --[[
-    A clip draws its sleepers' falls under the gravity its keyframe
-    carries: one recorded at 30 on a client whose live gravity is 68.1
-    draws a sleeper halfway through its fall's time under 30 at a quarter
-    of its drop, where 68.1 would have it far lower
+    A clip draws its sleepers' falls under its keyframe's gravity: recorded
+    at 30 on a client living at 68.1, a sleeper halfway through its fall's
+    time sits at a quarter of its drop, where 68.1 would have it far lower
 --]]
 
 --!strict

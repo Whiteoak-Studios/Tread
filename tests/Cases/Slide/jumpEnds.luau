@@ -1,13 +1,14 @@
 --[[
     A jump ends a slide into the air with its horizontal velocity, held to
-    the slide's top speed, rising at the jump's speed, and starts the
-    cooldown, in whole ticks of the game's seconds
+    the slide's top speed, rising at the jump's speed less the tick's
+    gravity, and clears the sprint and crouch timer
 --]]
 
 --!strict
 local Environment = require("../../Environment")
 
 local SLIDES: string = "tests/Fixtures/Step/Slides.luau"
+local MATH: string = "src/Step/Math.luau"
 local FAST: number = 30 -- Past the dev place's top speed of 27
 
 -- A sliding body moving ahead at a speed, and its command with crouch held
@@ -26,9 +27,9 @@ end
 
 return function (): (boolean, string | nil)
 	local Slides: any = Environment.load(SLIDES)
+	local Math: any = Environment.load(MATH)
 	local settings: any = Slides.settings()
 	local world: any = Slides.world(settings)
-	local cooldown: number = math.round(settings.slide.cooldown / world.delta)
 
 	-- From 18, it leaves at 18, with no friction taken on the jump's tick
 	local state: any, order: any = sliding(Slides, 18)
@@ -37,9 +38,13 @@ return function (): (boolean, string | nil)
 
 	local jumped: string? = Slides.is("the mode", state.mode, "Air")
 		or Slides.is("the jumps", state.jumps, 1)
-		or Slides.is("the rise", state.velocity.y, settings.jump)
+		or Slides.is(
+			"the rise",
+			state.velocity.y,
+			Math.quantizeVelocity(settings.jump - settings.gravity * world.delta)
+		)
 		or Slides.is("the horizontal speed", Slides.speed(state), 18)
-		or Slides.is("the cooldown", state.slideCooldown, cooldown)
+		or Slides.is("the stride timer", state.strideTicks, 0)
 	if jumped then
 		return false, jumped
 	end
@@ -52,6 +57,6 @@ return function (): (boolean, string | nil)
 	return Slides.verdict(
 		Slides.is("the fast slide's mode", fast.mode, "Air")
 			or Slides.is("the fast slide's horizontal speed", Slides.speed(fast), settings.slide.max)
-			or Slides.is("the fast slide's cooldown", fast.slideCooldown, cooldown)
+			or Slides.is("the fast slide's stride timer", fast.strideTicks, 0)
 	)
 end

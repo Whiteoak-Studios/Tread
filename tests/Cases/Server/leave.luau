@@ -1,8 +1,7 @@
 --[[
-    A player who leaves Tread's scope before the game destroys their
-    character leaves nothing keyed by them: no connection record and no
-    relay view, and nothing more is sent them, while the character stays
-    for the game to destroy; their key can build a new character after
+    A player who leaves Tread's scope before their character is destroyed
+    leaves no connection record or relay view and is sent nothing more,
+    while the character stays for the game, and their key can build again
 --]]
 
 --!strict

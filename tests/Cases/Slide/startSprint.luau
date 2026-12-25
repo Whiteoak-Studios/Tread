@@ -37,7 +37,7 @@ return function (): (boolean, string | nil)
 		or Slides.is("the velocity's y", state.velocity.y, 0)
 		or Slides.is("grounded", state.grounded, true)
 		or Slides.is("allow.slide on the press", permits[before + 1], true)
-		or Slides.is("the cooldown", state.slideCooldown, 0)
+		or Slides.is("the stride timer", state.strideTicks, 0)
 	if started then
 		return false, started
 	end

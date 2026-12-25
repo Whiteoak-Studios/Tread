@@ -1,8 +1,7 @@
 --[[
-    Sleepers refuses a call before its start, a start with no world and a
-    second start, a kind, place, yaw, tick, slot or state it cannot take, a
-    body where only a sleeper will do, and a move older than the last,
-    changing nothing
+    Sleepers refuses a call before start, a start with no world, a second
+    start, a kind, place, yaw, tick, slot or state it can't take, a body where
+    only a sleeper will do and a move older than the last, changing nothing
 --]]
 
 --!strict

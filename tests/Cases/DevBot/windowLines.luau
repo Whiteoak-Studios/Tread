@@ -17,6 +17,10 @@ local BY_PLACE: string = "Tread ms a Heartbeat by its place in the tick, p50/p95
 local POOLED: string = "Tread ms a Heartbeat over every Heartbeat, less the bots' stage"
 local SUMMED: string = "decode + simulate + npcs + history + relay + finish"
 local ACROSS: string = "delivery and back across a worker's clock and the main thread's"
+local CUT: string = "40 records cut over the window, floors and fills together" -- G4's line's records cut
+local UPSTREAM: string = "upstream B a second p50/p95/largest, real players 150.000/250.000/250.000"
+local EVERY_BODY: string = "stuck reports of every body, real players and NPCs too"
+local STUCK: string = `{EVERY_BODY}, where a group line counts its bots' alone`
 local SEPARATOR: string = "; " -- Between the parts of one line
 local PLAYER_LINE: number = 7 -- A step half's real player's place among its lines, after the counts' and G4's
 
@@ -43,6 +47,7 @@ local PARTS: { { string } } = {
 	{
 		`{LABEL} {POOLED}, p50/p95/p99 1.000/5.000/5.000 over 8 Heartbeats`,
 		"0 ticks deferred, 0 fallbacks",
+		"incomplete (1 lost), retained only: mean/max ms 1.875/5.000, 0 past 1/60 s, longest 0",
 	},
 	{
 		`{LABEL} Tread tick stages a tick, {SUMMED}, ms p50/p95/p99 4.000/6.000/6.000`,
@@ -60,13 +65,10 @@ local PARTS: { { string } } = {
 	{
 		-- The totals of the reads' 0 and 40 records cut, 0 and 6 turns left, 2 and 0 ticks skipped and 2 and 0
 		-- halvings, then the upstream's two reads at p50, p95 and largest, and the two reads' 40 and 20 stuck reports
-		`{LABEL} floors, upstream and stuck: 40 records cut over the window, floors and fills together`
-			.. ", so at most 40 floor violations",
+		`{LABEL} floors, upstream and stuck: {CUT}, so at most 40 floor violations`,
 		"6 viewer turns the relay left, 2 relay ticks skipped, 2 far halvings, 0 rounds dropped",
-		"upstream B a second p50/p95/largest, real players 150.000/250.000/250.000"
-			.. ", the largest bot each read 400.000/600.000/600.000",
-		"stuck reports of every body, real players and NPCs too, where a group line counts its bots' alone: 60 over"
-			.. " the window in 2 seconds, the first second 1 and the last 2",
+		`{UPSTREAM}, the largest bot each read 400.000/600.000/600.000`,
+		`{STUCK}: 60 over the window in 2 seconds, the first second 1 and the last 2`,
 	},
 	{
 		`{LABEL} relay clocks, ms p50/p95/p99 over the reads, {ACROSS}: head 0.250/0.500/0.500`,

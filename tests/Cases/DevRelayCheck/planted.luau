@@ -17,7 +17,11 @@ local MATCHED: string =
 local MISSING: string = "fight run 7, withheld block to Moderator: 1 serially and 0 on the workers"
 local QUERY: string = "fight run 7, counts first differs at byte 3 of 7 and 7 B, 52 serially, 53 on the workers"
 
--- One copy's record of a run: two blocks to one viewer, one to another, a withheld block, asks, a frame and queries
+--[[
+    One copy's record of a run: two blocks to one viewer, one to another, a
+    withheld block, asks, a frame and queries
+--]]
+
 local function record(): any
 	return {
 		blocks = { fight1 = { "\9\9" }, fight2 = { "\3\3", BLOCK } },
@@ -27,6 +31,10 @@ local function record(): any
 		queries = { counts = "12 4 30", ["isSent of fight1 by slot"] = "0110" },
 	}
 end
+
+--[[
+    An empty summary of a layout's comparison, as the check starts one
+--]]
 
 local function summary(): any
 	return {

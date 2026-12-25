@@ -8,13 +8,16 @@
 local Window = require("../../Fixtures/DevStep/Window")
 
 local LABEL: string = "Bots G5 seed 1"
-local WHOSE: string = "stuck reports of every body, real players and NPCs too, where a group line counts its bots'"
-	.. " alone"
+local EVERY_BODY: string = "stuck reports of every body, real players and NPCs too"
+local WHOSE: string = `{EVERY_BODY}, where a group line counts its bots' alone`
 
 -- Each read's stuck reports, which sum to 100 in the reads 2, 3 and 5
 local READS: { number } = { 0, 40, 40, 0, 20 }
 
--- The window's stuck reports after reads of the stats' reports as given
+--[[
+    The window's stuck reports after reads of the stats' reports as given
+--]]
+
 local function stuckOf(Run: any, reads: { any }): any
 	local stuck: any = { total = 0, reads = 0, first = 0, last = 0, seconds = 0 }
 	for _, reports: any in reads do
@@ -24,7 +27,10 @@ local function stuckOf(Run: any, reads: { any }): any
 	return stuck
 end
 
--- G4's line's last part, its stuck reports, for a window's
+--[[
+    G4's line's last part, its stuck reports, for a window's
+--]]
+
 local function partOf(Run: any, stuck: any): string
 	local taken: any = Window.taken()
 	taken.stuck = stuck

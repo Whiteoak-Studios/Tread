@@ -1,9 +1,7 @@
 --[[
     AntiEsp.passed keeps only what the round before asked about: a pair the
-    relay already left out of a run stays dropped, is never tested again,
-    and its next ask starts it afresh, hidden; a pair the round before
-    asked about whose slot has a new life since starts afresh as an ask
-    would start it, hidden and tested at once
+    relay already left out stays dropped till its next ask starts it afresh,
+    and one whose slot has a new life since starts afresh, tested at once
 --]]
 
 --!strict
@@ -24,7 +22,10 @@ return function (): (boolean, string | nil)
 	local dropped: number = harness:body("Player", vector.create(20, 0, 0))
 	local reborn: number = harness:body("Player", vector.create(-20, 0, 0))
 
-	-- How many of a slice's rays the left viewer cast at a body
+	--[[
+	    How many of a slice's rays the left viewer cast at a body
+	--]]
+
 	local function raysAt(slot: number): number
 		local feet: vector = harness.states[slot].position
 		local count: number = 0

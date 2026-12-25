@@ -23,7 +23,10 @@ local REMEMBERING: string = table.concat({
 	"npcBudget true,ownerChecks true,relayBudget true,stageSplit false,verdictMemory true",
 }, ",")
 
--- Each live lever's state now, by name, in name order
+--[[
+    Each live lever's state now, by name, in name order
+--]]
+
 local function statesOf(Levers: any): string
 	local found: { string } = {}
 	for _, lever: any in Levers.list do
@@ -37,7 +40,10 @@ local function statesOf(Levers: any): string
 	return table.concat(found, ",")
 end
 
--- Each state a flip found, by name, in name order
+--[[
+    Each state a flip found, by name, in name order
+--]]
+
 local function foundOf(states: { [string]: boolean }): string
 	local found: { string } = {}
 	for name: string, state: boolean in states do
@@ -49,7 +55,11 @@ local function foundOf(states: { [string]: boolean }): string
 	return table.concat(found, ",")
 end
 
--- Each half drives, the after half showing a test answered from memory a tick, so the run passes
+--[[
+    Each half drives, the after half showing a test answered from memory a
+    tick, so the run passes
+--]]
+
 local function answer(_: string, half: string?): (boolean, string, { [string]: number }?)
 	local kept: number = 0
 	if half == "after" then

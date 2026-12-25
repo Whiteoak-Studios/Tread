@@ -1,8 +1,7 @@
 --[[
-    A death in a clip shows as the dying player's hide and the body's own
-    reveal, the body drawn lying at its record, and a sleeper moved down
-    falls from where it lay, halfway through its fall's time at a quarter
-    of its drop
+    A death in a clip shows as the player's hide and the body's reveal, the
+    body lying at its record, and a sleeper moved down falls from where it
+    lay, a quarter of its drop halfway through its fall's time
 --]]
 
 --!strict

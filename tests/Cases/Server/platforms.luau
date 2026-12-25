@@ -1,8 +1,7 @@
 --[[
-    server:addPlatform puts a platform in the server's step, which a body
-    stands on and rides once it is called; server:callPlatform times the
-    path from the next tick and tells every joined client, a client joining
-    later hears both calls the platform keeps, and the keyframe carries it
+    server:addPlatform steps a platform a body stands on and rides once it's
+    called; server:callPlatform times its path from the next tick and tells
+    each client, a later joiner hears the kept calls, and the keyframe has it
 --]]
 
 --!strict

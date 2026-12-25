@@ -1,8 +1,7 @@
 --[[
     On stand-in workers a viewer the relay budget leaves gets no hand-in,
-    turn or block, and each run hands in as many worker turns as the last
-    run's measure allows, every one on the first run and after a measure of
-    no time, and never fewer than three in four
+    turn or block, and a run hands in the worker turns the last run's measure
+    allows: all on the first and after no time, never under three in four
 --]]
 
 --!strict
@@ -34,6 +33,12 @@ return function (): (boolean, string | nil)
 
 	-- The stand-in pool with each round's hand-ins read for the turn viewers they carry
 	local pool: any = {}
+
+	--[[
+	    Builds a stand-in pool whose send reads each round's hand-ins for the
+	    turn viewers they carry, by their place along x
+	--]]
+
 	function pool.new(count: number, name: string, remote: any, settings: any): any
 		local built: any = StandIn.new(count, name, remote, settings)
 		local send: any = built.send

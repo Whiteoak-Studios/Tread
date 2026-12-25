@@ -6,7 +6,6 @@
 
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 local Packages = ReplicatedStorage.Packages
@@ -18,53 +17,41 @@ local AntiEsp = require(Packages.Tread.Server.AntiEsp)
 local Relay = require(Packages.Tread.Server.Relay)
 local Spectate = require(Packages.Tread.Server.Spectate)
 
+local Anchored = require(ServerScriptService.Server.Functions.Anchored)
 local Game = require(ServerScriptService.Server.Game)
+local VerdictMemory = require(ServerScriptService.Server.VerdictMemory)
+local WaitFor = require(ServerScriptService.Server.Functions.WaitFor)
 
-local FLOOR_TOP: number = 1010 -- Studs: above the 1,000 no content reaches, and inside the record's 1,024-stud window
-local FLOOR_SIZE: Vector3 = Vector3.new(120, 2, 80)
-local LIFT: number = 0.5 -- Studs over the floor each bot's character is built at
-local OCCLUDER_SIZE: Vector3 = Vector3.new(1, 30, 30) -- Across every ray between the viewer and its target
-local SLEEPER_DROP: number = 10 -- Studs above the floor the sleeper is made, before it is moved down to it
-local PLATFORM_ID: number = 127 -- The highest id, which the dev game's own platforms leave free
-local PLATFORM_SIZE: Vector3 = Vector3.new(8, 1, 8)
-local PLATFORM_RISE: number = 0.1 -- Studs a tick the platform rises once called
-local PLATFORM_TOP: number = 40 -- Studs above the floor it stops at
-local SECONDS: number = 10 -- The longest each wait runs before it fails
-local SETTLE: number = 1 -- Seconds the bodies get to land and anti-ESP to test each pair
-local CLOSE: number = 0.1 -- Studs a place may sit from where it should
+local FLOOR_TOP: number = require(ServerScriptService.Server.Config.Wiring).top
+local FLOOR_SIZE: Vector3 = require(ServerScriptService.Server.Config.Wiring).floor
+local LIFT: number = require(ServerScriptService.Server.Config.Wiring).lift
+local SLEEPER_DROP: number = require(ServerScriptService.Server.Config.Wiring).drop
+local PUSH: Vector3 = require(ServerScriptService.Server.Config.Wiring).push
+local PLATFORM_ID: number = require(ServerScriptService.Server.Config.Wiring).platform.id
+local PLATFORM_SIZE: Vector3 = require(ServerScriptService.Server.Config.Wiring).platform.size
+local PLATFORM_RISE: number = require(ServerScriptService.Server.Config.Wiring).platform.rise
+local PLATFORM_TOP: number = require(ServerScriptService.Server.Config.Wiring).platform.top
+local RIDDEN: number = require(ServerScriptService.Server.Config.Wiring).platform.ridden
+local SECONDS: number = require(ServerScriptService.Server.Config.Wiring).seconds
+local SETTLE: number = require(ServerScriptService.Server.Config.Wiring).settle
+local CLOSE: number = require(ServerScriptService.Server.Config.Wiring).close
 local SEPARATOR: string = "; " -- Between the problems in one report
 local PROBE_STAGE: string = "wiringProbe"
-local ASIDE: Vector3 = Vector3.new(0, 0, 60) -- From the viewer's line to where the moved occluder waits, off every ray
 
--- The dev game's own anti-ESP hold and visible rate, which set how long an answer cast afresh takes to hide a visible
--- pair whose line is blocked
-local HOLD: number = require(ServerScriptService.Server.Config.Tread).antiEsp.hold
-local VISIBLE_RATE: number = require(ServerScriptService.Server.Config.Tread).antiEsp.visibleRate
-local RECHECKS: number = 2 -- Visible rechecks past the hold: by the first a fresh answer has hidden the pair, then room
-
--- Seconds the target must stay sent once the moved occluder blocks its line, past when a fresh answer would have hidden
--- it, so only an answer served from memory keeps it sent
-local SERVED: number = HOLD + RECHECKS / VISIBLE_RATE
-
--- The dev game's simulation and relay rates, which set how soon an answer cast afresh reveals a near hidden pair whose
--- line is clear: at its next near recheck, the next server tick, then the next relay run
-local SIMULATION_RATE: number = require(ReplicatedStorage.Shared.Dev.Config).rates.simulation
-local RELAY_RATE: number = require(ReplicatedStorage.Shared.Dev.Config).rates.relay
-local REVEALS: number = 3 -- Rechecks and relay ticks a fresh answer gets: in process, the workers' landing, then room
-
--- Seconds the target must stay unsent once nothing stands on its line, past when a fresh answer would have revealed
--- it, so only an answer or box served from memory keeps it hidden
-local KEPT_HIDDEN: number = REVEALS * (1 / SIMULATION_RATE + 1 / RELAY_RATE)
+-- The height over the floor's middle each bot's character is built at, its lift above the floor's top
+local BUILT: Vector3 = Vector3.new(0, FLOOR_TOP + LIFT, 0)
 
 -- Where each bot's character is built along the floor, the viewer's target behind the occluder from it
-local VIEWER: Vector3 = Vector3.new(0, FLOOR_TOP + LIFT, 0)
-local TARGET: Vector3 = Vector3.new(10, FLOOR_TOP + LIFT, 0)
-local MODERATOR: Vector3 = Vector3.new(-10, FLOOR_TOP + LIFT, 0)
-local VICTIM: Vector3 = Vector3.new(0, FLOOR_TOP + LIFT, 15)
-local MOVER: Vector3 = Vector3.new(0, FLOOR_TOP + LIFT, -15)
-local MOVED: Vector3 = Vector3.new(30, FLOOR_TOP + LIFT, -15)
-local SLEEPER: Vector3 = Vector3.new(-30, FLOOR_TOP + SLEEPER_DROP, 15)
-local PLATFORM: Vector3 = Vector3.new(-30, FLOOR_TOP + PLATFORM_SIZE.Y / 2, -20)
+local VIEWER: Vector3 = require(ServerScriptService.Server.Config.Wiring).spots.viewer + BUILT
+local TARGET: Vector3 = require(ServerScriptService.Server.Config.Wiring).spots.target + BUILT
+local MODERATOR: Vector3 = require(ServerScriptService.Server.Config.Wiring).spots.moderator + BUILT
+local VICTIM: Vector3 = require(ServerScriptService.Server.Config.Wiring).spots.victim + BUILT
+local MOVER: Vector3 = require(ServerScriptService.Server.Config.Wiring).spots.mover + BUILT
+local MOVED: Vector3 = require(ServerScriptService.Server.Config.Wiring).spots.moved + BUILT
+local SLEEPER_SPOT: Vector3 = require(ServerScriptService.Server.Config.Wiring).spots.sleeper
+local SLEEPER: Vector3 = SLEEPER_SPOT + Vector3.new(0, FLOOR_TOP + SLEEPER_DROP, 0)
+local PLATFORM_SPOT: Vector3 = require(ServerScriptService.Server.Config.Wiring).spots.platform
+local PLATFORM: Vector3 = PLATFORM_SPOT + Vector3.new(0, FLOOR_TOP + PLATFORM_SIZE.Y / 2, 0)
 
 -- Everything one run made on the running handle, all of which it removes whatever its checks did
 type Made = {
@@ -82,91 +69,11 @@ type Made = {
 local Present: number = 0
 local Probing: boolean = false
 
--- Waits a frame at a time until done says so or SECONDS pass, and gives whether it got there
-local function waitFor(done: () -> boolean): boolean
-	local deadline: number = os.clock() + SECONDS
-
-	while not done() do
-		if os.clock() >= deadline then
-			return false
-		end
-
-		RunService.Heartbeat:Wait()
-	end
-
-	return true
-end
-
 --[[
-    Waits until verdict memory has kept answers past where its count stood
-    and SETTLE seconds have gone, long enough for every pair's recheck to
-    keep its own, up to SECONDS, and gives whether it got there
+    A bot's character built at a point, the bot and the character kept for
+    the clean-up
 --]]
 
-local function keptPast(stood: number): boolean
-	local settled: number = os.clock() + SETTLE
-
-	return waitFor(function (): boolean
-		local kept: number = AntiEsp.memory()
-
-		return kept > stood and os.clock() >= settled
-	end)
-end
-
---[[
-    Whether holds says so at every Heartbeat for seconds, the wait held to
-    that deadline, giving false at the first Heartbeat it doesn't
---]]
-
-local function heldFor(seconds: number, holds: () -> boolean): boolean
-	local deadline: number = os.clock() + seconds
-
-	while os.clock() < deadline do
-		if not holds() then
-			return false
-		end
-
-		RunService.Heartbeat:Wait()
-	end
-
-	return holds()
-end
-
--- Anti-ESP's player pairs failed open on the server since start, a read that changes nothing
-local function failOpens(): number
-	local _, _, failed: number = AntiEsp.counts()
-
-	return failed
-end
-
--- A part that is anchored and touches nothing, colliding or not, in a parent
-local function part(name: string, size: Vector3, at: Vector3, canCollide: boolean, parent: Instance): Part
-	local made: Part = Instance.new("Part")
-	made.Name = name
-	made.Anchored = true
-	made.CanCollide = canCollide
-	made.CanQuery = true
-	made.CanTouch = false
-	made.Size = size
-	made.CFrame = CFrame.new(at)
-	made.Parent = parent
-
-	return made
-end
-
--- The city block's occluder folder, which the dev game's anti-ESP casts against, erroring when the place has none
-local function occluders(): Instance
-	local testContent: Instance? = Workspace:FindFirstChild("TestContent")
-	local cityBlock: Instance? = testContent and testContent:FindFirstChild("CityBlock")
-	local folder: Instance? = cityBlock and cityBlock:FindFirstChild("Occluders")
-	if not folder then
-		error("Workspace.TestContent.CityBlock.Occluders is missing, so no occluder this places would count")
-	end
-
-	return folder
-end
-
--- A bot's character built at a point, the bot and the character kept for the clean-up
 local function build(handle: Tread.Server, made: Made, name: string, at: Vector3): Tread.Character
 	local bot: Volt.Bot = Volt.addBot(name)
 	table.insert(made.bots, bot)
@@ -177,7 +84,10 @@ local function build(handle: Tread.Server, made: Made, name: string, at: Vector3
 	return character
 end
 
--- The slot a handle stands in, which the relay is asked about
+--[[
+    The slot a handle stands in, which the relay is asked about
+--]]
+
 local function slotOf(target: any): number
 	return target._slot
 end
@@ -203,121 +113,18 @@ local function drive(handle: Tread.Server, made: Made, problems: { string }, occ
 	local victim: Tread.Character = build(handle, made, "WiringVictim", VICTIM)
 	local mover: Tread.Character = build(handle, made, "WiringMover", MOVER)
 	local settled: number = os.clock() + SETTLE
-	waitFor(function (): boolean
+	WaitFor(SECONDS, function (): boolean
 		return os.clock() >= settled
 	end)
 
-	-- 1) Anti-ESP: the target behind the occluder is not sent to the viewer, and is once the occluder goes
-	local hidden: boolean = not Relay.isSent(viewer.player, slotOf(target))
-	if not hidden then
-		table.insert(problems, "the target behind the occluder was sent to the viewer")
-	end
-
-	occluder:Destroy()
-	local shown: boolean = waitFor(function (): boolean
-		return Relay.isSent(viewer.player, slotOf(target))
-	end)
-
-	if not shown then
-		table.insert(problems, `with the occluder gone the target was not sent to the viewer within {SECONDS} s`)
-	end
-
-	-- And again with verdict memory on. A second occluder waits off the line, placed while memory is off so its
-	-- arrival moves no epoch. Each change to the include list waits first for answers kept past where the count
-	-- stood, so the pair's kept answer goes only through the listener that hears the change
+	-- 1) Anti-ESP: the target behind the occluder is not sent to the viewer, and is once the occluder goes, then again
+	-- with verdict memory on, each occluder on the line between them
 	local line: Vector3 = (VIEWER + TARGET) / 2
-	local moved: Part = part("WiringMovedOccluder", OCCLUDER_SIZE, line + ASIDE, false, occluders())
-	table.insert(made.parts, moved)
-
-	local remembered: boolean = AntiEsp.memoryOn()
-	local remember: boolean = true
-	made.memory = remembered
-	AntiEsp.useMemory(remember)
-	local startKept: number, startBoxRays: number = AntiEsp.memory()
-
-	if not keptPast(startKept) then
-		table.insert(
-			problems,
-			`with verdict memory on no answer was kept within {SECONDS} s, so DescendantAdded is unproven`
-		)
-	end
-
-	-- Onto the line by CFrame, which no listener hears, so the target stays sent only while this pair's own answer
-	-- is served from memory, as the listener's check below needs it to be. A fail-open would keep it sent too
-	local failedBefore: number = failOpens()
-	moved.CFrame = CFrame.new(line)
-	local served: boolean = heldFor(SERVED, function (): boolean
+	local sent: () -> boolean = function (): boolean
 		return Relay.isSent(viewer.player, slotOf(target))
-	end)
-
-	local failed: number = failOpens() - failedBefore
-	if not served then
-		local unproven: string = "so its answer was cast afresh and DescendantAdded is unproven"
-		table.insert(problems, `the target was hidden within {SERVED} s of an occluder moved onto its line, {unproven}`)
 	end
 
-	if failed > 0 then
-		local unproven: string = "so the target may have been sent without memory and DescendantAdded is unproven"
-		table.insert(
-			problems,
-			`anti-ESP failed open {failed} times on the server while the target was held sent, {unproven}`
-		)
-	end
-
-	local again: Part = part("WiringMemoryOccluder", OCCLUDER_SIZE, line, false, occluders())
-	table.insert(made.parts, again)
-
-	local rehidden: boolean = waitFor(function (): boolean
-		return not Relay.isSent(viewer.player, slotOf(target))
-	end)
-
-	if not rehidden then
-		table.insert(problems, `with verdict memory on the target was still sent behind an occluder after {SECONDS} s`)
-	end
-
-	local hiddenKept: number = AntiEsp.memory()
-	if not keptPast(hiddenKept) then
-		local unproven: string = "so DescendantRemoving is unproven"
-		table.insert(problems, `with the target hidden no answer was kept within {SECONDS} s, {unproven}`)
-	end
-
-	-- Both off the line by CFrame, unheard, so the target stays unsent only while this pair's hidden answer or kept
-	-- box is served from memory, as the listener's check below needs it to be
-	moved.CFrame = CFrame.new(line + ASIDE)
-	again.CFrame = CFrame.new(line + ASIDE)
-	local stayed: boolean = heldFor(KEPT_HIDDEN, function (): boolean
-		return not Relay.isSent(viewer.player, slotOf(target))
-	end)
-
-	if not stayed then
-		local within: string = string.format("%.2f", KEPT_HIDDEN)
-		local unproven: string = "so its answer was cast afresh and DescendantRemoving is unproven"
-		table.insert(
-			problems,
-			`the target was sent within {within} s of both occluders moving off its line, {unproven}`
-		)
-	end
-
-	-- Gone from the include list, which the listener hears, so the pair is cast afresh against a clear line
-	again:Destroy()
-	local reshown: boolean = waitFor(function (): boolean
-		return Relay.isSent(viewer.player, slotOf(target))
-	end)
-
-	if not reshown then
-		table.insert(
-			problems,
-			`with verdict memory on the target was not sent within {SECONDS} s of the occluder going`
-		)
-	end
-
-	local endKept: number, endBoxRays: number = AntiEsp.memory()
-	local kept: number, boxRays: number = endKept - startKept, endBoxRays - startBoxRays
-	AntiEsp.useMemory(remembered)
-	made.memory = nil
-
-	local checks: string = `served {served}, hidden {rehidden}, kept hidden {stayed} and shown {reshown}`
-	local memory: string = `with memory {checks}, {kept} kept answers and {boxRays} box rays`
+	local hidden: boolean, shown: boolean, memory: string = VerdictMemory.check(sent, occluder, line, made, problems)
 
 	-- 2) A sleeper made in the air and moved down to the floor, its shapes following the fall
 	local sleeper: Tread.Sleeper? = handle:createSleeper(CFrame.new(SLEEPER), {})
@@ -334,7 +141,7 @@ local function drive(handle: Tread.Server, made: Made, problems: { string }, occ
 		local floor: Vector3 = Vector3.new(SLEEPER.X, FLOOR_TOP, SLEEPER.Z)
 		sleeper:moveTo(CFrame.new(floor))
 
-		fell = waitFor(function (): boolean
+		fell = WaitFor(SECONDS, function (): boolean
 			local sample: Tread.Sample? = handle:sampleAt(sleeper, Present)
 
 			return sample ~= nil and (sample.position - floor).Magnitude <= CLOSE
@@ -346,7 +153,7 @@ local function drive(handle: Tread.Server, made: Made, problems: { string }, occ
 	end
 
 	-- 3) A death leaves a body in a slot of its own
-	local body: Tread.Body = victim:die(Vector3.new(0, 0, 1))
+	local body: Tread.Body = victim:die(PUSH)
 	made.body = body
 	victim:destroy()
 
@@ -371,7 +178,7 @@ local function drive(handle: Tread.Server, made: Made, problems: { string }, occ
 	)
 
 	mover:teleport(CFrame.new(MOVED))
-	local teleported: boolean = waitFor(function (): boolean
+	local teleported: boolean = WaitFor(SECONDS, function (): boolean
 		return landed ~= nil
 	end)
 
@@ -410,17 +217,17 @@ local function drive(handle: Tread.Server, made: Made, problems: { string }, occ
 	table.insert(made.stops, handle:addPlatform(platform))
 
 	local rider: Tread.Character = build(handle, made, "WiringRider", PLATFORM + Vector3.new(0, top + LIFT, 0))
-	local boarded: boolean = waitFor(function (): boolean
+	local boarded: boolean = WaitFor(SECONDS, function (): boolean
 		return rider:getState().platform == PLATFORM_ID
 	end)
 
 	local start: number = rider:getState().root.Y
 	handle:callPlatform(PLATFORM_ID)
 
-	local rode: boolean = waitFor(function (): boolean
+	local rode: boolean = WaitFor(SECONDS, function (): boolean
 		local state: Tread.State = rider:getState()
 
-		return state.platform == PLATFORM_ID and state.root.Y > start + 1
+		return state.platform == PLATFORM_ID and state.root.Y > start + RIDDEN
 	end)
 
 	if not boarded or not rode then
@@ -479,6 +286,11 @@ local function clean(handle: Tread.Server, made: Made, problems: { string })
 	end
 end
 
+--[[
+    Lays the floor and the first occluder in the test content, drives every
+    check, takes away all it made whatever they did, and prints its line
+--]]
+
 return function (): (boolean, string | nil)
 	local problems: { string } = {}
 	local handle: Tread.Server = Game.get()
@@ -490,11 +302,14 @@ return function (): (boolean, string | nil)
 
 	local folder: Folder = Instance.new("Folder")
 	folder.Name = "Wiring"
-	part("Floor", FLOOR_SIZE, Vector3.new(0, FLOOR_TOP - FLOOR_SIZE.Y / 2, 0), true, folder)
+	local center: Vector3 = Vector3.new(0, FLOOR_TOP - FLOOR_SIZE.Y / 2, 0)
+	local canCollide: boolean = true -- Every bot's character stands on it
+	local canQuery: boolean = true
+	Anchored("Floor", FLOOR_SIZE, CFrame.new(center), canCollide, canQuery, folder)
 	folder.Parent = testContent
 
 	local midpoint: Vector3 = (VIEWER + TARGET) / 2
-	local occluder: Part = part("WiringOccluder", OCCLUDER_SIZE, midpoint, false, occluders())
+	local occluder: Part = VerdictMemory.place("WiringOccluder", midpoint)
 
 	local made: Made = {
 		targets = #handle:getAll(),

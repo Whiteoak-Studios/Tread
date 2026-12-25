@@ -1,8 +1,7 @@
 --[[
     With a round out on the workers a full OwnerState leaves at the tick's
-    flush and an acknowledgment at the finish's, with the player's blocks,
-    and in process both leave in the one flush; a dropped round and a throw
-    in the relay each send the queued acknowledgment once
+    flush and an acknowledgment with the blocks at the finish's, in process
+    both in one flush; a dropped round or relay throw sends the queued one once
 --]]
 
 --!strict
@@ -42,7 +41,7 @@ local function found(split: { { string } }, kind: string, tick: number): ({ numb
 
 	for beat: number, arrived: { string } in split do
 		for _, arrival: string in arrived do
-			local named: string?, at: string?, bytes: string? = arrival:match("^(%a+) (%d+) ?(%d*)$")
+			local named: string?, at: string?, bytes: string? = string.match(arrival, "^(%a+) (%d+) ?(%d*)$")
 			if named == kind and tonumber(at) == tick then
 				table.insert(beats, beat)
 				table.insert(sizes, tonumber(bytes) or 0)

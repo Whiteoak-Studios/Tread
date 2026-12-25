@@ -65,7 +65,7 @@ return function (): (boolean, string | nil)
 
 	Teleport.run(1)
 
-	for _, failure in FAILURES do
+	for _, failure: { name: string, slot: number } in FAILURES do
 		local player: any = roblox.Instance.new("Player")
 		player.Name = failure.name
 

@@ -25,7 +25,7 @@
 				"Calibration": { "$path": "dev/Server/Calibration.luau" },
 				"Bots": {
 					"$className": "Folder",
-					"Config": { "$path": "dev/Server/Bots/Config.luau" }
+					"Config": { "$path": "dev/Server/Bots/Config" }
 				},
 				"Config": {
 					"$className": "Folder",

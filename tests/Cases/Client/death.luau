@@ -1,9 +1,7 @@
 --[[
-    A death turns a drawn rig into its body's ragdoll, keyed to the body's
-    slot with the death's push: the dying slot's despawn and the body's
-    spawn are told, the ragdoll is never posed, the body's own reveal draws
-    nothing more, and the slot table freeing the body puts it away. The
-    owner's own death ragdolls its rig and ends its body
+    A death turns a drawn rig into its body's pushed ragdoll, told as a
+    despawn and a spawn, never posed or drawn again by the body's reveal and
+    put away with the body's slot; the owner's own ragdolls and ends its body
 --]]
 
 --!strict

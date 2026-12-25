@@ -1,8 +1,7 @@
 --[[
-    Each posture's hit shapes are placed at the sample's feet and yaw, and
-    a lean tilts every point above the posture's waist about it, to the
-    right for a positive lean, while points at or below it stay. A swimmer
-    is hit through its Crouch shapes and a lying sleeper through Downed's
+    Each posture's hit shapes sit at the sample's feet and yaw, a positive
+    lean tilting every point above its waist to the right and none below; a
+    swimmer is hit through Crouch's shapes and a lying sleeper Downed's
 --]]
 
 --!strict
@@ -17,7 +16,11 @@ local NEAR: number = 1e-5 -- A vector holds float32, so a placed point sits with
 
 type Point = { name: string, got: vector, want: vector }
 
--- A point of the example's shapes in own space placed by hand: the lean about the waist, then the yaw and the feet
+--[[
+    A point of the example's shapes in own space placed by hand: the lean
+    about the waist, then the yaw and the feet
+--]]
+
 local function placed(at: Vector3, waist: number, yaw: number, lean: number): vector
 	local x: number, y: number, z: number = at.X, at.Y, at.Z
 
@@ -30,7 +33,11 @@ local function placed(at: Vector3, waist: number, yaw: number, lean: number): ve
 	return FEET + vector.create(math.cos(yaw) * x + math.sin(yaw) * z, y, -math.sin(yaw) * x + math.cos(yaw) * z)
 end
 
--- Why any point sits apart from where it was due, or nil when each sits there
+--[[
+    Why any point sits apart from where it was due, or nil when each sits
+    there
+--]]
+
 local function check(points: { Point }): string?
 	for _, point: Point in points do
 		if vector.magnitude(point.got - point.want) > NEAR then
@@ -45,13 +52,13 @@ return function (): (boolean, string | nil)
 	local History: any = Environment.load(HISTORY)
 	local State: any = Environment.load(STATE)
 	local Example: any = Environment.load(EXAMPLE)
-	local shared = Example.shared()
+	local shared: any = Example.shared()
 	History.start(shared, Example.server())
 
-	local stand = shared.hitShapes.Stand
-	local crouch = shared.hitShapes.Crouch
-	local downed = shared.hitShapes.Downed
-	local state = State.new()
+	local stand: any = shared.hitShapes.Stand
+	local crouch: any = shared.hitShapes.Crouch
+	local downed: any = shared.hitShapes.Downed
+	local state: any = State.new()
 	state.position = FEET
 
 	-- 1) Standing, turned a quarter turn left and leaning right: the right side faces -Z, so the lean tips toward it
@@ -59,7 +66,7 @@ return function (): (boolean, string | nil)
 	state.lean = LEAN
 	History.write(0, 1, state, 0)
 
-	local leaning = History.sampleAt(0, 1)
+	local leaning: any = History.sampleAt(0, 1)
 	local headSine: number = (stand.zones.head.from.Y - stand.waist) * math.sin(math.rad(LEAN))
 
 	local failure: string? = check({
@@ -102,7 +109,7 @@ return function (): (boolean, string | nil)
 	state.lean = -LEAN
 	History.write(0, 2, state, 0)
 
-	local left = History.sampleAt(0, 2)
+	local left: any = History.sampleAt(0, 2)
 	if math.abs(left.zones.head.from.x - (FEET.x - headSine)) > NEAR then
 		return false, `Leaning left while facing -Z put the head at {left.zones.head.from}, not toward -X`
 	end
@@ -112,7 +119,7 @@ return function (): (boolean, string | nil)
 	state.lean = 0
 	History.write(0, 3, state, 0)
 
-	local crouched = History.sampleAt(0, 3)
+	local crouched: any = History.sampleAt(0, 3)
 	failure = check({
 		{
 			name = "crouched head",
@@ -132,7 +139,7 @@ return function (): (boolean, string | nil)
 	state.lean = LEAN
 	History.write(0, 4, state, 0)
 
-	local down = History.sampleAt(0, 4)
+	local down: any = History.sampleAt(0, 4)
 	failure = check({
 		{
 			name = "downed head",
@@ -157,7 +164,7 @@ return function (): (boolean, string | nil)
 	state.lean = 0
 	History.write(0, 5, state, 0)
 
-	local swimmer = History.sampleAt(0, 5)
+	local swimmer: any = History.sampleAt(0, 5)
 	failure = check({
 		{
 			name = "swimmer's head",
@@ -173,7 +180,7 @@ return function (): (boolean, string | nil)
 	-- 6) A lying sleeper's sample, seeded at wake: the Downed shapes whatever its word says
 	History.seed(1, 5, { epoch = 0, position = FEET, platform = 0, yaw = 0 })
 
-	local lying = History.sampleAt(1, 5)
+	local lying: any = History.sampleAt(1, 5)
 	failure = check({
 		{ name = "lying head", got = lying.zones.head.from, want = placed(downed.zones.head.from, downed.waist, 0, 0) },
 	})

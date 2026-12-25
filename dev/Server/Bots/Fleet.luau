@@ -15,8 +15,10 @@ local Volt = require(Packages.Volt)
 local Characters = require(Packages.Tread.Server.Characters)
 
 local Bot = require(ServerScriptService.Server.Bots.Bot)
+local BotTypes = require(ServerScriptService.Server.Bots.Config.Types.Bot)
 local Game = require(ServerScriptService.Server.Game)
 local Programs = require(ServerScriptService.Server.Bots.Programs)
+local Recovery = require(ServerScriptService.Server.Recovery)
 local Side = require(ServerScriptService.Server.Bots.Side)
 
 local STAGE: string = require(ServerScriptService.Server.Bots.Config).stage
@@ -27,7 +29,7 @@ local FIELDS: { [string]: any } = require(ServerScriptService.Server.Bots.Config
 export type Entry = {
 	volt: Volt.Bot,
 	character: Tread.Character,
-	bot: Bot.Bot,
+	bot: BotTypes.Bot,
 	group: string, -- The group of its scenario it belongs to
 	watching: Volt.Bot?, -- The bot whose character it spectates, nil while it spectates none
 }
@@ -38,7 +40,7 @@ export type Plan = {
 	group: string,
 	at: CFrame, -- Where its feet go, facing along the look
 	steer: Programs.Steer?, -- nil for a bot that sends only what it is handed
-	faults: Bot.Faults?,
+	faults: BotTypes.Faults?,
 	seed: number,
 }
 
@@ -46,7 +48,7 @@ type Listener = { callback: (tick: number) -> (), connected: boolean }
 
 local Entries: { Entry } = {} -- Every bot built and not yet removed, in the order built
 local Listeners: { Listener } = {}
-local Context: Bot.Context? = nil -- What every bot encodes with, made once a server with the stage
+local Context: BotTypes.Context? = nil -- What every bot encodes with, made once a server with the stage
 local Stall: number = 0 -- Seconds the next tick holds the server still for, 0 for none
 
 local Fleet = {}
@@ -56,6 +58,7 @@ local function warnBot(message: any)
 	warn(`A bot's tick threw, and the other bots still sent: {debug.traceback(tostring(message), 2)}`)
 end
 
+-- Runs where a stage listener raised its error, so its warning keeps the stack
 local function warnListener(message: any)
 	warn(`A bot stage listener threw, and the others still ran: {debug.traceback(tostring(message), 2)}`)
 end
@@ -97,14 +100,14 @@ end
     the first time, which lives as long as the server, since a stage stays
 --]]
 
-function Fleet.start(): Bot.Context
-	local made: Bot.Context? = Context
+function Fleet.start(): BotTypes.Context
+	local made: BotTypes.Context? = Context
 	if made then
 		return made
 	end
 
 	local server: Tread.Server, shared: Tread.Shared = Game.get()
-	local context: Bot.Context = Bot.context(shared, DELAY, FIELDS)
+	local context: BotTypes.Context = Bot.context(shared, DELAY, FIELDS)
 
 	-- After the relay, so a command a bot makes reaches the next tick's decode as a player's arriving between does
 	server:addStage(STAGE, "relay", run)
@@ -120,7 +123,7 @@ end
 --]]
 
 function Fleet.add(plan: Plan): Entry
-	local context: Bot.Context = Fleet.start()
+	local context: BotTypes.Context = Fleet.start()
 	local server: Tread.Server = Game.get()
 	local volt: Volt.Bot = Volt.addBot(plan.name)
 
@@ -136,14 +139,15 @@ function Fleet.add(plan: Plan): Entry
 		error(character, 0)
 	end
 
-	local made: boolean, bot: any =
-		pcall(Bot.new, network, context, plan.steer, plan.faults, plan.seed, Characters.stateOf(character))
+	local state = Characters.stateOf(character)
+	local made: boolean, bot: any = pcall(Bot.new, network, context, plan.steer, plan.faults, plan.seed, state)
 	if not made then
 		character:destroy()
 		Volt.removeBot(volt)
 		error(bot, 0)
 	end
 
+	Recovery.track(character, plan.at, state)
 	local entry: Entry = { volt = volt, character = character, bot = bot, group = plan.group, watching = nil }
 	table.insert(Entries, entry)
 

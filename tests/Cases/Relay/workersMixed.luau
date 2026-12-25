@@ -49,6 +49,10 @@ type Side = {
 	frames: { [string]: { string } },
 }
 
+--[[
+    A seeded Park and Miller generator, so both sides draw the same scene
+--]]
+
 local function generator(seed: number): Generator
 	local value: number = seed
 
@@ -59,7 +63,11 @@ local function generator(seed: number): Generator
 	end
 end
 
--- A harness, in process or with the workers, whose every block and withheld block is kept by its recipient's name
+--[[
+    A harness, in process or with the workers, whose every block and
+    withheld block is kept by its recipient's name
+--]]
+
 local function side(workers: number?): Side
 	local Harness: any
 	if workers then
@@ -76,6 +84,10 @@ local function side(workers: number?): Side
 		sent = {},
 		frames = {},
 	}
+
+	--[[
+	    Keeps a send under each of its recipients' names, as its kind and bytes
+	--]]
 
 	local function keep(kind: string, keys: { any }, data: buffer)
 		for _, key: any in keys do
@@ -98,7 +110,10 @@ local function side(workers: number?): Side
 	return built
 end
 
--- Why two sides' records by name differ, or nil when they match
+--[[
+    Why two sides' records by name differ, or nil when they match
+--]]
+
 local function compare(what: string, serial: { [string]: { string } }, mixed: { [string]: { string } }): string?
 	for name: string, lines: { string } in serial do
 		local other: { string } = mixed[name] or {}
@@ -125,7 +140,10 @@ return function (): (boolean, string | nil)
 	local random: Generator = generator(SEED)
 	local pool: any = mixed.harness.pool
 
-	-- A viewer on both sides with a body of its own when owned
+	--[[
+	    A viewer on both sides with a body of its own when owned
+	--]]
+
 	local function join(name: string, at: vector, owned: boolean): { any }
 		local joined: { any } = {}
 		for _, built: Side in sides do
@@ -147,6 +165,10 @@ return function (): (boolean, string | nil)
 		return joined
 	end
 
+	--[[
+	    A batch of owned viewers joining at drawn places, named from the prefix
+	--]]
+
 	local function batch(prefix: string): { { any } }
 		local joined: { { any } } = {}
 		for index: number = 1, BATCH do
@@ -157,7 +179,11 @@ return function (): (boolean, string | nil)
 		return joined
 	end
 
-	-- A sink on both sides for a viewer's frames, or its withheld records', kept by name
+	--[[
+	    A sink on both sides for a viewer's frames, or its withheld records',
+	    kept by name
+	--]]
+
 	local function observe(pair: { any }, withheld: boolean)
 		for index: number, built: Side in sides do
 			local client: any = pair[index]
@@ -165,6 +191,10 @@ return function (): (boolean, string | nil)
 			if withheld then
 				name = `{name} withheld`
 			end
+
+			--[[
+			    Keeps each frame handed to it under the sink's name
+			--]]
 
 			local function sink(_: number, data: buffer)
 				built.frames[name] = built.frames[name] or {}

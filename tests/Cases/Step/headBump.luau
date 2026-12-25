@@ -65,7 +65,8 @@ return function (): (boolean, string | nil)
 	})
 
 	local world: any = Scene.world(Casts(parts))
-	local rise: number = settings.jump * world.delta
+	local takeOff: number = settings.jump - settings.gravity * world.delta -- The jump's speed after its first tick
+	local rise: number = (settings.jump + takeOff) / 2 * world.delta
 
 	-- 1) A jump from the ground into the roof: its hull stops a skin under it with no upward speed, then falls
 	local jumper: any = Scene.state(vector.create(UNDER_X, resting, UNDER_Z), true)
@@ -109,13 +110,13 @@ return function (): (boolean, string | nil)
 		return false, `The tick after the rise hit the roof it stood at {flier.position.y}, not under {reached}`
 	end
 
-	-- 3) The same jump with nothing over it rises its whole tick at its whole speed, and on up the next
+	-- 3) The same jump with nothing over it rises its whole tick by its average speed, and on up the next
 	local open: any = Scene.state(vector.create(UNDER_X, resting, OPEN_Z), true)
 	local openPress: any = newCommand(true)
 	Step.advance(open, openPress, world)
 
 	local jumped: number = open.position.y
-	if open.velocity.y ~= settings.jump or jumped ~= Math.quantize(resting + rise) then
+	if open.velocity.y ~= Math.quantizeVelocity(takeOff) or jumped ~= Math.quantize(resting + rise) then
 		return false,
 			`The open jump moved to {jumped} at {open.velocity.y}, where its whole tick and speed was expected`
 	end
@@ -124,7 +125,7 @@ return function (): (boolean, string | nil)
 	openPress.pressed.jump = false
 	Step.advance(open, openPress, world)
 
-	local falling: number = Math.quantizeVelocity(settings.jump - settings.gravity * world.delta)
+	local falling: number = Math.quantizeVelocity(Math.quantizeVelocity(takeOff) - settings.gravity * world.delta)
 	if not (open.position.y > jumped) or open.velocity.y ~= falling then
 		return false,
 			`The open jump's second tick moved to {open.position.y} at {open.velocity.y}, not on up at {falling}`

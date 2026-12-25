@@ -1,8 +1,7 @@
 --[[
-    A read never crosses an epoch change: until the first sample after a
-    teleport, a time answers the last sample before it, held exactly with
-    nothing taken toward the later one, and from that sample's tick on the
-    later epoch answers; each side still interpolates between its own
+    A read never crosses an epoch change: before the first sample after a
+    teleport a time answers the last one before it, held exactly, and from
+    that sample's tick the later epoch, each side interpolating its own
 --]]
 
 --!strict
@@ -24,7 +23,7 @@ return function (): (boolean, string | nil)
 	local Example: any = Environment.load(EXAMPLE)
 	History.start(Example.shared(), Example.server())
 
-	local state = State.new()
+	local state: any = State.new()
 	local writes: { Write } = {
 		{ tick = 9, position = vector.create(-1, 2, -4), yaw = 0, epoch = 0 },
 		{ tick = 10, position = BEFORE, yaw = 0, epoch = 0 },
@@ -50,7 +49,7 @@ return function (): (boolean, string | nil)
 	}
 
 	for _, read: Read in reads do
-		local sample = History.sampleAt(SLOT, read.time)
+		local sample: any = History.sampleAt(SLOT, read.time)
 		if sample == nil then
 			return false, `A read at {read.time}, on one side of the change, answered nil`
 		elseif sample.epoch ~= read.epoch or sample.position ~= read.position then

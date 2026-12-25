@@ -1,8 +1,7 @@
 --[[
-    The relay refuses what it can't take: running or dressing before it
-    starts, starting twice or without its functions, a value that is no
-    slot, an Invisible switch that is no boolean, a look its declarations
-    don't hold, and a viewer whose own slot is no slot
+    The relay refuses what it can't take: a call before it starts, a second
+    or broken start, a value that is no slot, an Invisible switch that is no
+    boolean, a look its declarations don't hold, a viewer's slot that is none
 --]]
 
 --!strict
@@ -12,7 +11,10 @@ local RELAY: string = "src/Server/Relay/init.luau"
 local HARNESS: string = "tests/Fixtures/Relay/Harness.luau"
 local NOT_SLOTS: { number } = { -1, 4096, 1.5 }
 
--- Why a call did not error, or nil when it did
+--[[
+    Why a call did not error, or nil when it did
+--]]
+
 local function refused(call: (...any) -> ...any, ...: any): string?
 	local passed: boolean = pcall(call, ...)
 	if passed then

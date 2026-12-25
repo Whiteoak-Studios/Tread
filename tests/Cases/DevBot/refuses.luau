@@ -10,7 +10,9 @@ local Harness = require("../../Fixtures/DevBot/Harness")
 local SEED: number = 1
 
 -- Faults no bot may be built with, each with what makes it wrong
-local REFUSED: { { faults: any, why: string } } = {
+type Refused = { faults: any, why: string }
+
+local REFUSED: { Refused } = {
 	{ faults = { lag = -1, loss = 0 }, why = "a lag below 0" },
 	{ faults = { lag = 1.5, loss = 0 }, why = "a lag of part of a tick" },
 	{ faults = { lag = 0, loss = 1 }, why = "a loss of every Move" },
@@ -33,7 +35,7 @@ local REFUSED: { { faults: any, why: string } } = {
 return function (): (boolean, string | nil)
 	local harness: Harness.Loaded = Harness.load()
 
-	for _, refused in REFUSED do
+	for _, refused: Refused in REFUSED do
 		local side: Harness.Side = Harness.side()
 		if pcall(harness.Bot.new, side.network, harness.context, nil, refused.faults, SEED) then
 			return false, `Bot.new took {refused.why}`

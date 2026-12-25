@@ -1,9 +1,7 @@
 --[[
-    Under a relay budget on a stand-in worker, a round given up counts as one
-    run over with the viewers it left and passes none of them to anti-ESP, as
-    none of its asks is replayed, and a round whose first turn threw counts
-    alike, its failure raised after; either way the next run forces the
-    viewers it left
+    Under a budget on a stand-in worker, a round given up or one whose first
+    turn threw counts one run over with the viewers it left, passes none to
+    anti-ESP, and the next run forces those viewers
 --]]
 
 --!strict
@@ -13,7 +11,10 @@ local VIEWERS: number = 8 -- So a run may leave 2, the last two in the list on t
 local NO_SLOT: number = 4096 -- Constants.SLOTS, a slot the slot table never has, so a turn with it throws
 local TARGET_AT: vector = vector.create(0, 0, -60) -- A player each viewer is first revealed on its first turn
 
--- A harness under a budget of 0 with its viewers and a target
+--[[
+    A harness under a budget of 0 with its viewers and a target
+--]]
+
 local function rig(): (any, any, { any })
 	local Harness: any = Layouts.harness()
 	local harness: any = Harness.new(nil, nil, 1)
@@ -30,14 +31,21 @@ local function rig(): (any, any, { any })
 	return Harness, harness, clients
 end
 
--- Sends the next run's round without bringing it in
+--[[
+    Sends the next run's round without bringing it in
+--]]
+
 local function dispatch(Harness: any, harness: any)
 	harness.passed = {}
 	harness.tick += 1
 	Harness.Relay.run(harness.tick, harness.viewers, harness.states, harness.commands, harness.platforms)
 end
 
--- Why the run after the round the budget left the seventh and eighth viewers in did not force them, or nil
+--[[
+    Why the run after the round the budget left the seventh and eighth
+    viewers in did not force them, or nil
+--]]
+
 local function forcedNext(harness: any, clients: { any }): string?
 	harness:run()
 
@@ -60,7 +68,10 @@ local function forcedNext(harness: any, clients: { any }): string?
 	return nil
 end
 
--- A round given up
+--[[
+    A round given up
+--]]
+
 local function dropped(): string?
 	local Harness: any, harness: any, clients: { any } = rig()
 	dispatch(Harness, harness)
@@ -76,7 +87,11 @@ local function dropped(): string?
 	return forcedNext(harness, clients)
 end
 
--- A round whose first viewer's turn throws, so its replay stops before the viewers it left
+--[[
+    A round whose first viewer's turn throws, so its replay stops before
+    the viewers it left
+--]]
+
 local function failed(): string?
 	local Harness: any, harness: any, clients: { any } = rig()
 	clients[1].viewer.slot = NO_SLOT

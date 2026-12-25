@@ -1,6 +1,6 @@
 --[[
     A crouch press starts no slide at a walk's 10 studs/s, below the start,
-    inside the cooldown, with allow.slide or allow.crouch cleared by the
+    without a moving sprint, with allow.slide or allow.crouch cleared by the
     rules, downed, in Noclip or Parked, or with no slide in the step block
 --]]
 
@@ -24,10 +24,10 @@ type Row = {
 local ROWS: { Row } = {
 	{ label = "at a walk", speed = WALK },
 	{
-		label = "inside the cooldown",
+		label = "without a moving sprint",
 		speed = SPRINT,
 		before = function (state: any)
-			state.slideCooldown = 2
+			state.strideTicks = 0
 		end,
 	},
 	{ label = "with allow.slide cleared", speed = SPRINT, clear = "slide" },
@@ -80,6 +80,8 @@ return function (): (boolean, string | nil)
 		local state: any = Slides.state(vector.create(0, Slides.resting, 100), true)
 		state.velocity = vector.create(0, 0, -row.speed)
 		state.groundTicks = 10
+		state.sprint = true
+		state.strideTicks = 10
 		local before: ((state: any) -> ())? = row.before
 		if before then
 			before(state)
@@ -97,22 +99,19 @@ return function (): (boolean, string | nil)
 		end
 	end
 
-	-- The cooldown counts down a tick at a time, and a press once it has run out starts one
-	local world: any = Slides.world()
+	-- Two moving ticks qualify exactly on the second tick
+	local world: any = Slides.world(Slides.settings({ momentum = 0.1 }))
 	local state: any = Slides.state(vector.create(0, Slides.resting, 100), true)
-	state.velocity = vector.create(0, 0, -SPRINT)
-	state.groundTicks = 10
-	state.slideCooldown = 2
-
 	local order: any = Slides.command()
 	order.forward = 1
 	order.sprint = true
 	Slides.advance(state, world, order, 1)
-	if state.slideCooldown ~= 1 then
-		return false, `A tick took the cooldown from 2 to {state.slideCooldown}, not 1`
+	if state.strideTicks ~= 1 then
+		return false, `The first tick earned {state.strideTicks} sprint ticks`
 	end
 
+	Slides.advance(state, world, order, 1)
 	Slides.crouch(state, world, order)
 
-	return Slides.verdict(Slides.is("the mode once the cooldown ran out", state.mode, "Slide"))
+	return Slides.verdict(Slides.is("the mode after a qualifying sprint", state.mode, "Slide"))
 end

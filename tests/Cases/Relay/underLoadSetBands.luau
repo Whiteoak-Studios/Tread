@@ -37,6 +37,12 @@ return function (): (boolean, string | nil)
 	local slots: { number } = { harness:spawn("Player", NEARER_AT), harness:spawn("Player", FARTHER_AT) }
 
 	local counted: { number } = { 0, 0 }
+
+	--[[
+	    Takes a count of runs, the targets swaying each one, and counts each
+	    target's records over them afresh
+	--]]
+
 	local function runs(count: number)
 		counted = { 0, 0 }
 		for run: number = 1, count do

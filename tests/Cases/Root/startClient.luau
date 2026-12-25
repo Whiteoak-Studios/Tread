@@ -1,8 +1,7 @@
 --[[
-    Tread.startClient starts the client's handle over Volt.mock: a refused
-    table names its key, the handle it gives is the client's, its handshake
-    goes out at once, its own character's state arrives on Vector3, and a
-    second start is refused
+    Tread.startClient over Volt.mock: a refused table names its key, it gives
+    the client's handle, whose handshake goes out at once and whose own state
+    arrives on Vector3, and a second start is refused
 --]]
 
 --!strict

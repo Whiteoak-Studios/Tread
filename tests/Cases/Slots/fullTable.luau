@@ -32,7 +32,7 @@ return function (): (boolean, string | nil)
 		end
 
 		local message: string = tostring(problem)
-		if not message:find("slots.reserve", 1, true) or not message:find(`{RESERVE}`, 1, true) then
+		if not string.find(message, "slots.reserve", 1, true) or not string.find(message, `{RESERVE}`, 1, true) then
 			return false, `A {kind} on a full table failed with "{message}", which names no reserve of {RESERVE}`
 		end
 	end

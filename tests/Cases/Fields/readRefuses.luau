@@ -1,8 +1,7 @@
 --[[
-    Fields.read refuses bytes that don't hold the list, giving the index of
-    the first field that failed: a value outside its declared range, a list
-    past its count, bytes that run out, and one past the last field for
-    bytes left over or padding that isn't 0
+    Fields.read refuses bytes that don't hold the list with the index of the
+    first field that failed: a value past its range or count, bytes run out,
+    and one past the last field for bytes left over or padding that isn't 0
 --]]
 
 --!strict

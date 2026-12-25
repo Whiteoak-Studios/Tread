@@ -1,8 +1,7 @@
 --[[
     The far rate under load's lowered band reaches the stand-in workers in
-    the next run's tuning block, so on 1 and 2 workers every block digests as
-    in process and the far target's records halve and come back on the same
-    runs
+    the next run's tuning block, so on 1 and 2 workers every block digests
+    and the far target's records halve and come back as in process
 --]]
 
 --!strict

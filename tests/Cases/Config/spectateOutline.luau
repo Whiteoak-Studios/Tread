@@ -1,8 +1,7 @@
 --[[
     The client's check takes the spectate outline's two colors and two
-    transparencies from 0 to 1, and refuses the block or any of its keys
-    missing, a color that isn't a Color3, a transparency outside 0 to 1, and
-    a key it doesn't read
+    transparencies from 0 to 1, refusing a missing block or key, a color that
+    isn't a Color3, a transparency outside 0 to 1, and a key it doesn't read
 --]]
 
 --!strict

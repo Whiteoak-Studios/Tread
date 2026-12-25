@@ -46,6 +46,10 @@ type Late = {
 	counts: { { number } }, -- Each worker's own hand-ins' viewer counts, in order
 }
 
+--[[
+    A seeded Park and Miller generator, so both sides draw the same scene
+--]]
+
 local function generator(seed: number): Generator
 	local value: number = seed
 
@@ -62,6 +66,10 @@ return function (): (boolean, string | nil)
 	local LatePool = {}
 	LatePool.__index = LatePool
 
+	--[[
+	    Makes the StandIn pool it wraps, with an empty count list per worker
+	--]]
+
 	function LatePool.new(count: number, name: string, remote: any, settings: any): any
 		late.inner = StandIn.new(count, name, remote, settings)
 		for worker: number = 1, count do
@@ -70,6 +78,10 @@ return function (): (boolean, string | nil)
 
 		return setmetatable({}, LatePool)
 	end
+
+	--[[
+	    The workers ready, one fewer while the late worker isn't on
+	--]]
 
 	function LatePool.ready(_: any): number
 		local ready: number = late.inner:ready()
@@ -80,9 +92,18 @@ return function (): (boolean, string | nil)
 		return ready
 	end
 
+	--[[
+	    Whether a worker is ready, the late one only once on
+	--]]
+
 	function LatePool.isReady(_: any, worker: number): boolean
 		return late.inner:isReady(worker) and (worker ~= LATE or late.on)
 	end
+
+	--[[
+	    Hands a worker its round, counting the viewers its own hand-in names
+	    and refusing a round to the late worker before it is on
+	--]]
 
 	function LatePool.send(_: any, worker: number, round: number, shared: buffer, own: buffer)
 		if worker == LATE and not late.on then
@@ -93,21 +114,43 @@ return function (): (boolean, string | nil)
 		late.inner:send(worker, round, shared, own)
 	end
 
+	--[[
+	    A worker's result for a round, or its failure, as the StandIn pool
+	    gives it
+	--]]
+
 	function LatePool.landed(_: any, worker: number, round: number): (buffer?, string?)
 		return late.inner:landed(worker, round)
 	end
+
+	--[[
+	    A worker's clock parts, as the StandIn pool gives them
+	--]]
 
 	function LatePool.times(_: any, worker: number): (number, number)
 		return late.inner:times(worker)
 	end
 
+	--[[
+	    Runs the round handed out, through the StandIn pool
+	--]]
+
 	function LatePool.deliver(_: any)
 		late.inner:deliver()
 	end
 
+	--[[
+	    Tears down the StandIn pool
+	--]]
+
 	function LatePool.destroy(_: any)
 		late.inner:destroy()
 	end
+
+	--[[
+	    One side of the comparison, in process or on the late pool's workers,
+	    whose blocks are logged under its keys' names
+	--]]
 
 	local function side(workers: number?): Side
 		local Harness: any
@@ -124,6 +167,10 @@ return function (): (boolean, string | nil)
 			clients = {},
 			log = {},
 		}
+
+		--[[
+		    The names of a send's keys, in its order
+		--]]
 
 		local function label(keys: { any }): string
 			local names: { string } = {}
@@ -146,6 +193,10 @@ return function (): (boolean, string | nil)
 	local workers: Side = side(WORKERS)
 	local sides: { Side } = { serial, workers }
 	local random: Generator = generator(SEED)
+
+	--[[
+	    A player joins both sides at one drawn place, owning a body there
+	--]]
 
 	local function join(name: string)
 		local at: vector = CENTER + vector.create((random() - 0.5) * SPREAD, 0, (random() - 0.5) * SPREAD)
@@ -206,8 +257,8 @@ return function (): (boolean, string | nil)
 
 		for index: number = 1, math.max(#serial.log, #workers.log) do
 			if serial.log[index] ~= workers.log[index] then
-				local expected: string = (serial.log[index] or "nothing"):sub(1, 60)
-				local got: string = (workers.log[index] or "nothing"):sub(1, 60)
+				local expected: string = string.sub(serial.log[index] or "nothing", 1, 60)
+				local got: string = string.sub(workers.log[index] or "nothing", 1, 60)
 
 				return false, `Run {run}'s send {index} was "{expected}" serially and "{got}" on the workers`
 			end

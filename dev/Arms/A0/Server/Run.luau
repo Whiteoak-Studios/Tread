@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 
 local Calibration = require(ServerScriptService.Server.Calibration)
 local Config = require(ReplicatedStorage.Arm.Config)
+local Frames = require(ReplicatedStorage.Shared.Dev.Frames)
 local Report = require(ReplicatedStorage.Arm.Report)
 
 local RUN_ATTRIBUTE: string = Config.runAttribute
@@ -22,7 +23,7 @@ local REPORT_NAME: string = Config.reportName
 local SAMPLE_INTERVAL: number = Config.sampleInterval
 local PERCENTILES: { number } = Config.percentiles
 local FPS_PERCENTILE: number = Config.fpsPercentile
-local MS_PER_SECOND: number = 1000
+local MILLISECONDS: number = Frames.MILLISECONDS -- A second's, which the frame times take each interval in
 local SEPARATOR: string = "; " -- Between the figures of one report line
 
 local Types = require(ReplicatedStorage.Arm.Types)
@@ -112,7 +113,7 @@ local function window(label: string, program: Program): string
 	local frames: { number } = {}
 	local rates: { number } = {}
 	for _, interval: number in intervals do
-		table.insert(frames, interval * MS_PER_SECOND)
+		table.insert(frames, interval * MILLISECONDS)
 		table.insert(rates, 1 / interval)
 	end
 
@@ -182,9 +183,9 @@ function Run.measure(label: string, load: Load?, program: Program): (boolean, st
 end
 
 --[[
-    Starts a run in its own thread and answers at once, for an execute_luau
-    chunk that must return within seconds. The run's line reaches the report
-    when its calibration, spawn, warm-up and steady window have passed
+    Starts a run in its own thread and answers at once, for a caller that
+    must not wait on it. The run's line reaches the report when its
+    calibration, spawn, warm-up and steady window have passed
 --]]
 
 function Run.start(label: string, load: Load?, program: Program): (boolean, string)

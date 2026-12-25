@@ -1,6 +1,6 @@
 --[[
-    A tick owed at a release runs inside it whole, in today's shape, even
-    when the ticks before it were calm and the split is on, and the calm
+    A tick owed at a release runs inside it whole, as with the split off,
+    even when the ticks before it were calm and the split is on, and the calm
     count starts again after it
 --]]
 

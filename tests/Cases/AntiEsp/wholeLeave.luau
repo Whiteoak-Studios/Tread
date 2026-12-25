@@ -1,8 +1,7 @@
 --[[
-    Running whole, a viewer that leaves at the place a cut walk stopped at
-    is passed over when the next walk starts there, which goes on to the
-    viewers after it, and a viewer that joins at that freed place is walked
-    as any other
+    Running whole, a viewer that leaves at the place a cut walk stopped at is
+    passed over when the next walk starts there, which goes on to those after
+    it, and a viewer that joins at that freed place is walked as any other
 --]]
 
 --!strict
@@ -54,6 +53,10 @@ return function (): (boolean, string | nil)
 		asking[index] = index ~= JOINING
 	end
 
+	--[[
+	    Each asking viewer's ask about its own sleeper
+	--]]
+
 	local function ask()
 		for index: number, viewer: any in viewers do
 			if asking[index] then
@@ -62,7 +65,11 @@ return function (): (boolean, string | nil)
 		end
 	end
 
-	-- The sleepers a slice retested, each by its head ray, checked against the ones named
+	--[[
+	    The sleepers a slice retested, each by its head ray, checked against
+	    the ones named
+	--]]
+
 	local function retested(now: number, expected: { number }): string?
 		if #harness.rays ~= #expected then
 			return `The slice at {now} s cast {#harness.rays} rays, not {#expected}`

@@ -1,5 +1,5 @@
 --[[
-    Every other end of a slide starts its cooldown too: going down, Noclip,
+    Every other end of a slide clears its stride too: going down, Noclip,
     Parked, entering water, mounting a ladder and starting a mantle, each
     of which takes a sliding body as it takes one on the ground
 --]]
@@ -13,6 +13,9 @@ local SURFACE: number = 4 -- Studs of water over the floor ahead, past the swim 
 local WATER_FROM: number = 96 -- Z the water starts at, toward -Z
 local LADDER: vector = vector.create(2, 6, 0.5) -- A ladder box across the lane, thin along Z
 local LIMIT: number = 20 -- Ticks a slide is stepped at most before its end
+
+-- A change made to a sliding body, and the mode the slide must end in once it is made
+type Change = { label: string, mode: string, change: (state: any) -> () }
 
 -- A sliding body moving along -Z at feet, and its command with forward and crouch held
 local function sliding(Slides: any, feet: vector): (any, any)
@@ -30,13 +33,11 @@ end
 
 -- Steps until the mode leaves Slide, and gives why that end was not the one wanted, or nil
 local function ends(Slides: any, label: string, state: any, world: any, order: any, mode: string): string?
-	local cooldown: number = math.round(world.settings.slide.cooldown / world.delta)
-
 	for _ = 1, LIMIT do
 		Slides.advance(state, world, order, 1)
 		if state.mode ~= "Slide" then
 			return Slides.is(`the mode {label}`, state.mode, mode)
-				or Slides.is(`the cooldown {label}`, state.slideCooldown, cooldown)
+				or Slides.is(`the stride timer {label}`, state.strideTicks, 0)
 		end
 	end
 
@@ -47,7 +48,7 @@ return function (): (boolean, string | nil)
 	local Slides: any = Environment.load(SLIDES)
 
 	-- Going down, Noclip and Parked
-	local changes: { { label: string, mode: string, change: (state: any) -> () } } = {
+	local changes: { Change } = {
 		{
 			label = "once downed",
 			mode = "Ground",
@@ -71,7 +72,7 @@ return function (): (boolean, string | nil)
 		},
 	}
 
-	for _, row in changes do
+	for _, row: Change in changes do
 		local world: any = Slides.world()
 		local state: any, order: any = sliding(Slides, vector.create(0, Slides.resting, 100))
 		Slides.advance(state, world, order, 1)

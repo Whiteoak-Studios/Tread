@@ -82,7 +82,7 @@ return function (): (boolean, string | nil)
 		local ran: boolean, passed: any, reason: any = pcall(Hits.run, {})
 		if not ran then
 			return false, `The run threw where it should refuse with "{case.says}": {passed}`
-		elseif passed ~= false or type(reason) ~= "string" or not reason:find(case.says, 1, true) then
+		elseif passed ~= false or type(reason) ~= "string" or not string.find(reason, case.says, 1, true) then
 			return false, `The run gave {passed} with "{reason}", not a refusal saying "{case.says}"`
 		elseif made then
 			return false, `The run refusing with "{case.says}" built a bot first`

@@ -8,20 +8,20 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Collision = require(script.Parent.Parent.Step.Collision)
-local Rigs = require(ReplicatedStorage.Packages.Tread.Client.Rigs)
+local RigsTypes = require(ReplicatedStorage.Packages.Tread.Client.Config.Types.Rigs)
 local State = require(ReplicatedStorage.Packages.Tread.Step.State)
 
 local ROOT: string = "HumanoidRootPart"
 local ATTACHMENT: string = "RigAttachment" -- A joint's attachments are named for it and this, as an R15 rig's are
 
-type Animations = Rigs.Animations
+type Animations = RigsTypes.Animations
 type Casts = State.Collision
-type Bodies = Rigs.Bodies
-type Held = Rigs.Held
-type Joints = Rigs.Joints
-type Lod = Rigs.Lod
-type Outfit = Rigs.Outfit
-type Settings = Rigs.Settings
+type Bodies = RigsTypes.Bodies
+type Held = RigsTypes.Held
+type Joints = RigsTypes.Joints
+type Lod = RigsTypes.Lod
+type Outfit = RigsTypes.Outfit
+type Settings = RigsTypes.Settings
 
 -- One hook call the settings wrote down
 export type Call = {
@@ -162,6 +162,7 @@ function Rig.template(): Model
 		part.Parent = model
 		parts[name] = part
 	end
+
 	parts[ROOT].Transparency = 1
 	model.PrimaryPart = parts[ROOT]
 

@@ -21,7 +21,11 @@ local LAYOUTS: { [string]: (workers: number?) -> Result } = {
 	crowd = Layouts.crowd,
 }
 
--- Why a layout's run gave other than its pinned digest or read the clock, or nil when it did neither
+--[[
+    Why a layout's run gave other than its pinned digest or read the clock,
+    or nil when it did neither
+--]]
+
 local function judge(name: string, result: Result, where: string): string?
 	if result.digest ~= Layouts.EXPECTED[name] then
 		return `The {name} layout {where} digests to {result.digest}, not {Layouts.EXPECTED[name]}`

@@ -22,6 +22,7 @@ local SENT: number = 0
 local PAST: number = 1
 local REPEATED: number = 2
 
+-- The slot's record at a tick, standing at that tick along X and at its mark's height
 local function record(tick: number, height: number): { [string]: any }
 	return { slot = SLOT, generation = GENERATION, position = vector.create(tick, height, 0) }
 end

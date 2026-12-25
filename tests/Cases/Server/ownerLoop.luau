@@ -1,8 +1,7 @@
 --[[
     The real Predict against the real server with checks on: acknowledgments
-    while the two agree, a full OwnerState on the tick after a change the
-    client didn't predict, one correction, then acknowledgments again, and a
-    full OwnerState lost followed by another on the next tick
+    while they agree, a full OwnerState the tick after a change the client
+    didn't predict, one correction, and a lost full one followed by another
 --]]
 
 --!strict

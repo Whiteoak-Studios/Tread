@@ -15,7 +15,11 @@ local HASH: string = "%08x" -- How a line writes a hash
 local FAILURE: string = "a planted failure"
 local SEPARATOR: string = " | "
 
--- A copy whose fields and sections can change without touching the original
+--[[
+    A copy whose fields and sections can change without touching the
+    original
+--]]
+
 local function copy(result: any): any
 	local copied: any = table.clone(result)
 	copied.sections = {}
@@ -27,7 +31,11 @@ local function copy(result: any): any
 	return copied
 end
 
--- Why those lines are not one line holding every needle, or nil when they are
+--[[
+    Why those lines are not one line holding every needle, or nil when they
+    are
+--]]
+
 local function single(lines: { string }, needles: { string }): string?
 	if #lines ~= 1 then
 		return `gave {#lines} lines: {table.concat(lines, SEPARATOR)}`

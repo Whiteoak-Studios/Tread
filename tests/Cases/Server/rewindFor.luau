@@ -1,8 +1,7 @@
 --[[
-    server:rewindFor rewinds a shot from one of the last 8 commands its
-    character stepped: a claim inside the band is used as claimed, one far
-    outside it gives way to the expected time and is reported as band, a
-    command outside the last 8 is refused, and so is a bot with no character
+    server:rewindFor rewinds a shot from one of the last 8 commands stepped:
+    a claim in the band is used as claimed, one far off gives way to the
+    expected time and reports band; an older command, or a bot with none, fails
 --]]
 
 --!strict

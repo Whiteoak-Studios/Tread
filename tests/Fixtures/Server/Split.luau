@@ -11,8 +11,8 @@ local Environment = require("../../Environment")
 local Frames = require("./Frames")
 
 local GLOBALS: string = "tests/Fixtures/Environment/Globals.luau"
-local RATE: number = 20
-local CATCH_UP: number = 2
+local RATE: number = 20 -- Ticks a second
+local CATCH_UP: number = 2 -- The most ticks one Heartbeat may run
 local START: number = 0.25 -- The first Heartbeat's share of a tick, so no later one lands on a tick's edge
 
 -- A calm tick's three Heartbeats' shares of a tick, the tick beginning in the last, three after the tick before
@@ -103,6 +103,7 @@ function Split.new(): Loop
 		end
 	end
 
+	-- A stage's run that marks the order with its name and tick, then does what the case set for that mark
 	local function mark(name: string): (tick: number) -> ()
 		return function (tick: number)
 			local at: string = `{name} {tick}`

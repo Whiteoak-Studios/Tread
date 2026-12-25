@@ -1,8 +1,7 @@
 --[[
-    character:teleport sets the body down at the end of the next decode, a
-    game's onTeleported callbacks hear it after the handle's own, which
-    makes every anti-ESP pair of the slot due at once, one that throws stops
-    none of the rest, and a bad place is refused before anything is held
+    character:teleport lands at the next decode's end; onTeleported callbacks
+    hear it after the handle's own, which makes the slot's anti-ESP pairs due,
+    a throwing one stops none, and a bad place is refused before any hold
 --]]
 
 --!strict

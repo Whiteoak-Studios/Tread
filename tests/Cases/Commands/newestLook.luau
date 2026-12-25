@@ -1,8 +1,7 @@
 --[[
-    Commands.look is nil until a command is filed, then the newest command's
-    yaw turned by its head offset, held to the head cone, on the ground: an
-    older command, a later copy and a pitch change nothing, and a command
-    too late for the ring but newer than every one before still counts
+    Commands.look is nil until a command is filed, then the newest one's yaw
+    turned by its head offset held to the cone, on the ground; an older one, a
+    copy or a pitch changes nothing, and one too late for the ring still counts
 --]]
 
 --!strict
@@ -22,14 +21,21 @@ local PAST_CONE: number = 120 -- A head offset past the cone, which is held to i
 local PITCH: number = 0.6 -- Radians
 local HEAD_PITCH: number = 40 -- Degrees
 
--- The look on the ground a base yaw in radians and a head offset in degrees give
+--[[
+    The look on the ground a base yaw in radians and a head offset in
+    degrees give
+--]]
+
 local function expected(yaw: number, head: number): vector
 	local turned: number = yaw + math.rad(head)
 
 	return vector.create(-math.sin(turned), 0, -math.cos(turned))
 end
 
--- Why a look differs from the one expected, or nil when it matches
+--[[
+    Why a look differs from the one expected, or nil when it matches
+--]]
+
 local function differs(look: vector?, wanted: vector): string?
 	if look == nil then
 		return "there was none"

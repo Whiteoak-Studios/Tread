@@ -17,7 +17,11 @@ local WHOLE: string = "whole number of boxes" -- What the refusal says a cap mus
 -- The step block's keys the box reads
 local SETTINGS: { [string]: number } = { radius = 1.25, standing = 5, crouched = 3 }
 
--- A walker seeded at x 0 and stepped a stud along x on each of the ticks after, gathering any error a read threw
+--[[
+    A walker seeded at x 0 and stepped a stud along x on each of the ticks
+    after, gathering any error a read threw
+--]]
+
 local function walk(Settles: any, State: any, sampler: any, moves: number): string?
 	local state: any = State.new()
 	for move: number = 0, moves do
@@ -40,6 +44,7 @@ return function (): (boolean, string | nil)
 	local packages: any = dataModel:GetService("ReplicatedStorage").Packages
 	local State: any = loaded.require(packages.Tread.Step.State)
 	local Queries: any = loaded.require(server.Parallel.Queries)
+	local Layout: any = loaded.require(server.Parallel.Queries.Layout)
 
 	-- Characters and the bot harness's runs stand in empty, since the case hands each read its state
 	local results: { [any]: any } = { [packages.Tread.Server.Characters] = {}, [server.Bots.Run] = {} }
@@ -49,7 +54,7 @@ return function (): (boolean, string | nil)
 	-- 1) A cap below 0 or between whole numbers is refused
 	for _, cap: number in REFUSED do
 		local made: boolean, failure: any = pcall(Settles.new, "Case", cap, SETTINGS)
-		if made or not tostring(failure):find(WHOLE, 1, true) then
+		if made or not string.find(tostring(failure), WHOLE, 1, true) then
 			return false, `A cap of {cap} made a sampler: {made}, its error {failure}`
 		end
 	end
@@ -68,12 +73,13 @@ return function (): (boolean, string | nil)
 	end
 
 	-- 3) The recording holds exactly the kept boxes, the first two walkers' at x 1 and 2
-	local bytes: number = CAP * Queries.BOX_WIDTH * Queries.VALUE_BYTES
+	local bytes: number = CAP * Layout.BOX_WIDTH * Layout.VALUE_BYTES
 	if buffer.len(recording.boxes) ~= bytes then
 		return false, `The recording of {CAP} boxes took {buffer.len(recording.boxes)} B, not {bytes}`
 	end
 
 	local xs: { number } = {}
+	-- Keeps each box's x as Queries reads it, answering that it overlaps nothing
 	Queries.overlaps(recording.boxes, function (center: vector, _: vector): boolean
 		table.insert(xs, center.x)
 

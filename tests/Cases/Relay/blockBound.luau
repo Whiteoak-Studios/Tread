@@ -29,6 +29,10 @@ return function (): (boolean, string | nil)
 		table.insert(slots, harness:spawn("Player", vector.create(index, 0, 10)))
 	end
 
+	--[[
+	    Moves every character a stride, so each has a record to send
+	--]]
+
 	local function move()
 		for _, slot: number in slots do
 			harness.states[slot].position += vector.create(0, 0, STRIDE)

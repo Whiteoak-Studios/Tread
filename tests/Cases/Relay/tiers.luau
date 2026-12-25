@@ -1,8 +1,7 @@
 --[[
-    A moving character inside the near tier is sent every relay tick and
-    one in the far tier at 15 Hz; past the soft budget each falls to its
-    floor and no lower, past the hard one nothing goes, and the tier keeps
-    to its 200-stud entry and 220-stud exit
+    A moving character goes every relay tick in the near tier and at 15 Hz in
+    the far one, falls to its floor past the soft budget and to nothing past
+    the hard one, and the tier keeps to its 200-stud entry and 220-stud exit
 --]]
 
 --!strict
@@ -26,7 +25,11 @@ return function (): (boolean, string | nil)
 	local near: number = harness:spawn("Player", vector.create(100, 0, 0))
 	local far: number = harness:spawn("Player", vector.create(500, 0, 0))
 
-	-- Records each character gets over a second, each moving a little every tick
+	--[[
+	    Records each character gets over a second, each moving a little every
+	    tick
+	--]]
+
 	local function second(): (number, number)
 		local nearCount: number, farCount: number = 0, 0
 

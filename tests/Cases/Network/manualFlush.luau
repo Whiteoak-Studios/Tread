@@ -23,6 +23,7 @@ return function (): (boolean, string | nil)
 	local client: any = globals.require(network.Client)
 	local mock: any = globals.require(replicatedStorage.Packages.Volt).mock
 
+	-- Steps the mock STEPS Heartbeats, each a chance for Volt to send on its own
 	local function step()
 		for _ = 1, STEPS do
 			mock:step()

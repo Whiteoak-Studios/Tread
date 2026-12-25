@@ -27,7 +27,11 @@ return function (): (boolean, string | nil)
 	local rays: number = #harness.server.antiEsp.aim.Stand
 	local now: number = 0
 
-	-- One slice after the relay's ask, the pair made due first, and whether every ray it cast started at the eye
+	--[[
+	    One slice after the relay's ask, the pair made due first, and whether
+	    every ray it cast started at the eye
+	--]]
+
 	local function castsFrom(eye: vector, due: boolean): boolean
 		if due then
 			AntiEsp.moved(target)

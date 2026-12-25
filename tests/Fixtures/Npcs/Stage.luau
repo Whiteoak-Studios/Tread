@@ -17,9 +17,12 @@ local Scene = require(script.Parent.Parent.Step.Scene)
 local Slots = require(ReplicatedStorage.Packages.Tread.Server.Slots)
 local State = require(ReplicatedStorage.Packages.Tread.Step.State)
 local Step = require(ReplicatedStorage.Packages.Tread.Step)
+local Types = require(ReplicatedStorage.Packages.Tread.Server.Config.Types.Npc)
 
-type Npc = Npcs.Npc
-type Order = Npcs.Order
+local RESERVE: number = 0 -- Slots held back from sleepers, none on the stage
+
+type Npc = Types.Npc
+type Order = Types.Order
 type World = State.World
 
 type Landing = { npc: Npc, speed: number }
@@ -51,7 +54,7 @@ local Stage = {
 --]]
 
 function Stage.start(clock: (() -> number)?)
-	Slots.start(0)
+	Slots.start(RESERVE)
 
 	Reports.connect(function (player: any, kind: string, measurement: number | string)
 		table.insert(Stage.reports, { player = player, kind = kind, measurement = measurement })

@@ -1,8 +1,7 @@
 --[[
-    With verdict memory on, a pair hidden behind one Block part keeps that
-    part's box, square or turned, asked of its first ray alone, so its next
-    test after its target moved behind it casts no engine ray; off, no ray
-    asks the occluder what it met
+    With verdict memory on, a pair hidden behind one Block part, square or
+    turned, keeps its box from its first ray alone, so its recheck casts no
+    engine ray; off, no ray asks the occluder what it met
 --]]
 
 --!strict

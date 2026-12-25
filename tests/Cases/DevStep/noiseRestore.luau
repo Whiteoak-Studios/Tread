@@ -18,16 +18,24 @@ local UNREADABLE: any = setmetatable({}, {
 	end,
 })
 
--- Each half drives and gives its figures, its line, or both as the case breaks them
+--[[
+    Each half drives and gives its figures, its line, or both as the case
+    breaks them
+--]]
+
 local function answers(line: any, figures: any): Step.Answer
 	return function (_: string, _: string?): (boolean, string, { [string]: number }?)
 		return true, line, figures
 	end
 end
 
--- Whether step 3's caps stand as each run here starts them, the other way from the dev server: anti-ESP's slice not
--- whole, no NPC budget, no relay budget and no far rate under load, with step 1's and step 2's levers on as the server
--- starts them, verdict memory and the split off
+--[[
+    Whether step 3's caps stand as each run here starts them, the other way
+    from the dev server: anti-ESP's slice not whole, no NPC budget, no relay
+    budget and no far rate under load, with step 1's and step 2's levers on as
+    the server starts them, verdict memory and the split off
+--]]
+
 local function opposite(mounted: Step.Mounted): boolean
 	return not mounted.AntiEsp.wholeOn()
 		and mounted.Npcs.budget() == nil
@@ -41,7 +49,11 @@ local function opposite(mounted: Step.Mounted): boolean
 		and not mounted.Tick.splitOn()
 end
 
--- A mount whose caps start the other way from the dev server's, so a noise run must set each and put it back
+--[[
+    A mount whose caps start the other way from the dev server's, so a noise
+    run must set each and put it back
+--]]
+
 local function mount(answer: Step.Answer): Step.Mounted
 	local mounted: Step.Mounted = Step.load(answer)
 	Step.capsOff(mounted)

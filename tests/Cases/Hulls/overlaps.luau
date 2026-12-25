@@ -20,6 +20,7 @@ type Row = {
 	overlaps: boolean,
 }
 
+-- An oriented box as Hulls.overlaps takes one
 local function box(center: vector, right: vector, up: vector, look: vector, size: vector): { [string]: vector }
 	return { center = center, right = right, up = up, look = look, size = size }
 end

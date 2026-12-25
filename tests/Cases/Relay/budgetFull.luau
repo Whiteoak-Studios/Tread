@@ -1,8 +1,7 @@
 --[[
-    A turn after a run the relay budget left its viewer, with hard room for
-    fewer steps than the two runs': the carried go first in the order they
-    fell and the run's own give way, in blocks inside 896 B and 255 entries,
-    in process and on 2 stand-in workers
+    A turn after the budget left its viewer, with hard room for fewer steps
+    than the two runs', sends the carried first in the order they fell, in
+    blocks inside 896 B and 255 entries, and the run's own give way
 --]]
 
 --!strict
@@ -29,12 +28,18 @@ local MAX_ENTRIES: number = 255 -- A block's u8 count
 local HEADER: number = 9 -- Constants.RELAY_HEADER_BYTES
 local FOOTSTEP_BYTES: number = 10 -- Constants.FOOTSTEP_BYTES
 
--- A footstep as one line
+--[[
+    A footstep as one line
+--]]
+
 local function line(step: any): string
 	return `{step.kind} {step.at.x} {step.at.y} {step.at.z} {step.material.Name}`
 end
 
--- Each footstep a client read this run, as one line
+--[[
+    Each footstep a client read this run, as one line
+--]]
+
 local function heard(client: any): { string }
 	local lines: { string } = {}
 	for index: number, step: any in client.seen.footsteps do
@@ -44,7 +49,10 @@ local function heard(client: any): { string }
 	return lines
 end
 
--- The count entries of the run's steps from first, as lines, onto lines
+--[[
+    The count entries of the run's steps from first, as lines, onto lines
+--]]
+
 local function entries(Block: any, steps: any, first: number, count: number, lines: { string })
 	for index: number = first, first + count - 1 do
 		local step: any = {}
@@ -53,7 +61,11 @@ local function entries(Block: any, steps: any, first: number, count: number, lin
 	end
 end
 
--- Whether a run passed a key's viewer to anti-ESP, which is how the case knows the budget left it
+--[[
+    Whether a run passed a key's viewer to anti-ESP, which is how the case
+    knows the budget left it
+--]]
+
 local function left(harness: any, key: any): boolean
 	for _, call: any in harness.passed do
 		if call.key == key then
@@ -64,7 +76,10 @@ local function left(harness: any, key: any): boolean
 	return false
 end
 
--- Why the turn after the viewer's wait placed its steps otherwise, or nil
+--[[
+    Why the turn after the viewer's wait placed its steps otherwise, or nil
+--]]
+
 local function drive(Harness: any, workers: number?): string?
 	local harness: any = Harness.new(nil, nil, workers)
 	local Block: any = Environment.load(BLOCK)

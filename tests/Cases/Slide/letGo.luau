@@ -1,7 +1,7 @@
 --[[
     Letting go of crouch ends a slide into the walk, standing where the
     standing hull fits, and pressing sprint ends it crouched while crouch
-    stays held; each starts the cooldown
+    stays held. Each clears the stride
 --]]
 
 --!strict
@@ -13,7 +13,6 @@ return function (): (boolean, string | nil)
 	local Slides: any = Environment.load(SLIDES)
 	local settings: any = Slides.settings()
 	local world: any = Slides.world(settings)
-	local cooldown: number = math.round(settings.slide.cooldown / world.delta)
 
 	-- A slide from a sprint, a few ticks in
 	local state: any, order: any = Slides.sprinting(world, vector.create(0, Slides.resting, 100), 0)
@@ -29,7 +28,7 @@ return function (): (boolean, string | nil)
 	local released: string? = Slides.is("the mode once crouch is let go", state.mode, "Ground")
 		or Slides.is("the posture once crouch is let go", state.posture, "Stand")
 		or Slides.is("the speed once crouch is let go", Slides.speed(state), settings.walk)
-		or Slides.is("the cooldown once crouch is let go", state.slideCooldown, cooldown)
+		or Slides.is("the stride timer once crouch is let go", state.strideTicks, 0)
 	if released then
 		return false, released
 	end
@@ -50,6 +49,6 @@ return function (): (boolean, string | nil)
 		Slides.is("the mode once sprint is pressed", pressed.mode, "Ground")
 			or Slides.is("the posture once sprint is pressed", pressed.posture, "Crouch")
 			or Slides.is("the speed once sprint is pressed", Slides.speed(pressed), settings.crouch)
-			or Slides.is("the cooldown once sprint is pressed", pressed.slideCooldown, cooldown)
+			or Slides.is("the stride timer once sprint is pressed", pressed.strideTicks, 0)
 	)
 end

@@ -1,8 +1,7 @@
 --[[
-    server:stats gives aggregate numbers only, with no position, name or
-    other value but a number anywhere in it, and each figure a second as its
-    counter's change since the last read: here the ticks and the stand-ins
-    of a bot that never sends a Move, one a tick, and the OwnerStates sent
+    server:stats is aggregate numbers only, each the change since the last
+    read: the ticks, a bot's stand-ins, one a tick as it sends no Move, and
+    the OwnerStates sent
 --]]
 
 --!strict

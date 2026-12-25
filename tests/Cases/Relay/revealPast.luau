@@ -1,8 +1,7 @@
 --[[
-    With relay.past, a player anti-ESP hid the run before is revealed with
-    its last records, 3 at 100 ms, 6 at 250, 3 at 0 and 6 at 400, each its
-    run's record byte for byte, aged in relay ticks across a skipped one,
-    and carried afresh on each repeat until the reveal is acknowledged
+    With relay.past, a player anti-ESP hid is revealed with as many of its
+    last records as its viewer's delay asks, each byte for byte, aged across a
+    skipped relay tick, and carried on each repeat until acknowledged
 --]]
 
 --!strict
@@ -39,7 +38,11 @@ type Scene = {
 	raws: { [number]: string }, -- The player's record as each relay tick's run encoded it
 }
 
--- A harness with relay.past, a viewer of a delay whose acknowledgments take lag runs, and a player anti-ESP hides
+--[[
+    A harness with relay.past, a viewer of a delay whose acknowledgments take
+    lag runs, and a player anti-ESP hides
+--]]
+
 local function scene(delay: number, lag: number): Scene
 	local Harness: any = Environment.load(HARNESS)
 	local harness: any = Harness.new(false, function (_: any, server: any)
@@ -56,14 +59,21 @@ local function scene(delay: number, lag: number): Scene
 	return { Harness = Harness, harness = harness, client = client, slot = slot, raws = {} }
 end
 
--- One run with the player a stride on, keeping the record it encoded
+--[[
+    One run with the player a stride on, keeping the record it encoded
+--]]
+
 local function walk(s: Scene)
 	s.harness.states[s.slot].position += STRIDE
 	s.harness:run()
 	s.raws[s.harness.tick] = buffer.readstring(s.Harness.Turn.world.records, s.slot * RECORD_BYTES, RECORD_BYTES)
 end
 
--- Why the run's one reveal of the player doesn't carry exactly these ages with each run's record, or nil
+--[[
+    Why the run's one reveal of the player doesn't carry exactly these ages
+    with each run's record, or nil
+--]]
+
 local function carries(s: Scene, ages: { number }, what: string): string?
 	local seen: any = s.client.seen
 	if s.Harness.count(seen.reveals, s.slot) ~= 1 then
@@ -90,7 +100,10 @@ local function carries(s: Scene, ages: { number }, what: string): string?
 	return nil
 end
 
--- Ages from count down to 1, oldest first
+--[[
+    Ages from count down to 1, oldest first
+--]]
+
 local function falling(count: number): { number }
 	local ages: { number } = {}
 	for index: number = 1, count do

@@ -16,7 +16,10 @@ local BUDGET: number = 0.001 -- The NPCs' budget as the stand-in server's settin
 local BEFORE: string = "true nil 0.005 20/0.5"
 local AFTER: string = "true 0.001 0.005 20/0.5"
 
--- Each half drives and gives its figures
+--[[
+    Each half drives and gives its figures
+--]]
+
 local function answer(_: string, _: string?): (boolean, string, { [string]: number }?)
 	return true, "drove and cleaned up", { skipped = 1 }
 end

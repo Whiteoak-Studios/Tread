@@ -21,7 +21,7 @@ return function (): (boolean, string | nil)
 	local posed: boolean, problem: any = pcall(rigs.pose, rigs, 2, state, 0, 0)
 	if posed then
 		return false, "A pose of slot 2, with no rig checked out, was taken"
-	elseif not tostring(problem):find("with a rig checked out", 1, true) then
+	elseif not string.find(tostring(problem), "with a rig checked out", 1, true) then
 		return false, `A pose of an unknown slot failed with the wrong reason: {problem}`
 	end
 

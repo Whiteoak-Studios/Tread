@@ -1,9 +1,7 @@
 --[[
-    A staff member Invisible in the run the relay budget left a viewer is
-    never heard from that run: the viewer's next turn carries none of its
-    steps and hears its new ones as a viewer that turned does, in process
-    and on 2 stand-in workers. Nor is a step of that run carried for a body
-    then Parked, one that has slept, died or whose slot a new life took
+    A viewer the budget left hears no step from that run of a staff member
+    then Invisible, or of a body since Parked, asleep, dead or reborn, and
+    hears the staff member's new steps as a turned viewer does
 --]]
 
 --!strict
@@ -29,7 +27,10 @@ local LANES: { [string]: number } = { enemy = 2, staff = 4, parked = 6, sleeper 
 -- run the viewer is left
 local CULLED: { string } = { "enemy", "staff", "parked", "dying" }
 
--- A footstep's lane, from the z it fell on
+--[[
+    A footstep's lane, from the z it fell on
+--]]
+
 local function laneOf(step: any): string
 	local z: number = math.round(step.at.z)
 	for name: string, lane: number in LANES do
@@ -41,7 +42,11 @@ local function laneOf(step: any): string
 	error(`A footstep fell at z {step.at.z}, on no body's lane`)
 end
 
--- The footsteps a client read this run, each as one line, those of the lane given left out
+--[[
+    The footsteps a client read this run, each as one line, those of the
+    lane given left out
+--]]
+
 local function heard(client: any, without: string?): { string }
 	local lines: { string } = {}
 	for _, step: any in client.seen.footsteps do
@@ -53,7 +58,10 @@ local function heard(client: any, without: string?): { string }
 	return lines
 end
 
--- How many of the footsteps a client read this run fell on a lane
+--[[
+    How many of the footsteps a client read this run fell on a lane
+--]]
+
 local function onLane(client: any, name: string): number
 	local count: number = 0
 	for _, step: any in client.seen.footsteps do
@@ -65,7 +73,11 @@ local function onLane(client: any, name: string): number
 	return count
 end
 
--- Whether a run passed a key's viewer to anti-ESP, which is how the case knows the budget left it
+--[[
+    Whether a run passed a key's viewer to anti-ESP, which is how the case
+    knows the budget left it
+--]]
+
 local function left(harness: any, key: any): boolean
 	for _, call: any in harness.passed do
 		if call.key == key then
@@ -76,16 +88,17 @@ local function left(harness: any, key: any): boolean
 	return false
 end
 
--- Gives a released slot a new life by taking every slot freed before it, then frees those again
+--[[
+    Gives a released slot a new life by taking every slot freed before it,
+    then frees those again
+--]]
+
 local function reborn(Slots: any, slot: number)
 	local taken: { number } = {}
-	while true do
-		local free: number = Slots.take("Player")
-		if free == slot then
-			break
-		end
-
+	local free: number = Slots.take("Player")
+	while free ~= slot do
 		table.insert(taken, free)
+		free = Slots.take("Player")
 	end
 
 	Slots.setEntry(slot, { kind = "Player", rig = "A" })
@@ -94,7 +107,11 @@ local function reborn(Slots: any, slot: number)
 	end
 end
 
--- Runs the case on a harness, giving why the turn after the viewer's wait heard otherwise, or nil
+--[[
+    Runs the case on a harness, giving why the turn after the viewer's wait
+    heard otherwise, or nil
+--]]
+
 local function drive(Harness: any, workers: number?): string?
 	local harness: any = Harness.new(nil, nil, workers)
 	local Relay: any = Harness.Relay
@@ -129,6 +146,12 @@ local function drive(Harness: any, workers: number?): string?
 	Relay.setInvisible(slots.parked, true)
 
 	local run: number = 0
+
+	--[[
+	    Moves every walker a pace, back and forth, lands the Parked body once
+	    and takes a run
+	--]]
+
 	local function walk()
 		run += 1
 		local pace: number = run % 2 == 0 and -PACE or PACE

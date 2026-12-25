@@ -28,13 +28,14 @@ local STEADY: number = 5
 -- The known answer, worked out from the reports below: the offset at least the 0.01 s r3's send ran ahead of its
 -- arrival and at most r1's 0.04 s trip, over the five reports of this window and the three that met a reveal
 local GROUP: string = "near 5 (Clear 5): 2 timed, 0 never seen, 1 undrawn, 2 unreported: "
-local SAMPLED: string = "always sent near 1: ms lag 45/45/45, studs from render tick 0.0/0.0/0.0, "
-	.. "from server at draw 0.9/0.9/0.9"
+local SAMPLED: string =
+	"always sent near 1: ms lag 45/45/45, studs from render tick 0.0/0.0/0.0, from server at draw 0.9/0.9/0.9"
 local OFFSET: string = "clock offset ms 10 to 40 from 5 up and 3 down"
 
 -- One report as the listener hears it, and the server's clock as it does
 type Heard = { report: { [string]: any }, received: number, reason: string? }
 
+-- A client's report of a slot as the listener decodes it, its wait 0 and its rig on the X axis
 local function report(
 	window: number,
 	kind: string,

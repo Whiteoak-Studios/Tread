@@ -7,16 +7,18 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
-local Workspace = game:GetService("Workspace")
 local Packages = ReplicatedStorage.Packages
 
-local Promise: any = require(Packages.Promise)
 local Tread = require(Packages.Tread)
 
 local Constants = require(Packages.Tread.Constants)
 
+local Across = require(ServerScriptService.Server.Functions.Across)
 local Game = require(ServerScriptService.Server.Game)
+local JudgeLanding = require(ServerScriptService.Server.Scenarios.Staff.JudgeLanding)
+local PlazaTeleport = require(ServerScriptService.Server.Scenarios.Staff.PlazaTeleport)
 local Testbed = require(ServerScriptService.Server.Scenarios.Staff.Testbed)
+local Types = require(ServerScriptService.Server.Scenarios.Staff.Config.Types.Testbed)
 
 local PLAY_BOUND: number = Constants.PLAY_BOUND
 local CENTER: Vector3 = require(ServerScriptService.Server.Config.Staff).teleport.center
@@ -24,127 +26,20 @@ local PLATFORM: number = require(ServerScriptService.Server.Config.Staff).telepo
 local DECK: Vector3 = require(ServerScriptService.Server.Config.Staff).teleport.deck
 local HEIGHT: number = require(ServerScriptService.Server.Config.Staff).teleport.height
 local WALKING: number = require(ServerScriptService.Server.Config.Staff).teleport.walking
-local ALONG: number = require(ServerScriptService.Server.Config.Staff).teleport.along
-local PROBE: number = require(ServerScriptService.Server.Config.Staff).teleport.probe
 local CANCEL: number = require(ServerScriptService.Server.Config.Staff).teleport.cancel
 local SPOTS = require(ServerScriptService.Server.Config.Staff).teleport.spots
-local LIFT: number = require(ServerScriptService.Server.Config.Staff).floor.lift
 local SETTLE: number = require(ServerScriptService.Server.Config.Staff).waits.settle
 local LANDING: number = require(ServerScriptService.Server.Config.Staff).waits.landing
-local CLOSE: number = require(ServerScriptService.Server.Config.Staff).close
-local FACING: number = require(ServerScriptService.Server.Config.Staff).facing
 local NAME: string = "Teleport"
 local TOWARD_X: number = -math.pi / 2 -- The step's yaw that looks along +X
-local EPOCH_WRAP: number = 2 ^ 8 -- The full epoch is a u8, so one past its top wraps to 0
 local OUTSIDE: number = PLAY_BOUND + 1 -- A stud past the play bound along X, where a destination is refused
 local NAN: number = 0 / 0 -- The one number that differs from itself, for a look that is not finite
-local TURN: number = 2 * math.pi
 local SEPARATOR: string = "; " -- Between the parts of a report
 
--- How far apart two points are across the ground
-local function across(from: Vector3, to: Vector3): number
-	return Vector3.new(to.X - from.X, 0, to.Z - from.Z).Magnitude
-end
-
--- The step's facing a CFrame's look gives, along -Z at 0 and -X at a quarter turn
-local function facingOf(at: CFrame): number
-	local look: Vector3 = at.LookVector
-
-	return math.atan2(-look.X, -look.Z)
-end
-
--- How far one facing lies from another on the shortest arc, from -π to π
-local function arc(from: number, to: number): number
-	return (to - from + math.pi) % TURN - math.pi
-end
-
---[[
-    Checks what every landing sets: the feet at the destination facing
-    along its look, no velocity, the epoch one on, no command left queued,
-    and onTeleported heard once
---]]
-
-local function judge(name: string, landing: Testbed.Landing, problems: { string })
-	local after: Testbed.Snapshot? = landing.after
-	if not after then
-		table.insert(problems, `{name} never landed`)
-
-		return
-	end
-
-	local before: Testbed.Snapshot = landing.before
-	local at: CFrame = landing.at
-	local off: number = (after.root - at.Position).Magnitude
-	local turned: number = math.abs(arc(facingOf(at), after.facing))
-
-	if off > CLOSE then
-		table.insert(problems, `{name} landed {off} studs from its destination {at.Position}`)
-	end
-
-	if turned > FACING then
-		table.insert(problems, `{name} landed facing {turned} radians off its destination's look`)
-	end
-
-	if after.velocity.Magnitude > 0 then
-		table.insert(problems, `{name} landed moving at {after.velocity}`)
-	end
-
-	if after.epoch ~= (before.epoch + 1) % EPOCH_WRAP then
-		table.insert(problems, `{name}'s epoch went from {before.epoch} to {after.epoch}, not one on`)
-	end
-
-	if after.queued > 0 then
-		table.insert(problems, `{name} landed with {after.queued} commands still queued`)
-	end
-
-	if landing.heard ~= 1 then
-		table.insert(problems, `onTeleported heard {name} land {landing.heard} times, not once`)
-	end
-end
-
---[[
-    Where the real player is sent along the plaza: its spawn area's longer
-    axis, toward the area's middle, the destination's ground found by a cast
-    down through the shared table's collision include, the facing kept
---]]
-
-local function along(before: Testbed.Snapshot, include: { Instance }): CFrame
-	local testContent: Instance? = Workspace:FindFirstChild("TestContent")
-	local cityBlock: Instance? = testContent and testContent:FindFirstChild("CityBlock")
-	if not cityBlock then
-		error("Workspace.TestContent.CityBlock is missing, so the plaza has no spawn area to move along")
-	end
-
-	local low: any = cityBlock:GetAttribute("SpawnAreaMin")
-	local high: any = cityBlock:GetAttribute("SpawnAreaMax")
-	if typeof(low) ~= "Vector3" or typeof(high) ~= "Vector3" then
-		error(`{cityBlock:GetFullName()} has no SpawnAreaMin and SpawnAreaMax, so the plaza has no axis to move along`)
-	end
-
-	local span: Vector3 = high - low
-	local middle: Vector3 = (low + high) / 2
-	local axis: Vector3 = Vector3.zAxis
-	if math.abs(span.X) >= math.abs(span.Z) then
-		axis = Vector3.xAxis
-	end
-
-	local toward: number = (middle - before.root):Dot(axis) < 0 and -1 or 1
-	local point: Vector3 = before.root + axis * toward * ALONG
-
-	local params: RaycastParams = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = include
-	params.RespectCanCollide = true
-	params.IgnoreWater = true
-
-	local hit: RaycastResult? =
-		Workspace:Raycast(point + Vector3.new(0, PROBE, 0), Vector3.new(0, -(PROBE + PROBE), 0), params)
-	if not hit then
-		error(`no ground lies within {PROBE} studs of {point}, {ALONG} studs along the plaza`)
-	end
-
-	return CFrame.new(hit.Position + Vector3.new(0, LIFT, 0)) * CFrame.Angles(0, before.facing, 0)
-end
+type Inputs = Types.Inputs
+type Landing = Types.Landing
+type Snapshot = Types.Snapshot
+type Testbed = Types.Testbed
 
 --[[
     The bots: a mover teleported off a platform while walking, a second
@@ -152,7 +47,7 @@ end
     refused
 --]]
 
-local function bots(testbed: Testbed.Testbed, problems: { string }, figures: { string }, seconds: number)
+local function bots(testbed: Testbed, problems: { string }, figures: { string }, seconds: number)
 	local server: Tread.Server, shared: Tread.Shared = Game.get()
 	local deckCenter: Vector3 = CENTER + Vector3.new(0, HEIGHT, 0)
 
@@ -172,7 +67,7 @@ local function bots(testbed: Testbed.Testbed, problems: { string }, figures: { s
 		heard[moved] = (heard[moved] or 0) + 1
 	end))
 
-	local moverInputs: Testbed.Inputs = { forward = 0, right = 0, yaw = 0, sprint = false, crouch = false }
+	local moverInputs: Inputs = { forward = 0, right = 0, yaw = 0, sprint = false, crouch = false }
 	local onDeck: CFrame = testbed:place(Vector3.new(0, HEIGHT + DECK.Y / 2, 0), 0)
 	local mover: Tread.Character = testbed:bot("Mover", onDeck, moverInputs)
 	local replacer: Tread.Character = testbed:plain("Replacer", testbed:place(SPOTS.replacer, 0))
@@ -214,7 +109,7 @@ local function bots(testbed: Testbed.Testbed, problems: { string }, figures: { s
 	end
 
 	local moved: boolean, moverLanding: any = testbed
-		:teleport(mover, function (_: Testbed.Snapshot): { CFrame }
+		:teleport(mover, function (_: Snapshot): { CFrame }
 			return { testbed:place(SPOTS.mover, TOWARD_X) }
 		end, seconds)
 		:await()
@@ -227,12 +122,12 @@ local function bots(testbed: Testbed.Testbed, problems: { string }, figures: { s
 		return
 	end
 
-	local landing: Testbed.Landing = moverLanding
-	local before: Testbed.Snapshot = landing.before
-	local after: Testbed.Snapshot? = landing.after
-	judge("the mover", landing, problems)
+	local landing: Landing = moverLanding
+	local before: Snapshot = landing.before
+	local after: Snapshot? = landing.after
+	JudgeLanding("the mover", landing, problems)
 
-	if before.platform ~= PLATFORM or before.queued == 0 or across(Vector3.zero, before.velocity) == 0 then
+	if before.platform ~= PLATFORM or before.queued == 0 or Across(Vector3.zero, before.velocity) == 0 then
 		local held: string = `platform {before.platform}, {before.queued} queued, velocity {before.velocity}`
 		table.insert(problems, `the mover was not riding, walking and queued before its teleport: {held}`)
 	end
@@ -258,7 +153,7 @@ local function bots(testbed: Testbed.Testbed, problems: { string }, figures: { s
 	local first: CFrame = testbed:place(SPOTS.first, 0)
 	local second: CFrame = testbed:place(SPOTS.second, TOWARD_X)
 	local replaced: boolean, replaceLanding: any = testbed
-		:teleport(replacer, function (_: Testbed.Snapshot): { CFrame }
+		:teleport(replacer, function (_: Snapshot): { CFrame }
 			return { first, second }
 		end, seconds)
 		:await()
@@ -266,9 +161,9 @@ local function bots(testbed: Testbed.Testbed, problems: { string }, figures: { s
 	if not replaced then
 		table.insert(problems, `the replacer: {replaceLanding}`)
 	else
-		local replacement: Testbed.Landing = replaceLanding
-		local landed: Testbed.Snapshot? = replacement.after
-		judge("the replaced teleport", replacement, problems)
+		local replacement: Landing = replaceLanding
+		local landed: Snapshot? = replacement.after
+		JudgeLanding("the replaced teleport", replacement, problems)
 
 		if landed then
 			local fromFirst: number = (landed.root - first.Position).Magnitude
@@ -321,142 +216,13 @@ local function bots(testbed: Testbed.Testbed, problems: { string }, figures: { s
 	table.insert(figures, `a death cancelled its teleport, and {refusals} of {#destinations} destinations were refused`)
 end
 
---[[
-    The real player: about 50 studs along the plaza and back, each through
-    the engine's stream-around and landing inside the timeout, then in place
-    with a prestream hook whose Promise is held, so it lands on the timeout
---]]
-
-local function realPlayer(testbed: Testbed.Testbed, problems: { string }, figures: { string }, seconds: number)
-	local _: Tread.Server, shared: Tread.Shared, settings: Tread.ServerSettings = Game.get()
-	local limit: number = math.ceil(settings.teleport.timeout * shared.rates.simulation)
-	local include: { Instance }? = shared.collision.include
-
-	local _: Player?, character: Tread.Character? = testbed:real()
-	if not character then
-		table.insert(problems, "no real player in the server has a character to teleport along the plaza")
-
-		return
-	elseif not include then
-		table.insert(problems, "the shared table's collision has no include list to find the plaza's ground with")
-
-		return
-	end
-
-	local body: Tread.Character = character
-	local ground: { Instance } = include
-	local found: Tread.State = body:getState()
-	local home: CFrame = CFrame.new(found.root) * CFrame.Angles(0, found.facing, 0)
-
-	-- Sent back where it stood unless the run brought it back itself
-	local returned: boolean = true
-	testbed:own(function ()
-		if not returned then
-			body:teleport(home)
-		end
-	end)
-
-	-- One leg, landing through the engine's stream-around before the timeout's tick, giving whether it landed
-	local function leg(name: string, destinations: (before: Testbed.Snapshot) -> { CFrame }): boolean
-		local went: boolean, result: any = testbed:teleport(body, destinations, seconds):await()
-		if not went then
-			table.insert(problems, `{name}: {result}`)
-
-			return false
-		end
-
-		local landing: Testbed.Landing = result
-		judge(name, landing, problems)
-
-		local landed: number? = landing.landed
-		if not landed then
-			return false
-		end
-
-		local took: number = landed - landing.scheduled
-		local moved: number = across(landing.before.root, landing.at.Position)
-		if took >= limit then
-			table.insert(problems, `{name} took {took} ticks to land, the timeout's {limit} or more`)
-		end
-
-		table.insert(
-			figures,
-			string.format("%s, %.1f studs, landed in %d of the timeout's %d ticks", name, moved, took, limit)
-		)
-
-		return true
-	end
-
-	returned = false
-	leg("the real player's move along the plaza", function (before: Testbed.Snapshot): { CFrame }
-		return { along(before, ground) }
-	end)
-
-	returned = leg("the real player's move back", function (_: Testbed.Snapshot): { CFrame }
-		return { home }
-	end)
-
-	-- Each leg waits on the engine's stream-around only while streaming is on
-	table.insert(figures, `Workspace.StreamingEnabled {Workspace.StreamingEnabled}`)
-
-	-- In place, with a prestream hook whose Promise is held until the landing, so the timeout sets it down
-	local release: ((...any) -> ())? = nil
-	local held: any = Promise.new(function (resolve: (...any) -> ())
-		release = resolve
-	end)
-
-	settings.prestream = function (_: Player, _: CFrame): any
-		return held
-	end
-
-	testbed:own(function ()
-		settings.prestream = nil
-
-		local free: ((...any) -> ())? = release
-		if free then
-			free()
-		end
-	end)
-
-	local waited: boolean, result: any = testbed
-		:teleport(body, function (_: Testbed.Snapshot): { CFrame }
-			return { home }
-		end, seconds)
-		:await()
-
-	settings.prestream = nil
-	local free: ((...any) -> ())? = release
-	if free then
-		free()
-	end
-
-	if not waited then
-		table.insert(problems, `the teleport held by its prestream hook: {result}`)
-
-		return
-	end
-
-	local landing: Testbed.Landing = result
-	local took: number = (landing.landed or 0) - landing.scheduled
-	if not landing.landed or took ~= limit then
-		table.insert(
-			problems,
-			`the teleport held by its prestream hook landed after {took} ticks, not the timeout's {limit}`
-		)
-	elseif landing.heard ~= 1 then
-		table.insert(problems, `onTeleported heard the held teleport land {landing.heard} times, not once`)
-	else
-		table.insert(figures, `the teleport held by its hook landed on the timeout's tick, {took} after its call`)
-	end
-end
-
 return function (): (boolean, string | nil)
 	local built: boolean, made: any = pcall(Testbed.new, NAME, CENTER)
 	if not built then
 		return false, `its floor could not be laid: {made}`
 	end
 
-	local testbed: Testbed.Testbed = made
+	local testbed: Testbed = made
 	local problems: { string } = {}
 	local figures: { string } = {}
 	local _: Tread.Server, _: Tread.Shared, settings: Tread.ServerSettings = Game.get()
@@ -471,7 +237,7 @@ return function (): (boolean, string | nil)
 		end
 
 		bots(testbed, problems, figures, seconds)
-		realPlayer(testbed, problems, figures, seconds)
+		PlazaTeleport(testbed, problems, figures, seconds)
 	end)
 
 	if not ran then

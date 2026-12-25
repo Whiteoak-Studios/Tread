@@ -13,6 +13,9 @@ local RUN: string = "dev/Server/Bots/Run.luau"
 local CAPACITY: number = 4
 local ELAPSED: number = 0.1 -- Seconds the window's frames span
 local FRAMES: { number } = { 50, 50 } -- Its two Heartbeats' intervals, ms
+local HEARTBEAT_TIME: number = 2.25 -- Milliseconds of Heartbeat the panel's lines are handed
+local REAL: number = 1 -- Real players the lines count
+local BOTS: number = 12 -- Bots the lines count
 
 -- Each stage's time a tick is that tick times its place value, and each finish's that tick times FINISH
 local PLACES: { [string]: number } = { decode = 1, simulate = 10, npcs = 100, history = 1000, relay = 10000 }
@@ -29,7 +32,11 @@ local TOTAL_MEDIAN: number = 222222 * 1000
 local TOTAL_HIGH: number = 333333 * 1000
 local FINISH_HIGH: number = 300000 * 1000 -- The finishes since the window opened, ticks 2 and 3
 
--- A ring of size CAPACITY with each tick from 1 to count, its time that tick times place
+--[[
+    A ring of size CAPACITY with each tick from 1 to count, its time that tick
+    times place
+--]]
+
 local function ring(count: number, place: number): any
 	local times: { number } = table.create(CAPACITY, 0)
 	local ticks: { number } = table.create(CAPACITY, 0)
@@ -83,7 +90,7 @@ return function (): (boolean, string | nil)
 	end
 
 	-- 2) Beside the stages, the finish's high end
-	local lines: { string } = string.split(BotPanel.describe(read, 2.25, 1, 12), "\n")
+	local lines: { string } = string.split(BotPanel.describe(read, HEARTBEAT_TIME, REAL, BOTS), "\n")
 	local beside: string = `Beside them, p95 ms: finish {string.format("%.3f", FINISH_HIGH)}`
 	if lines[5] ~= beside then
 		return false, `The panel's line beside the stages read {lines[5]}, not {beside}`

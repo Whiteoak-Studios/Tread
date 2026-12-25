@@ -1,8 +1,7 @@
 --[[
-    A woken sleeper's seeded lying sample answers for every time the
-    history holds up to the woken character's first sample, with its own
-    epoch and held, never interpolated toward it; a cleared slot answers
-    nothing until its next life writes, and only from that write on
+    A woken sleeper's seeded lying sample answers, in its own epoch and held,
+    every time the history holds up to the woken character's first sample;
+    a cleared slot answers nothing until its next life's first write
 --]]
 
 --!strict
@@ -26,7 +25,7 @@ return function (): (boolean, string | nil)
 	local Example: any = Environment.load(EXAMPLE)
 	History.start(Example.shared(), Example.server())
 
-	local state = State.new()
+	local state: any = State.new()
 	for tick: number = WAKE - 25, WAKE do
 		History.write(OTHER, tick, state, 0)
 	end
@@ -49,7 +48,7 @@ return function (): (boolean, string | nil)
 	}
 
 	for _, read: Read in reads do
-		local sample = History.sampleAt(SLOT, read.time)
+		local sample: any = History.sampleAt(SLOT, read.time)
 		local x: number? = sample and sample.position.x
 		local epoch: number? = sample and sample.epoch
 
@@ -58,7 +57,7 @@ return function (): (boolean, string | nil)
 		end
 	end
 
-	local lying = History.sampleAt(SLOT, WAKE - 1)
+	local lying: any = History.sampleAt(SLOT, WAKE - 1)
 	if lying.posture ~= "Downed" or math.abs(lying.yaw - math.pi / 2) > 1e-9 then
 		return false, `The lying sample read {lying.posture} at yaw {lying.yaw}, not Downed at the bed's yaw`
 	end
@@ -75,7 +74,7 @@ return function (): (boolean, string | nil)
 	History.write(SLOT, WAKE + 2, state, 0)
 	History.write(OTHER, WAKE + 2, State.new(), 0)
 
-	local fresh = History.sampleAt(SLOT, WAKE + 2)
+	local fresh: any = History.sampleAt(SLOT, WAKE + 2)
 	if fresh == nil or fresh.position ~= state.position then
 		return false, `The next life's first sample read {fresh and fresh.position}, not {state.position}`
 	elseif History.sampleAt(SLOT, WAKE + 1.5) ~= nil then

@@ -1,8 +1,7 @@
 --[[
-    Every character but the target is drawn at the target's drawn tick in
-    relay time less the view lag its frames carry: with 100 ms of lag at
-    20 Hz, ten ticks on a walker moving a stud a tick stands at its record
-    from two ticks before
+    Every character but the target is drawn at the target's tick less the
+    view lag its frames carry: at 100 ms and 20 Hz, ten ticks on, a walker
+    going a stud a tick stands at its record from two ticks before
 --]]
 
 --!strict

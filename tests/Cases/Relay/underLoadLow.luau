@@ -1,8 +1,7 @@
 --[[
-    While the far rate under load lowers the farthest band, a player there a
-    lower rate already holds keeps it and goes no lower: one held to an
-    out-of-view rate, or the crowd cap's rest at a crowd rate, under half of
-    the band's
+    While the far rate under load lowers the farthest band, a player held
+    there to a lower out-of-view or crowd rate, under half of the band's,
+    keeps that rate and goes no lower
 --]]
 
 --!strict
@@ -31,13 +30,21 @@ local CONE_PLAIN: { [string]: number } = { ahead = 30, behind = 10 }
 local CAPPED_LOWERED: { [string]: number } = { member = 40, ahead = 10 }
 local CAPPED_PLAIN: { [string]: number } = { member = 40, ahead = 10 }
 
--- The example's tables with the crowd cap and no out-of-view rate, so the rest is held by the crowd rate alone
+--[[
+    The example's tables with the crowd cap and no out-of-view rate, so the
+    rest is held by the crowd rate alone
+--]]
+
 local function capped(_: any, server: any)
 	server.tiers.outOfView = nil
 	server.tiers.crowd = table.clone(CROWD)
 end
 
--- Each body's records over the counted runs, with or without the far rate under load, and the runs it lowered
+--[[
+    Each body's records over the counted runs, with or without the far rate
+    under load, and the runs it lowered
+--]]
+
 local function drive(
 	tweak: ((shared: any, server: any) -> ())?,
 	places: { [string]: vector },
@@ -82,7 +89,10 @@ local function drive(
 	return counts, halved
 end
 
--- Why a drive's records came otherwise than worked out, or nil
+--[[
+    Why a drive's records came otherwise than worked out, or nil
+--]]
+
 local function compare(
 	name: string,
 	tweak: ((shared: any, server: any) -> ())?,

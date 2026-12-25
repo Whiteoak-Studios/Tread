@@ -11,7 +11,7 @@ local Hulls = require(script.Parent.Hulls)
 local Math = require(script.Parent.Math)
 local State = require(script.Parent.State)
 
-local DEGREES: number = math.pi / 180 -- Radians a degree, which the game's ladder drop is given in
+local DEGREES: number = Math.DEGREES -- Radians a degree, which the game's ladder drop is given in
 
 type Box = State.Box
 type Command = State.Command
@@ -65,7 +65,7 @@ end
     and that ladder, or 0 and nil when it touches none
 --]]
 
-function Ladder.touching(state: State, world: World): (number, Ladder?)
+local function touching(state: State, world: World): (number, Ladder?)
 	local settings: Settings = world.settings
 	local half: number = Hulls.height(state, settings) / 2
 	local feet: vector = state.position
@@ -107,7 +107,7 @@ function Ladder.mount(state: State, command: Command, world: World, forward: num
 		return
 	end
 
-	local id: number, ladder: Ladder? = Ladder.touching(state, world)
+	local id: number, ladder: Ladder? = touching(state, world)
 	if not ladder then
 		return
 	end
@@ -130,11 +130,13 @@ end
     plus up, losing the up part with the look further below level than the
     game's ladder drop, back input moves back along the look, and the
     velocity eases toward it at the game's ladder ease. A jump launches it
-    off along its look at the game's ladder jump. Gives back whether it
-    jumped
+    off along its look at the game's ladder jump, its upward part taking the
+    tick's gravity as a fall does, so it rises by the average of its upward
+    speeds before and after. Gives back whether it jumped
 
     @ speed | the tick's ladder speed, under the rules' cap
     @ jumping | whether a jump press the rules allow came this tick
+    @ gravity | the tick's gravity, studs/s²
 --]]
 
 function Ladder.run(
@@ -143,7 +145,8 @@ function Ladder.run(
 	world: World,
 	forward: number,
 	speed: number,
-	jumping: boolean
+	jumping: boolean,
+	gravity: number
 ): boolean
 	local settings: Settings = world.settings
 	local delta: number = world.delta
@@ -164,10 +167,14 @@ function Ladder.run(
 
 	if jumping then
 		local launch: number = settings.ladderJump
-		state.velocity = vector.create(lookX * launch, lookY * launch, lookZ * launch)
+		local upward: number = lookY * launch
+		local after: number = math.max(upward - gravity * delta, -settings.terminal)
+		local rise: number = (upward + after) / 2 * delta
+
+		state.velocity = vector.create(lookX * launch, after, lookZ * launch)
 		state.mode = "Air"
 		state.ladder = 0
-		Collide.move(state, state.velocity * delta, world)
+		Collide.move(state, vector.create(lookX * launch * delta, rise, lookZ * launch * delta), world)
 
 		if state.grounded then
 			state.mode = "Ground"
@@ -209,7 +216,7 @@ function Ladder.run(
 		return false
 	end
 
-	local id: number = Ladder.touching(state, world)
+	local id: number = touching(state, world)
 	if id ~= 0 then
 		state.ladder = id
 

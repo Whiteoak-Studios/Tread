@@ -11,7 +11,7 @@ local RANGE: string = "src/Server/Range.luau"
 local STUDS: number = 100
 
 return function (): (boolean, string | nil)
-	local Range = Environment.load(RANGE)
+	local Range: any = Environment.load(RANGE)
 	local origin: vector = vector.create(0, 0, 0)
 	local names: { string } = { "First", "Second", "Third", "Fourth" }
 

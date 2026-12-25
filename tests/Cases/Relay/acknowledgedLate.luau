@@ -18,7 +18,10 @@ return function (): (boolean, string | nil)
 	local client: any = harness:viewer("Viewer")
 	client.lag = LAG
 
-	-- The ticks an entry kind rides for the slot, running until it stops
+	--[[
+	    The ticks an entry kind rides for the slot, running until it stops
+	--]]
+
 	local function rides(list: string, slot: number): number
 		local count: number = 0
 

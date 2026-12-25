@@ -23,6 +23,7 @@ local SERVER_TICK: number = 1000
 local RELAY_TICK: number = 400 -- The first relay block's tick
 local BLOCKS: number = 6 -- Relay blocks sent, a tick apart, past the render delay
 local RISE: number = 0.25 -- Studs the lift rises a simulation tick
+local RISING_FROM: number = 0 -- The tick the lift starts rising from, so it rises every tick
 local LOCAL: vector = vector.create(1.5, 0.03125, -2) -- The riders' place in their platforms' space, on the record's grid
 local FRAMES: number = 3
 local CLOSE: number = 1e-3
@@ -40,7 +41,7 @@ return function (): (boolean, string | nil)
 		mounted.require(mounted.exploits.Hitboxes).start({ client = handle, shared = rig.shared })
 
 	-- A lift that rises every tick, so each frame's copy stands somewhere new
-	handle:addPlatform(Riders.lift(LIFT, roblox.Vector3.new(30, 60, -10), 0, RISE))
+	handle:addPlatform(Riders.lift(LIFT, roblox.Vector3.new(30, 60, -10), RISING_FROM, RISE))
 
 	rig.send("Shared", Config.hash(rig.shared), SERVER_TICK)
 	rig.slots({

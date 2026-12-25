@@ -26,7 +26,10 @@ type Failure = {
 	message: string,
 }
 
--- Each player's name, in one part of a line
+--[[
+    Each player's name, in one part of a line
+--]]
+
 local function names(players: { Player }): string
 	local listed: { string } = {}
 	for _, player: Player in players do
@@ -69,7 +72,11 @@ local function call(players: { Player }, options: TeleportOptions): string?
 	return failure
 end
 
--- Whether each player given has left this server or been told their teleport failed
+--[[
+    Whether each player given has left this server or been told their
+    teleport failed
+--]]
+
 local function settled(players: { Player }, failures: { [Player]: Failure }): boolean
 	for _, player: Player in players do
 		if player.Parent ~= nil and not failures[player] then
@@ -168,6 +175,7 @@ local function send(players: { Player }, options: TeleportOptions, failures: { [
 	end
 
 	local head: string = `a teleport started for {names(started)} to reserved server {options.ReservedServerId}`
+
 	return true, line(`{head} of place {PLACE_ID} on try {made}`)
 end
 

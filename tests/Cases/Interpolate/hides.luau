@@ -18,6 +18,7 @@ return function (): (boolean, string | nil)
 	viewer.announce(HIDDEN, GENERATION, "A")
 	viewer.announce(BACK, GENERATION, "A")
 
+	-- How many entries of a list the viewer was told name a slot
 	local function count(list: { any }, slot: number): number
 		local found: number = 0
 		for _, entry: any in list do

@@ -12,10 +12,11 @@ local Packages = ReplicatedStorage.Packages
 
 local Tread = require(Packages.Tread)
 
-local Command = require(Packages.Tread.Codec.Command)
-
+local Across = require(ServerScriptService.Server.Functions.Across)
+local CrawlSpeed = require(ServerScriptService.Server.Scenarios.Staff.CrawlSpeed)
 local Game = require(ServerScriptService.Server.Game)
 local Testbed = require(ServerScriptService.Server.Scenarios.Staff.Testbed)
+local Types = require(ServerScriptService.Server.Scenarios.Staff.Config.Types.Testbed)
 
 local CENTER: Vector3 = require(ServerScriptService.Server.Config.Staff).downed.center
 local LANE: number = require(ServerScriptService.Server.Config.Staff).downed.lane
@@ -35,61 +36,7 @@ local SLACK: number = require(ServerScriptService.Server.Config.Staff).waits.sla
 local CLOSE: number = require(ServerScriptService.Server.Config.Staff).close
 local REST: number = require(ServerScriptService.Server.Config.Staff).rest
 local NAME: string = "Downed"
-local SEPARATOR: string = "; " -- Between the parts of a report
-
--- How far apart two points are across the ground
-local function across(from: Vector3, to: Vector3): number
-	return Vector3.new(to.X - from.X, 0, to.Z - from.Z).Magnitude
-end
-
--- A declared field's value when a body is built, as the step's own blocks start it: its start, else false or 0
-local function startOf(field: Tread.Field): any
-	if field.start ~= nil then
-		return field.start
-	elseif field.type == "bool" then
-		return false
-	end
-
-	return 0
-end
-
---[[
-    The dev rules' crawl speed: what the shared table's rules function caps
-    a downed body's step at on the ground while nobody revives it, read from
-    the function itself with the declarations' starts in its blocks
---]]
-
-local function crawlOf(shared: Tread.Shared): number
-	local command: Tread.Command = Command.new()
-	local block: { [string]: any } = {}
-	local fields: { [string]: any } = {}
-
-	for _, field: Tread.Field in shared.fields.rules do
-		block[field.name] = startOf(field)
-	end
-
-	for _, field: Tread.Field in shared.fields.server do
-		fields[field.name] = startOf(field)
-	end
-
-	local step: Tread.RuleStep = {
-		command = command,
-		pressed = command.pressed,
-		grounded = true,
-		mode = "Ground",
-		posture = "Downed",
-		airTicks = 0,
-		groundTicks = 0,
-		fields = fields,
-		held = {},
-		block = block,
-		isNpc = false,
-	}
-
-	local allow: Tread.Allow = { jump = true, sprint = true, crouch = true, stand = true, slide = false }
-
-	return shared.rules(step, allow)
-end
+local AHEAD: number = 0 -- The step's yaw that looks along -Z, toward the slab
 
 -- Whether a ray up into the slab from under it meets it
 local function meets(slab: Part): boolean
@@ -109,19 +56,20 @@ end
     stand once out from under it
 --]]
 
-local function drive(testbed: Testbed.Testbed, problems: { string }, figures: { string })
+local function drive(testbed: Types.Testbed, problems: { string }, figures: { string })
 	local server: Tread.Server, shared: Tread.Shared = Game.get()
 	local radius: number = shared.step.radius
 	local crouched: number = shared.step.crouched
 	local rate: number = shared.rates.simulation
-	local crawl: number = crawlOf(shared)
+	local crawl: number = CrawlSpeed(shared)
 
 	-- 1) The slab, its underside between the crouched hull's top and the standing one's, across both lanes
 	local nearZ: number = -(radius + GAP) -- Its edge nearest the bodies, from the center along Z
 	local farZ: number = nearZ - SLAB.Z
 	local underside: number = (crouched + shared.step.standing) / 2
 	local slabCenter: Vector3 = CENTER + Vector3.new(LANE / 2, underside + SLAB.Y / 2, nearZ - SLAB.Z / 2)
-	local slab: Part = testbed:part("Ceiling", SLAB, CFrame.new(slabCenter), true)
+	local collides: boolean = true -- It holds the standing hull at its edge and lets the crouched one under
+	local slab: Part = testbed:part("Ceiling", SLAB, CFrame.new(slabCenter), collides)
 
 	-- Terrain reaches a ray only from the next Heartbeat, so a part may too; a ray now and one after it tell which
 	local atOnce: boolean = meets(slab)
@@ -145,11 +93,11 @@ local function drive(testbed: Testbed.Testbed, problems: { string }, figures: { 
 	end
 
 	-- 2) The bodies, each facing -Z toward the slab: the crawler, the standing walker beside it, and the faller
-	local crawlInputs: Testbed.Inputs = { forward = 0, right = 0, yaw = 0, sprint = false, crouch = false }
-	local walkInputs: Testbed.Inputs = { forward = 0, right = 0, yaw = 0, sprint = false, crouch = false }
-	local crawler: Tread.Character = testbed:bot("Crawler", testbed:place(Vector3.zero, 0), crawlInputs)
-	local walker: Tread.Character = testbed:bot("Walker", testbed:place(Vector3.new(LANE, 0, 0), 0), walkInputs)
-	local faller: Tread.Character = testbed:plain("Faller", testbed:place(Vector3.new(-LANE, DROP, 0), 0))
+	local crawlInputs: Types.Inputs = { forward = 0, right = 0, yaw = 0, sprint = false, crouch = false }
+	local walkInputs: Types.Inputs = { forward = 0, right = 0, yaw = 0, sprint = false, crouch = false }
+	local crawler: Tread.Character = testbed:bot("Crawler", testbed:place(Vector3.zero, AHEAD), crawlInputs)
+	local walker: Tread.Character = testbed:bot("Walker", testbed:place(Vector3.new(LANE, 0, 0), AHEAD), walkInputs)
+	local faller: Tread.Character = testbed:plain("Faller", testbed:place(Vector3.new(-LANE, DROP, 0), AHEAD))
 	local fallFrom: number = CENTER.Y + DROP
 
 	-- Downed in the air before its first step
@@ -260,7 +208,7 @@ local function drive(testbed: Testbed.Testbed, problems: { string }, figures: { 
 			return nil, fastest
 		end
 
-		return across(from, crawler:getState().root), fastest
+		return Across(from, crawler:getState().root), fastest
 	end
 
 	local crawled: number?, fastest: number = measure("the crawl's window")
@@ -397,31 +345,5 @@ local function drive(testbed: Testbed.Testbed, problems: { string }, figures: { 
 end
 
 return function (): (boolean, string | nil)
-	local built: boolean, made: any = pcall(Testbed.new, NAME, CENTER)
-	if not built then
-		return false, `its floor could not be laid: {made}`
-	end
-
-	local testbed: Testbed.Testbed = made
-	local problems: { string } = {}
-	local figures: { string } = {}
-
-	local ran: boolean, failure: any = pcall(drive, testbed, problems, figures)
-	if not ran then
-		table.insert(problems, `the checks threw: {failure}`)
-	end
-
-	-- Everything it made goes, whatever the checks found
-	for _, problem: string in testbed:clean() do
-		table.insert(problems, problem)
-	end
-
-	local line: string = table.concat(figures, SEPARATOR)
-	print(`{NAME}: {line}`)
-
-	if #problems > 0 then
-		return false, table.concat(problems, SEPARATOR)
-	end
-
-	return true, line
+	return Testbed.run(NAME, CENTER, drive)
 end

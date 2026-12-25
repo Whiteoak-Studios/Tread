@@ -11,7 +11,7 @@ local Hulls = require(script.Parent.Hulls)
 local Math = require(script.Parent.Math)
 local State = require(script.Parent.State)
 
-local TURN: number = 2 * math.pi -- Radians a turn, which a u16 angle counts in ANGLE_STEPS
+local TURN: number = Math.TURN -- Radians a turn, which a u16 angle counts in ANGLE_STEPS
 local PITCH_LIMIT: number = Constants.PITCH_LIMIT / Constants.ANGLE_STEPS * TURN -- A quarter turn either way
 
 type LyingBox = State.LyingBox
@@ -47,6 +47,9 @@ export type State = {
 	apex: number, -- The fall apex's height since the last ground, ladder or water contact
 	platform: number, -- The ridden platform's id, 0 for none
 	epoch: number,
+	sprint: boolean,
+	jumps: number, -- The 2-bit jump counter, which wraps at 4, so a reader compares each read with the last
+	lands: number, -- The 2-bit land counter, wrapping the same way
 }
 
 local Public = {}
@@ -76,6 +79,9 @@ function Public.new(): State
 		apex = 0,
 		platform = 0,
 		epoch = 0,
+		sprint = false,
+		jumps = 0,
+		lands = 0,
 	}
 end
 
@@ -120,6 +126,9 @@ function Public.fill(into: State, state: StepState, world: World, eye: vector, l
 	into.apex = state.apex
 	into.platform = state.platform
 	into.epoch = state.epoch
+	into.sprint = state.sprint
+	into.jumps = state.jumps
+	into.lands = state.lands
 
 	local standing: Box = into.standingBox
 	standing.cframe = turned(feet.x, center, feet.z, sine, cosine)

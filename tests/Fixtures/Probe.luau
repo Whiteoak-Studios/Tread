@@ -158,6 +158,7 @@ local function lerp(a: number, b: number, t: number): number
 	return a + (b - a) * t
 end
 
+-- The value with the lowest bit of its 8 bytes flipped
 local function flipLowestBit(value: number): number
 	local bytes: buffer = buffer.create(F64_BYTES)
 	buffer.writef64(bytes, 0, value)
@@ -166,6 +167,7 @@ local function flipLowestBit(value: number): number
 	return buffer.readf64(bytes, 0)
 end
 
+-- Adds each number given to the end of values, in order
 local function append(values: { number }, ...: number)
 	table.move({ ... }, 1, select("#", ...), #values + 1, values)
 end

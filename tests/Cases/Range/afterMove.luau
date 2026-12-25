@@ -12,7 +12,7 @@ local PLAYER: number = 12
 local NPC: number = 40
 
 return function (): (boolean, string | nil)
-	local Range = Environment.load(RANGE)
+	local Range: any = Environment.load(RANGE)
 	local origin: vector = vector.create(0, 0, 0)
 	local outside: vector = vector.create(0, 0, 2000)
 	local inside: vector = vector.create(0, 0, 900)

@@ -58,6 +58,7 @@ export type Config = {
 	reportName: string,
 	botsName: string,
 	floorsName: string,
+	startAttribute: string,
 
 	sampleInterval: number,
 	clientGraceSeconds: number,

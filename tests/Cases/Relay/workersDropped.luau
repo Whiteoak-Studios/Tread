@@ -43,6 +43,10 @@ type Side = {
 	frames: { string },
 }
 
+--[[
+    A seeded Park and Miller generator, so both sides draw the same scene
+--]]
+
 local function generator(seed: number): Generator
 	local value: number = seed
 
@@ -52,6 +56,11 @@ local function generator(seed: number): Generator
 		return value / MODULUS
 	end
 end
+
+--[[
+    One side of the comparison, in process or on the workers, whose blocks
+    and withheld blocks are logged under its keys' names
+--]]
 
 local function side(workers: number?): Side
 	local Harness: any
@@ -70,6 +79,10 @@ local function side(workers: number?): Side
 		log = {},
 		frames = {},
 	}
+
+	--[[
+	    The names of a send's keys, in its order
+	--]]
 
 	local function label(keys: { any }): string
 		local names: { string } = {}
@@ -92,6 +105,11 @@ local function side(workers: number?): Side
 
 	return built
 end
+
+--[[
+    Every answer a side's queries give now: each key's keyframe and isSent
+    for every slot, and each slot's viewersOf
+--]]
 
 local function queries(built: Side, top: number): { string }
 	local Relay: any = built.Harness.Relay
@@ -125,11 +143,16 @@ local function queries(built: Side, top: number): { string }
 	return answers
 end
 
+--[[
+    The first line the serial and the workers' lists differ at, named as
+    what they list, or nil
+--]]
+
 local function compare(what: string, serial: { string }, workers: { string }): string?
 	for index: number = 1, math.max(#serial, #workers) do
 		if serial[index] ~= workers[index] then
-			local expected: string = (serial[index] or "nothing"):sub(1, 60)
-			local got: string = (workers[index] or "nothing"):sub(1, 60)
+			local expected: string = string.sub(serial[index] or "nothing", 1, 60)
+			local got: string = string.sub(workers[index] or "nothing", 1, 60)
 
 			return `{what} {index} was "{expected}" serially and "{got}" on the workers`
 		end
@@ -138,7 +161,10 @@ local function compare(what: string, serial: { string }, workers: { string }): s
 	return nil
 end
 
--- Every client of a side loses what it is sent this run, or none of it
+--[[
+    Every client of a side loses what it is sent this run, or none of it
+--]]
+
 local function lose(built: Side, lost: boolean)
 	for _, client: any in built.clients do
 		client.lose = lost and LOST or 0
@@ -152,7 +178,11 @@ return function (): (boolean, string | nil)
 	local random: Generator = generator(SEED)
 	local top: number = 0
 
-	-- One key object for both sides, so both relays' answers name the same keys
+	--[[
+	    One key object for both sides, so both relays' answers name the same
+	    keys
+	--]]
+
 	local function join(name: string, at: vector, owned: boolean)
 		local key: { Name: string } = { Name = name }
 		for _, built: Side in sides do

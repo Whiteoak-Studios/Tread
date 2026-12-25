@@ -37,7 +37,10 @@ local HIGHS: { [string]: number } = {
 	relay = 60000 * 1000,
 }
 
--- One stage as the tick loop makes it, its ring still empty
+--[[
+    One stage as the tick loop makes it, its ring still empty
+--]]
+
 local function empty(name: string): any
 	return {
 		name = name,
@@ -52,7 +55,11 @@ local function empty(name: string): any
 	}
 end
 
--- Each stage's ring after the Heartbeats given, written as the tick loop writes it, the relay on each one's last tick
+--[[
+    Each stage's ring after the Heartbeats given, written as the tick loop
+    writes it, the relay on each one's last tick
+--]]
+
 local function heartbeats(rings: { any }, from: number, to: number)
 	for index: number = from, to do
 		local heartbeat: { number } = HEARTBEATS[index]

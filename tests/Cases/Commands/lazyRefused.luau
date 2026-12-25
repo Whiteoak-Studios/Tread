@@ -22,7 +22,11 @@ local REFUSED: { number } = { USES, LAST + 1, USES, USES, USES }
 -- How far Commands.skipped rises at each refused Move with lazy decode on: the spares the ring holds the same of
 local RISES: { number } = { 2, 2, 1, 0, 0 }
 
--- The wire's game fields as a buffer of their own with every bit of mask set in the first byte
+--[[
+    The wire's game fields as a buffer of their own with every bit of mask
+    set in the first byte
+--]]
+
 local function overflow(fields: buffer, mask: number): buffer
 	local bytes: buffer = buffer.create(buffer.len(fields))
 	buffer.copy(bytes, 0, fields)
@@ -31,7 +35,10 @@ local function overflow(fields: buffer, mask: number): buffer
 	return bytes
 end
 
--- The wire's game fields with one byte of 0 behind them
+--[[
+    The wire's game fields with one byte of 0 behind them
+--]]
+
 local function lengthened(fields: buffer): buffer
 	local bytes: buffer = buffer.create(buffer.len(fields) + 1)
 	buffer.copy(bytes, 0, fields)
@@ -39,7 +46,10 @@ local function lengthened(fields: buffer): buffer
 	return bytes
 end
 
--- Hands the rig's Move over and gives how far Commands.skipped rose
+--[[
+    Hands the rig's Move over and gives how far Commands.skipped rose
+--]]
+
 local function deliver(rig: Intake.Intake): number
 	local before: number = rig.Commands.skipped()
 	rig:deliver()

@@ -1,8 +1,7 @@
 --[[
     Relay.caps gives the frame caps' running totals, in process and on 2
-    stand-in workers: the viewer turns the budget left, the runs over it, and
-    the runs taken with the farthest band lowered, each standing still once
-    its cap is taken off
+    stand-in workers: viewer turns the budget left, runs over it, and runs
+    with the farthest band lowered, each standing still once its cap is off
 --]]
 
 --!strict
@@ -22,7 +21,10 @@ local PHASES: { { runs: number, left: number, over: number, halved: number } } =
 	{ runs = 2, left = 8, over = 8, halved = 4 },
 }
 
--- Runs the phases and gives why a total went wrong, or nil
+--[[
+    Runs the phases and gives why a total went wrong, or nil
+--]]
+
 local function drive(Harness: any, workers: number?): string?
 	local harness: any = Harness.new(nil, nil, workers)
 	local Relay: any = Harness.Relay

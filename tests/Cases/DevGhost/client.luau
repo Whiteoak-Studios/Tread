@@ -94,8 +94,8 @@ local function keyNames(directory: string, into: { string })
 		local path: string = `{directory}/{entry}`
 		if fs.isDir(path) then
 			keyNames(path, into)
-		elseif entry:match(MODULE_FILE) then
-			for name: string in fs.readFile(path):gmatch(KEY_CODE) do
+		elseif string.match(entry, MODULE_FILE) then
+			for name: string in string.gmatch(fs.readFile(path), KEY_CODE) do
 				table.insert(into, name)
 			end
 		end
@@ -226,6 +226,8 @@ return function (): (boolean, string | nil)
 	rig.set.delay = DELAY
 	local start: number = START + 2
 	local spacing: number = 0.125 -- Seconds between the frames, past the readout's refresh
+
+	-- One frame at a time at, with a message for tick k under a label and the render time half a tick before k
 	local function tick(k: number, at: number, label: string)
 		rig.clock(at)
 		rig.send(k, at - LEAD, label, { ghost(1, vector.create(2, 0, -10), vector.create(SPRINT, 0, 0)) })

@@ -19,6 +19,9 @@ local CALM: number = 4 -- The first tick the split defers, once the tick loop ha
 local STEP: number = 1 / 64 -- Seconds the stand-in clock moves a Heartbeat, a power of two so its sums stay exact
 local BASE: number = 1000 -- The stand-in clock's reading before the first Heartbeat, seconds
 local DELAY: number = 100 -- Milliseconds of interpolation delay each Move reports
+local CARRIED: number = 1 -- Commands each Move carries, the one it files
+local ACKNOWLEDGED: number = 0 -- The newest relay sequence each Move reports received, none
+local RECEIVED: number = 0 -- And the 16 before it, none of them
 local CLIENT: string = "src/Network/Client.luau" -- Tread's generated client module, which a second player loads
 local VOLT: string = "ReplicatedStorage.Packages.Volt"
 
@@ -86,6 +89,7 @@ function SplitSide.new(options: Options): Driven
 		local reading: { now: number } = { now = BASE }
 		clock = reading
 
+		-- What the stand-in clock reads, wherever the server or Commands asks it
 		local function now(): number
 			return reading.now
 		end
@@ -122,7 +126,7 @@ function SplitSide.new(options: Options): Driven
 	-- Flushed at once, so the Move is written before the shared tables are filled again
 	local function fileOn(network: any, tick: number)
 		command.number = tick
-		Move.encode(move, { command }, 1, 0, 0, DELAY, layout, limits)
+		Move.encode(move, { command }, CARRIED, ACKNOWLEDGED, RECEIVED, DELAY, layout, limits)
 		network.Move.fire(move.command, move.acknowledged, move.received, move.delay, move.commands)
 		network.flush()
 	end
@@ -265,7 +269,7 @@ function SplitSide.found(split: { { string } }, kind: string, tick: number): ({ 
 
 	for beat: number, arrived: { string } in split do
 		for _, arrival: string in arrived do
-			local named: string?, at: string?, bytes: string? = arrival:match("^(%a+) (%d+) ?(%d*)$")
+			local named: string?, at: string?, bytes: string? = string.match(arrival, "^(%a+) (%d+) ?(%d*)$")
 			if named == kind and tonumber(at) == tick then
 				table.insert(beats, beat)
 				table.insert(sizes, tonumber(bytes) or 0)

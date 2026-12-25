@@ -5,16 +5,13 @@
 --]]
 
 --!strict
-local fs = require("@lune/fs")
-local luau = require("@lune/luau")
 local roblox: any = require("@lune/roblox") -- Its typedefs leave out the datatypes and implementMethod
-local task = require("@lune/task")
 
 local Harness = require("../../Fixtures/DevServer/Harness")
+local Kit = require("../../Fixtures/Exploits/Kit")
 
 local BOT_PANEL: string = "dev/Server/BotPanel.luau"
 local RUN: string = "dev/Server/Bots/Run.luau"
-local DATATYPE: string = "^%u" -- A name Lune's library holds a Roblox datatype, Enum or Instance under
 local GROUND: number = 12 -- The height the stand-in ground answers every cast at
 local ROOT: any = roblox.Vector3.new(300, 20, -150) -- The asker's character, inside the play bound
 local RADIUS: number = 25
@@ -43,47 +40,6 @@ local Params: { [string]: any } = {
 	end,
 }
 
---[[
-    A require for the case's dev modules, each run once with script set to
-    it, the Roblox datatypes and the stand-in RaycastParams in scope, each
-    answer already in results handed back and anything else to the fallback
---]]
-
-local function loader(
-	dataModel: any,
-	files: { [any]: string },
-	results: { [any]: any },
-	fallback: (target: any) -> any
-): (target: any) -> any
-	local function load(target: any): any
-		local result: any = results[target]
-		if result ~= nil then
-			return result
-		end
-
-		local path: string? = files[target]
-		if not path then
-			return fallback(target)
-		end
-
-		local scope: { [string]: any } = { game = dataModel, script = target, require = load, task = task }
-		for name: string, value: any in roblox do
-			if name:match(DATATYPE) then
-				scope[name] = value
-			end
-		end
-
-		scope.RaycastParams = Params
-
-		local chunk: () -> any = luau.load(fs.readFile(path), { debugName = path, environment = scope })
-		results[target] = chunk()
-
-		return results[target]
-	end
-
-	return load
-end
-
 return function (): (boolean, string | nil)
 	local loaded: Harness.Loaded = Harness.load()
 	local dataModel: any = loaded.game
@@ -92,7 +48,7 @@ return function (): (boolean, string | nil)
 	local cap: number = loaded.require(server.Config.BotPanel).cap
 	local tries: number = loaded.require(server.Config.BotPanel).tries
 	local lift: number = loaded.require(server.Bots.Config).spawn.lift
-	local map: any = loaded.require(server.Bots.Config).scenarios.S2.groups[1].spawn
+	local map: any = loaded.require(server.Bots.Config.Scenarios).S2.groups[1].spawn
 
 	local listeners: { [string]: Callback } = {}
 	local refused: { string } = {}
@@ -101,6 +57,7 @@ return function (): (boolean, string | nil)
 	local fail: boolean = false
 	local opened: number = 0 -- Windows the panel opened, each the first watcher's connect of its listener
 
+	-- A stand-in inbound endpoint that keeps the panel's listener under name
 	local function listen(name: string): any
 		return {
 			on = function (callback: Callback): () -> ()
@@ -195,7 +152,9 @@ return function (): (boolean, string | nil)
 		[dataModel:GetService("ReplicatedStorage").Packages.Tread.Server.Tick] = tick,
 	}
 
-	local BotPanel: any = loader(dataModel, files, results, loaded.require)(server.BotPanel)
+	-- The case's dev modules with the stand-in RaycastParams in scope, each answer in results handed back
+	local BotPanel: any =
+		Kit.loader(dataModel, files, results, loaded.require, { RaycastParams = Params })(server.BotPanel)
 	BotPanel.start(function (): string?
 		return nil
 	end)

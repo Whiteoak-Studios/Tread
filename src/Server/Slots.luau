@@ -7,7 +7,7 @@
 local Constants = require(script.Parent.Parent.Constants)
 
 local SLOTS: number = Constants.SLOTS
-local GENERATIONS: number = 2 ^ Constants.GENERATION_BITS -- A generation wraps inside the record's bits beside the slot
+local GENERATIONS: number = Constants.GENERATIONS -- A generation wraps inside the record's bits beside the slot
 local SLOT_BYTES: number = 2 -- Each free slot's u16 in the free ring
 local KINDS: { [string]: boolean } = { Player = true, Npc = true, Sleeper = true, Body = true }
 local RIGS: { [string]: boolean } = { A = true, B = true }
@@ -99,7 +99,7 @@ function Slots.take(kind: Kind): (number?, number?)
 end
 
 -- Runs where a callback's error was raised, so its warning keeps the callback's stack
-local function warnFailure(message: any)
+local function warnFailure(message: unknown)
 	warn(`A slot change callback threw, and the other callbacks still ran: {debug.traceback(tostring(message), 2)}`)
 end
 

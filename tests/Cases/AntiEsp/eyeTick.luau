@@ -16,7 +16,9 @@ local WRAP: number = 2 ^ 16 -- The ticks world.tick wraps in
 local HEARTBEAT: number = 1 / 60 -- Seconds between slices
 local SLICES: number = 3 -- A tick's Heartbeats at the example's 20 Hz
 local TICK_RATE: number = 20
-local SHARE: number = 1 -- Seconds of lying tests first, the harness's whole slice, so no test's order rests on the clock
+local BUDGET: number = 60 -- Seconds a slice may take, so no slice's tests run out on a loaded machine
+local SHARE: number = BUDGET -- Seconds of lying tests first, the whole slice, so no test's order rests on the clock
+local RAY_BYTES: number = 48 -- A ray's origin and end, three coordinates each at 8 bytes
 
 -- Low walls across x: a plane every SPACING studs, its top TOP studs up and TOP_STEP more for each of the next two
 local SPACING: number = 16
@@ -56,11 +58,14 @@ local LAYOUTS: { [string]: Layout } = {
 
 -- Each layout's digest, as a module clearing every eye afresh each slice gave it
 local EXPECTED: { [string]: string } = {
-	small = "d95ca838cbbb4cbd483c3fb525a7ddd5ecb44958384a7606e4b335ecf1215f44",
-	wide = "a076898843adb495935923aac5ab61b21cf32a8bc964edc323a75e0ceca3e2df",
+	small = "9f7e523194a1c3ef18b437bf8f3f9956dd09124e0fdf9126602695e570050204",
+	wide = "d17f38ed021fac31c9fbc5ccc5e77614aa94ec8b5e08b8107614c7c23533081f",
 }
 
--- A seeded generator of numbers between 0 and 1
+--[[
+    A seeded generator of numbers between 0 and 1
+--]]
+
 local function generator(seed: number): Generator
 	local value: number = seed
 
@@ -71,12 +76,18 @@ local function generator(seed: number): Generator
 	end
 end
 
--- A place in a square of a side around a center, on the ground
+--[[
+    A place in a square of a side around a center, on the ground
+--]]
+
 local function within(random: Generator, center: vector, side: number): vector
 	return center + vector.create((random() - 0.5) * side, 0, (random() - 0.5) * side)
 end
 
--- Whether a ray crosses a wall's plane below its top
+--[[
+    Whether a ray crosses a wall's plane below its top
+--]]
+
 local function wall(origin: vector, direction: vector): boolean
 	local finish: vector = origin + direction
 	local low: number = math.min(origin.x, finish.x)
@@ -92,9 +103,12 @@ local function wall(origin: vector, direction: vector): boolean
 	return false
 end
 
-local Scratch: buffer = buffer.create(48)
+local Scratch: buffer = buffer.create(RAY_BYTES)
 
--- A ray's origin and end by their 8 bytes each
+--[[
+    A ray's origin and end by their 8 bytes each
+--]]
+
 local function rayText(origin: vector, finish: vector): string
 	buffer.writef64(Scratch, 0, origin.x)
 	buffer.writef64(Scratch, 8, origin.y)
@@ -227,7 +241,7 @@ local function run(layout: Layout): (string, number, string?)
 				table.insert(parts, `sleeper {tick} {slot}`)
 			end
 
-			harness:slice(now)
+			harness:slice(now, BUDGET)
 			now += HEARTBEAT
 			slices += 1
 

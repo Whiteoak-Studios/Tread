@@ -24,3 +24,4 @@ auth.toml
 wally.lock
 *.rbxm
 *.rbxmx
+terrain/

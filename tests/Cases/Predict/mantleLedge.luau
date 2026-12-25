@@ -1,8 +1,7 @@
 --[[
-    Predict.mantle gives where a jump press at the newest predicted tick
-    would end a mantle: nil before start and the first OwnerState, the
-    riser's top facing it, one search a predicted tick, nil facing away or
-    downed, and nil when the search throws, never throwing itself
+    Predict.mantle gives where a press would end a mantle: nil before the
+    first OwnerState, facing away, downed or when the search throws, else
+    the riser's top, with one search a predicted tick and never a throw
 --]]
 
 --!strict
@@ -44,6 +43,8 @@ return function (): (boolean, string | nil)
 	local riser: any = Geometry.riser
 	local face: number = riser.center.x - riser.size.x / 2
 	local resting: number = Math.quantize(Geometry.floor + skin)
+
+	-- A fresh state of that body
 	local function facingRiser(): any
 		local state: any =
 			Scene.state(vector.create(Math.quantize(face - settings.radius - skin), resting, riser.center.z), true)

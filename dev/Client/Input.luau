@@ -16,14 +16,17 @@ local Packages = ReplicatedStorage.Packages
 
 local Tread = require(Packages.Tread)
 
-local MOUSE_TURN: number = 0.004 -- Radians the look turns for each pixel the mouse moves
-local TOUCH_TURN: number = 0.008 -- Radians it turns for each pixel a look drag moves
-local PITCH_DEGREES: number = 89 -- The look's pitch either way, short of straight up or down, where the camera has no up
-local STICK_RADIUS: number = 60 -- Pixels the stick's thumb travels from where it was touched to a full input
-local STICK_SIDE: number = 0.5 -- The share of the screen's width, from the left, where a touch drives the stick
-local JUMP_SIZE: number = 96 -- Pixels across the jump button
-local JUMP_MARGIN: number = 32 -- Pixels between the jump button and the screen's bottom right corner
-local GUI_WAIT: number = 10 -- Seconds the touch controls wait at boot for the player's PlayerGui
+local InputConfig = require(script.Parent.Config).input
+
+local MOUSE_TURN: number = InputConfig.mouseTurn
+local TOUCH_TURN: number = InputConfig.touchTurn
+local PITCH_DEGREES: number = InputConfig.pitchDegrees
+local STICK_RADIUS: number = InputConfig.stickRadius
+local STICK_SIDE: number = InputConfig.stickSide
+local JUMP_SIZE: number = InputConfig.jumpSize
+local JUMP_MARGIN: number = InputConfig.jumpMargin
+local GUI_WAIT: number = InputConfig.wait
+local BINDINGS: { [string]: string } = InputConfig.bindings
 local EMPTY_HANDS: number = 0 -- The held hotbar slot's value with nothing in hand, since the dev game has no hotbar
 local LEVEL: number = 0 -- The head offset, degrees, since the dev game has no free look to turn the head off the look
 local TURN: number = 2 * math.pi -- Radians a turn, which the yaw wraps at
@@ -34,18 +37,6 @@ local THUMB: number = STICK_RADIUS -- Pixels across the stick's thumb, half the 
 local RING_LAYER: number = 1 -- The ring's ZIndex, under the thumb
 local THUMB_LAYER: number = 2
 local JUMP_LAYER: number = 1
-
--- The action each key and mouse button drives, by its KeyCode's name or, for a mouse button, its UserInputType's
-local BINDINGS: { [string]: string } = {
-	W = "forward",
-	S = "back",
-	A = "left",
-	D = "right",
-	Space = "jump",
-	LeftShift = "sprint",
-	C = "crouch",
-	MouseButton2 = "aim",
-}
 
 local ACTIONS: { string } = { "forward", "back", "left", "right", "jump", "sprint", "crouch", "aim" }
 
@@ -231,6 +222,7 @@ function Input.look(self: Self): (number, number, number, number)
 	return self._yaw, self._pitch, LEVEL, LEVEL
 end
 
+-- An input began: a touch goes to the touch controls, and a key or mouse button holds its action
 function Input._began(self: Self, input: InputObject, processed: boolean)
 	if processed then
 		return
@@ -245,6 +237,7 @@ function Input._began(self: Self, input: InputObject, processed: boolean)
 	self:press(input.UserInputType.Name, true)
 end
 
+-- An input moved: the mouse or the look drag turns the look, and the stick's touch moves the stick
 function Input._changed(self: Self, input: InputObject)
 	if input.UserInputType == Enum.UserInputType.MouseMovement then
 		local delta: Vector3 = input.Delta
@@ -258,6 +251,7 @@ function Input._changed(self: Self, input: InputObject)
 	end
 end
 
+-- An input ended: a touch lets go of what it drove, and a key or mouse button of its action
 function Input._ended(self: Self, input: InputObject)
 	if input == self._stick then
 		self._stick = nil
@@ -380,6 +374,7 @@ function Input._controls(self: Self)
 	end)
 end
 
+export type Input = Self
 type Self = typeof(setmetatable({} :: Fields, Input))
 
 return Input

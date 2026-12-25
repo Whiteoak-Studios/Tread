@@ -30,12 +30,12 @@ local KINDS: string = table.concat({
 local LOADED: string =
 	"LoadedConfig ok, LoadedEngine ok, LoadedWorld ok, LoadedBuiltins ok, LoadedQueries ok, BuiltCasts ok, BuiltWorld ok"
 local ARM: string = "2000 boxes, 0 differing, 900 overlapping, 0 missing, first difference none"
+local MAIN_HITS: string = "hits ray 100 of 5040, sweep 100 of 5040, sphere 100 of 5040, rest 100 of 5040"
 
 local LINES: { string } = {
 	`ParallelStep P9 clone 1: {LOADED}; include list the same, 2 in its own list against 2 sent`,
 	`ParallelStep P9 clone 2: {LOADED}; include list the same, 2 in its own list against 2 sent`,
-	"ParallelStep P2 main: 90 slots of 2560 parts, plan hash 00000abc, cast 100.000 ms; hits ray 100 of 5040, "
-		.. "sweep 100 of 5040, sphere 100 of 5040, rest 100 of 5040",
+	`ParallelStep P2 main: 90 slots of 2560 parts, plan hash 00000abc, cast 100.000 ms; {MAIN_HITS}`,
 	`ParallelStep P2 clone 1: plan hash 00000abc; {KINDS}; first difference none; cast 120.000 ms against the main thread's 100.000 ms`,
 	`ParallelStep P2 clone 2: plan hash 00000abc; {KINDS}; first difference none; cast 340.000 ms against the main thread's 100.000 ms`,
 	"ParallelStep P7 main: 2000 boxes, 900 overlapping",
@@ -53,7 +53,10 @@ type Fault = {
 	needles: { string },
 }
 
--- Each kind's tally at that many hits, nothing differing
+--[[
+    Each kind's tally at that many hits, nothing differing
+--]]
+
 local function tallies(hits: number): { any }
 	local made: { any } = {}
 	for _, kind: string in { "ray", "sweep", "sphere", "rest" } do
@@ -63,11 +66,19 @@ local function tallies(hits: number): { any }
 	return made
 end
 
+--[[
+    One P7 tally with nothing differing or missing
+--]]
+
 local function overlapTally(): any
 	return { boxes = BOXES, differing = 0, overlapping = OVERLAPPING, missing = 0 }
 end
 
--- The battery as one copy ran it, two sections of it, timed at that many ms
+--[[
+    The battery as one copy ran it, two sections of it, timed at that many
+    ms
+--]]
+
 local function battery(loopMs: number): any
 	return {
 		sections = {
@@ -81,7 +92,11 @@ local function battery(loopMs: number): any
 	}
 end
 
--- Figures that pass, built fresh, each clone's times other than the main thread's
+--[[
+    Figures that pass, built fresh, each clone's times other than the main
+    thread's
+--]]
+
 local function passing(loads: { string }): any
 	local everyLoad: { [string]: unknown } = {}
 	for _, attribute: string in loads do

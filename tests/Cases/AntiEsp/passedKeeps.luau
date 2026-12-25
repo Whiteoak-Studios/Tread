@@ -1,19 +1,19 @@
 --[[
-    A viewer the relay leaves out of three runs in a row, its pairs handed
-    to AntiEsp.passed each time, keeps them as a twin asked every run does:
-    the same rays at the same slices, its visible pair still visible and
-    its hidden one still hidden, tested, in the answers and at its next ask
+    A viewer left out of three runs in a row, its pairs handed to passed each
+    time, keeps them as a twin asked every run does: the same rays at the same
+    slices, each pair's verdict kept, in the answers and at its next ask
 --]]
 
 --!strict
 local Environment = require("../../Environment")
+local Twins = require("../../Fixtures/AntiEsp/Twins")
 
 local HARNESS: string = "tests/Fixtures/AntiEsp/Harness.luau"
 local REACH: number = 4 -- Studs across the ground from a body's feet that every ray to it ends within
 local BITS: number = 8 -- A byte's, each one slot's answer in a viewer's row
 
 -- Each body's name, kind and place, and whether it is a viewer
-local BODIES: { { name: string, kind: string, at: vector, sees: boolean } } = {
+local BODIES: { Twins.Body } = {
 	{ name = "Left", kind = "Player", at = vector.create(0, 0, 0), sees = true },
 	{ name = "Other", kind = "Player", at = vector.create(0, 0, 50), sees = true },
 	{ name = "Seen", kind = "Player", at = vector.create(20, 0, 0), sees = false },
@@ -28,6 +28,9 @@ local LEFT_RUNS: { [number]: boolean } = { [2] = true, [3] = true, [4] = true } 
 -- 0.55 s, and the 2 Hz rechecks of the seen player and the other viewer's at 0.5 s
 local TIMES: { number } = { 0, 0.04, 0.08, 0.5, 0.55 }
 
+local sameRays: (rays: { any }, others: { any }) -> boolean = Twins.sameRays
+
+-- One side: its harness on a stand-in clock, its bodies' slots and its viewers by name
 type Twin = {
 	harness: any,
 	AntiEsp: any,
@@ -35,13 +38,18 @@ type Twin = {
 	viewers: { [string]: any },
 }
 
+--[[
+    One side: the bodies, the viewers among them, and a wall that blocks
+    each ray ending at the walled player
+--]]
+
 local function twin(): Twin
 	local Harness: any = Environment.load(HARNESS)
 	local clock: any = Harness.clock()
 	local harness: any = Harness.new(nil, clock.read)
 	local built: Twin = { harness = harness, AntiEsp = Harness.AntiEsp, slots = {}, viewers = {} }
 
-	for _, body in BODIES do
+	for _, body: Twins.Body in BODIES do
 		local slot: number = harness:body(body.kind, body.at)
 		built.slots[body.name] = slot
 
@@ -61,23 +69,11 @@ local function twin(): Twin
 	return built
 end
 
--- Every ray's origin and end the same and in the same order
-local function sameRays(rays: { any }, others: { any }): boolean
-	if #rays ~= #others then
-		return false
-	end
+--[[
+    Whether a slot's bit is set in the first viewer's row of an answers
+    buffer
+--]]
 
-	for index: number, ray: any in rays do
-		local other: any = others[index]
-		if ray.origin ~= other.origin or ray.to ~= other.to then
-			return false
-		end
-	end
-
-	return true
-end
-
--- Whether a slot's bit is set in the first viewer's row of an answers buffer
 local function bit(row: buffer, slot: number): boolean
 	return bit32.btest(buffer.readu8(row, slot // BITS), bit32.lshift(1, slot % BITS))
 end

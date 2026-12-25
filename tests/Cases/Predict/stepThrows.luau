@@ -7,10 +7,13 @@
 --!strict
 local Harness = require("../../Fixtures/Predict/Harness")
 
+local PREDICTED: number = 2 -- Commands predicted before the one whose step throws
+local EMPTY_QUEUE: number = 0
+
 return function (): (boolean, string | nil)
 	local rig: any = Harness.new()
 	rig.spawn()
-	rig.frames(2)
+	rig.frames(PREDICTED)
 
 	rig.fail = true
 	rig.frames(1)
@@ -24,7 +27,7 @@ return function (): (boolean, string | nil)
 		return false, `The tick whose step threw moved the body to {rig.Predict.state().position}`
 	end
 
-	rig.Predict.receive(rig.owner(rig.twin(3), 0))
+	rig.Predict.receive(rig.owner(rig.twin(3), EMPTY_QUEUE))
 	if #rig.corrections ~= 1 or rig.corrections[1].flagged ~= true then
 		return false, "The server's state for the command whose step threw did not replay as flagged"
 	end

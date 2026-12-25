@@ -17,8 +17,10 @@ local START: number = 400
 local RISE: number = 0.25 -- Studs a tick the moving lift rises
 local YAW: number = 0.4 -- Off every axis, so each step's numbers are no round ones
 
--- Each stretch of the walk: its ticks and its inputs
-local LEGS: { { ticks: number, forward: number, right: number, sprint: boolean, crouch: boolean } } = {
+-- A stretch of the walk: its ticks and its inputs
+type Leg = { ticks: number, forward: number, right: number, sprint: boolean, crouch: boolean }
+
+local LEGS: { Leg } = {
 	{ ticks = 6, forward = 1, right = 0, sprint = false, crouch = false },
 	{ ticks = 3, forward = 1, right = 0.4, sprint = true, crouch = false },
 	{ ticks = 5, forward = -0.6, right = -0.7, sprint = false, crouch = true },
@@ -37,7 +39,7 @@ local function walk(Riders: any, Platforms: any, rise: number): { { [string]: an
 	local ticks: { { [string]: any } } = {}
 	local tick: number = START
 
-	for _, leg in LEGS do
+	for _, leg: Leg in LEGS do
 		for count: number = 1, leg.ticks do
 			command.forward, command.right = leg.forward, leg.right
 			command.sprint, command.crouch = leg.sprint, leg.crouch

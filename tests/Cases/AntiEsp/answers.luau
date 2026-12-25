@@ -6,21 +6,23 @@
 
 --!strict
 local Environment = require("../../Environment")
+local Twins = require("../../Fixtures/AntiEsp/Twins")
 
-local HARNESS: string = "tests/Fixtures/AntiEsp/Harness.luau"
 local CONSTANTS: string = "src/Constants.luau"
 local SEED: number = 20261116 -- Park and Miller's generator's start, any whole number from 1 below its modulus
-local MULTIPLIER: number = 16807
-local MODULUS: number = 2147483647
 local STEPS: number = 240
 local EVENTS: number = 14 -- A step's change to the world is one of the first six of these, or none
 local LEFT_OUT: number = 8 -- One ask in this many is left out of its run
 local STRAY: number = 21 -- Studs a step moves a body across each axis, centered on 0
 local REACH: number = 500 -- Studs from the origin a body may stray to, inside the play bound
 local BITS: number = 8 -- A byte's, each one slot's answer in a viewer's row
-local LYING_SHARE: number = 1 -- Seconds, the harness's whole slice, so each slice tests its sleepers first in one order
+local SLICE: number = 60 -- Seconds a full slice may take, so neither side's tests run out on a loaded machine
+local LYING_SHARE: number = SLICE -- The whole slice, so each slice tests its sleepers first in one order
 local RED: number = 1
 local BLUE: number = 2
+local UNTEAMED: number = 3 -- One team change in this many takes the team away, the rest give red or blue
+local TEAMS: number = 2 -- Red and blue, which a team change picks between
+local SLICINGS: number = 5 -- A step runs no slice for 0 of these, a starved one for 1 and a full one for the rest
 local DELAYS: { number } = { 0.05, 0.1, 0.2 } -- Seconds from one slice to the next, the last past the fail-open time
 local REASONS: { string } = { "Clear", "Hold", "FailOpen", "Hidden", "Untested", "Teammate", "Npc" }
 
@@ -29,14 +31,12 @@ local FREE: number = 0
 local PLAYER: number = 1
 local NPC: number = 3
 
--- What the wall answers: no ray blocked, every ray blocked, or some by where they end
-local OPEN: number = 0
-local SOLID: number = 1
-local PATTERNS: number = 4 -- The modes a step picks from, the last two both the pattern
-local OFFSETS: number = 5
+-- What the wall answers, in the modes a step picks from, the last two both the pattern
+local PATTERNS: number = 4
+local OFFSETS: number = Twins.offsets
 
 -- Each body by its name and kind, where it starts, and whether it is a viewer
-local BODIES: { { name: string, kind: string, at: vector, sees: boolean } } = {
+local BODIES: { Twins.Body } = {
 	{ name = "First", kind = "Player", at = vector.create(0, 0, 0), sees = true },
 	{ name = "Second", kind = "Player", at = vector.create(40, 0, 0), sees = true },
 	{ name = "Far", kind = "Player", at = vector.create(0, 0, 300), sees = true },
@@ -51,31 +51,9 @@ local BODIES: { { name: string, kind: string, at: vector, sees: boolean } } = {
 local GONE: string = "Distant" -- Released halfway, so its slot is free with its pairs still kept
 local SLEEPS: { string } = { "Near", "Wanderer", "Sleeper" } -- The bodies a step may put to sleep or wake
 
--- One harness and the bodies and viewers it holds, built the same on both sides
-type Side = {
-	harness: any,
-	AntiEsp: any,
-	Slots: any,
-	viewers: { any },
-	viewerOf: { [number]: any }, -- Each body's viewer by its slot, for those that see
-	slots: { [string]: number },
-}
+local sameRays: (rays: { any }, others: { any }) -> boolean = Twins.sameRays
 
--- Every ray's origin and end the same and in the same order
-local function sameRays(rays: { any }, others: { any }): boolean
-	if #rays ~= #others then
-		return false
-	end
-
-	for index: number, ray: any in rays do
-		local other: any = others[index]
-		if ray.origin ~= other.origin or ray.to ~= other.to then
-			return false
-		end
-	end
-
-	return true
-end
+type Side = Twins.Side
 
 --[[
     What a relay worker's stand-in answers from the answers, as isHidden's
@@ -100,9 +78,17 @@ local function shown(answers: any, row: number, rowBytes: number, own: number?, 
 	return bit32.btest(byte, bit32.lshift(1, slot % BITS))
 end
 
--- The answers' three buffers as one string, to tell whether two takes gave the same
+--[[
+    The answers' three buffers as one string, to tell whether two takes
+    gave the same
+--]]
+
 local function bytesOf(answers: any): string
-	return buffer.tostring(answers.kinds) .. buffer.tostring(answers.teams) .. buffer.tostring(answers.visible)
+	local kinds: string = buffer.tostring(answers.kinds)
+	local teams: string = buffer.tostring(answers.teams)
+	local visible: string = buffer.tostring(answers.visible)
+
+	return `{kinds}{teams}{visible}`
 end
 
 return function (): (boolean, string | nil)
@@ -110,61 +96,15 @@ return function (): (boolean, string | nil)
 	local rowBytes: number = Constants.SLOTS // BITS
 	local free: number = Constants.SLOTS - 1 -- A slot no body takes
 
-	local seed: number = SEED
-	local function roll(count: number): number
-		seed = seed * MULTIPLIER % MODULUS
+	local roll: (count: number) -> number = Twins.generator(SEED)
+	local walls: Twins.Walls = Twins.walls()
+	local taker: Side = Twins.side(BODIES, walls, LYING_SHARE)
+	local twin: Side = Twins.side(BODIES, walls, LYING_SHARE)
 
-		return seed % count
-	end
-
-	local mode: number = OPEN
-	local offset: number = 0
-	local function wall(origin: vector, direction: vector): boolean
-		if mode == OPEN then
-			return false
-		elseif mode == SOLID then
-			return true
-		end
-
-		local finish: vector = origin + direction
-
-		return (math.floor(finish.x) + math.floor(finish.y * 4) + math.floor(finish.z) + offset) % OFFSETS ~= 0
-	end
-
-	local function side(): Side
-		local Harness: any = Environment.load(HARNESS)
-		local harness: any = Harness.new(function (_: any, server: any)
-			server.antiEsp.lyingShare = LYING_SHARE
-		end)
-		harness.wall = wall
-
-		local built: Side = {
-			harness = harness,
-			AntiEsp = Harness.AntiEsp,
-			Slots = Harness.Slots,
-			viewers = {},
-			viewerOf = {},
-			slots = {},
-		}
-
-		for _, body in BODIES do
-			local slot: number = harness:body(body.kind, body.at)
-			built.slots[body.name] = slot
-
-			if body.sees then
-				local viewer: any = harness:viewer(body.name, slot)
-				table.insert(built.viewers, viewer)
-				built.viewerOf[slot] = viewer
-			end
-		end
-
-		table.insert(built.viewers, harness:viewer("Eye", nil))
-
-		return built
-	end
-
-	local taker: Side = side()
-	local twin: Side = side()
+	--[[
+	    One change made the same on both sides, the side that takes the
+	    answers first
+	--]]
 
 	local function both(change: (side: Side) -> ())
 		change(taker)
@@ -174,7 +114,7 @@ return function (): (boolean, string | nil)
 	-- Every body's slot, the same on both sides, then the free one, in the order each run asks
 	local asked: { number } = {}
 	local movable: { number } = {}
-	for _, body in BODIES do
+	for _, body: Twins.Body in BODIES do
 		table.insert(asked, taker.slots[body.name])
 		table.insert(movable, taker.slots[body.name])
 	end
@@ -235,8 +175,8 @@ return function (): (boolean, string | nil)
 			end)
 		elseif event == 2 then
 			local team: number? = nil
-			if roll(3) ~= 0 then
-				team = roll(2) == 0 and RED or BLUE
+			if roll(UNTEAMED) ~= 0 then
+				team = roll(TEAMS) == 0 and RED or BLUE
 			end
 
 			both(function (built: Side)
@@ -262,14 +202,14 @@ return function (): (boolean, string | nil)
 			built.harness:move(slot, position, built.viewerOf[slot])
 		end)
 
-		mode = roll(PATTERNS)
-		offset = roll(OFFSETS)
+		walls.mode = roll(PATTERNS)
+		walls.offset = roll(OFFSETS)
 
 		-- No slice, so two runs share a round; a starved slice that tests nothing; or one with time for every test
-		local slicing: number = roll(5)
+		local slicing: number = roll(SLICINGS)
 		if slicing ~= 0 then
 			now += DELAYS[roll(#DELAYS) + 1]
-			local budget: number? = nil
+			local budget: number = SLICE
 			if slicing == 1 then
 				budget = 0
 			end

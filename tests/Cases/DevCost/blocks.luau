@@ -42,6 +42,7 @@ local BLOCKED: string =
 	"2 frames with a relay block at remote ms p95 187.500 and frame ms p95 375.000, 2 without at 62.500 and 500.000"
 local STEPPED: string = "simulation steps a frame p50 0, max 3"
 
+-- A new instance of a class, named and parented
 local function create(className: string, name: string, parent: any): any
 	local instance: any = roblox.Instance.new(className)
 	instance.Name = name
@@ -70,6 +71,8 @@ return function (): (boolean, string | nil)
 	local Cost: any = load(folder.Cost)
 
 	local now: number = 0
+
+	-- The stand-in clock the cost times every part by
 	local function clock(): number
 		return now
 	end
@@ -147,9 +150,9 @@ return function (): (boolean, string | nil)
 	local _, line: string = Cost.summary(window, "Mike", "mouse")
 	window.restore()
 
-	if not line:find(BLOCKED, 1, true) then
+	if not string.find(line, BLOCKED, 1, true) then
 		return false, `The line "{line}" holds no "{BLOCKED}"`
-	elseif not line:find(STEPPED, 1, true) then
+	elseif not string.find(line, STEPPED, 1, true) then
 		return false, `The line "{line}" holds no "{STEPPED}"`
 	end
 

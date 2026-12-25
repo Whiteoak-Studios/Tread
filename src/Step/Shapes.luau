@@ -11,7 +11,7 @@ local Math = require(script.Parent.Math)
 local State = require(script.Parent.State)
 local Types = require(script.Parent.Parent.Types)
 
-local DEGREES: number = math.pi / 180 -- Radians a degree of lean
+local DEGREES: number = Math.DEGREES -- Radians a degree of lean
 
 type Mode = State.Mode
 type Posture = State.Posture
@@ -28,6 +28,7 @@ export type Shapes = {
 	body: Shape,
 	zones: { [string]: Shape },
 	waist: number,
+	bend: number, -- The most radians of aim pitch either way from level that tilt them, math.huge for no limit
 }
 
 -- One posture's shapes placed, which Shapes.place rewrites in place
@@ -45,6 +46,7 @@ type GameShapes = {
 
 local Shapes = {}
 
+-- One capsule from the shared table crossed onto vector, as a new table
 local function crossShape(shape: Types.Shape): Shape
 	return { from = Engine.toVector(shape.from), to = Engine.toVector(shape.to), radius = shape.radius }
 end
@@ -54,16 +56,23 @@ end
     capsule a new table, so the result can also be placed into, and the
     waist rounded to the float32 the points it is compared with hold, so a
     point set on the waist never sits above it
+
+    @ bend | the shared table's hitShapes.bend, degrees, nil for no limit
 --]]
 
-function Shapes.cross(shapes: GameShapes): Shapes
+function Shapes.cross(shapes: GameShapes, bend: number?): Shapes
 	local zones: { [string]: Shape } = {}
 
 	for name: string, shape: Types.Shape in shapes.zones do
 		zones[name] = crossShape(shape)
 	end
 
-	return { body = crossShape(shapes.body), zones = zones, waist = vector.create(0, shapes.waist, 0).y }
+	return {
+		body = crossShape(shapes.body),
+		zones = zones,
+		waist = vector.create(0, shapes.waist, 0).y,
+		bend = bend and math.rad(bend) or math.huge,
+	}
 end
 
 --[[
@@ -100,6 +109,7 @@ local function point(
 	return vector.create(feet.x + cosine * x + sine * z, feet.y + y, feet.z - sine * x + cosine * z)
 end
 
+-- Places one capsule's two points into another capsule's table, and copies its radius
 local function capsule(
 	from: Shape,
 	into: Shape,
@@ -125,7 +135,8 @@ end
 
     @ yaw | radians, along -Z at 0 and -X at a quarter turn
     @ lean | degrees, to the right when positive
-    @ pitch | radians, up when positive, which tips the upper body back
+    @ pitch | radians, up when positive, which tips the upper body back; any
+    past from's bend either way is dropped
 --]]
 
 function Shapes.place(from: Shapes, into: Placed, feet: vector, yaw: number, lean: number, pitch: number)
@@ -133,8 +144,9 @@ function Shapes.place(from: Shapes, into: Placed, feet: vector, yaw: number, lea
 	local cosine: number = Math.cos(yaw)
 	local leanSine: number = Math.sin(lean * DEGREES)
 	local leanCosine: number = Math.cos(lean * DEGREES)
-	local pitchSine: number = Math.sin(pitch)
-	local pitchCosine: number = Math.cos(pitch)
+	local bent: number = math.clamp(pitch, -from.bend, from.bend)
+	local pitchSine: number = Math.sin(bent)
+	local pitchCosine: number = Math.cos(bent)
 	local waist: number = from.waist
 
 	capsule(from.body, into.body, feet, sine, cosine, waist, leanSine, leanCosine, pitchSine, pitchCosine)

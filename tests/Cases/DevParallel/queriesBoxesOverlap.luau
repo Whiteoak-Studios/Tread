@@ -22,11 +22,18 @@ local SLOT_HALF: number = 2 -- The slot is a 4-stud cube
 local OVERLAPPED: string = "3ff0000000000000" -- The bits of 1 and of 0
 local CLEAR: string = "0000000000000000"
 
+--[[
+    One of a box's six f64s, its center's from 0 and its size's from SIZE
+--]]
+
 local function value(boxes: buffer, box: number, field: number): number
 	return buffer.readf64(boxes, ((box - 1) * BOX_WIDTH + field) * F64_BYTES)
 end
 
--- Whether a box and the slot share any volume, touching faces left out
+--[[
+    Whether a box and the slot share any volume, touching faces left out
+--]]
+
 local function overlap(center: vector, size: vector): boolean
 	local reach: { number } = { size.x / 2, size.y / 2, size.z / 2 }
 	local at: { number } = { center.x, center.y, center.z }

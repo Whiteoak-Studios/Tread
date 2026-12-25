@@ -1,8 +1,7 @@
 --[[
-    Interpolate refuses a start with no client world, a restart, a withheld
-    block or an occupant read before start, a restart at no u16 tick, a
-    withheld block that isn't one, and an occupant of a slot outside the
-    table
+    Interpolate refuses a start with no client world, a restart, withheld
+    block or occupant read before start, a restart at no u16 tick, a short or
+    hiding withheld block, and an occupant of a slot outside the table
 --]]
 
 --!strict

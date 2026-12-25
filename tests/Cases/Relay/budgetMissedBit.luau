@@ -1,8 +1,7 @@
 --[[
-    The mark that a viewer's turn follows a run the relay budget left it
-    crosses to its worker in the hand-in, so on 1 and 2 stand-in workers each
-    viewer's blocks over the dev place's three bands digest as in process,
-    where the viewers left go first and a worker's are sent in list order
+    The mark that a turn follows a run the budget left its viewer crosses to
+    its worker in the hand-in, so on 1 and 2 stand-in workers each viewer's
+    blocks over three bands digest as in process
 --]]
 
 --!strict
@@ -26,8 +25,11 @@ local TARGETS: { vector } = {
 	vector.create(500, 0, 0),
 }
 
--- Every block each viewer was sent, in its own order and with the run it came in, one viewer after another, and the
--- viewers left
+--[[
+    Every block each viewer was sent, in its own order and with the run it
+    came in, one viewer after another, and the viewers left
+--]]
+
 local function drive(Harness: any, workers: number?): (string, number)
 	local harness: any = Harness.new(nil, Bands.three, workers)
 	local parts: { [any]: { string } } = {}

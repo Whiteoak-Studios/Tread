@@ -158,7 +158,10 @@ function Pool.ready(self: Self): number
 	return self._readyCount
 end
 
--- Whether one worker has loaded Remote and run its setup
+--[[
+    Whether one worker has loaded Remote and run its setup
+--]]
+
 function Pool.isReady(self: Self, worker: number): boolean
 	return self._ready[worker] == true
 end

@@ -54,7 +54,7 @@ local STATES: { string } = {
 
 -- Whether a failure names the model the place must hold
 local function names(failure: any): boolean
-	return tostring(failure):find(NAMED, 1, true) ~= nil
+	return string.find(tostring(failure), NAMED, 1, true) ~= nil
 end
 
 return function (): (boolean, string | nil)
@@ -106,7 +106,7 @@ return function (): (boolean, string | nil)
 	local animations: any = Rig.animations()
 	for _, state: string in STATES do
 		local animation: any = animations[state]
-		if not animation or not animation:IsA("Animation") or not animation.AnimationId:match(ASSET) then
+		if not animation or not animation:IsA("Animation") or not string.match(animation.AnimationId, ASSET) then
 			return false, `The animations give {state} no Animation with an asset id`
 		end
 	end

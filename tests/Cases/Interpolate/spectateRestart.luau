@@ -1,8 +1,7 @@
 --[[
-    A spectate's start or end restarts the view at its tick: each slot whose
-    newest record is older closes, told as a hide, one with a newer record
-    stays, a block older than the tick is dropped, and the acknowledgment
-    starts again from the next block, acknowledging none until it comes
+    A spectate's restart closes each slot whose newest record is older than
+    its tick, keeps the rest, drops older blocks, and starts the
+    acknowledgment again from the next block, acknowledging none until then
 --]]
 
 --!strict

@@ -63,6 +63,7 @@ return function (): (boolean, string | nil)
 	local packages: any = dataModel:GetService("ReplicatedStorage").Packages
 	local State: any = loaded.require(packages.Tread.Step.State)
 	local Queries: any = loaded.require(server.Parallel.Queries)
+	local Layout: any = loaded.require(server.Parallel.Queries.Layout)
 
 	-- Characters and the bot harness's runs stand in empty, since the case hands each read its state
 	local results: { [any]: any } = { [packages.Tread.Server.Characters] = {}, [server.Bots.Run] = {} }
@@ -85,13 +86,14 @@ return function (): (boolean, string | nil)
 	end
 
 	local recording: any = Settles.recording(sampler)
-	local bytes: number = #BODIES * Queries.BOX_WIDTH * Queries.VALUE_BYTES
+	local bytes: number = #BODIES * Layout.BOX_WIDTH * Layout.VALUE_BYTES
 	if recording.recorded ~= #BODIES or buffer.len(recording.boxes) ~= bytes then
 		return false, `{#BODIES} moved walkers recorded {recording.recorded} boxes in {buffer.len(recording.boxes)} B`
 	end
 
 	-- 2) Each box, read back as Queries reads a box, is the one settle hands the exact check
 	local boxes: { { center: vector, size: vector } } = {}
+	-- Keeps each box as Queries reads it, answering that it overlaps nothing
 	Queries.overlaps(recording.boxes, function (center: vector, size: vector): boolean
 		table.insert(boxes, { center = center, size = size })
 

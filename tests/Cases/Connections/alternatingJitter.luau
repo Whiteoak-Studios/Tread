@@ -1,8 +1,7 @@
 --[[
-    Pings that swing a fixed amount either side of a middle at every sample,
-    one interval apart, give what the weights give such an endless series:
-    jitter 2d√(1 - w)/(2 - w) for a swing of d and a weight of w a sample,
-    and a round trip w/(2 - w) of the swing past the middle, on its side
+    Pings swinging d either side of a middle each sample give an endless
+    series' values for a weight of w a sample: jitter 2d√(1 - w)/(2 - w), and
+    a round trip w/(2 - w) of the swing past the middle, on its side
 --]]
 
 --!strict

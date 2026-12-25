@@ -38,11 +38,15 @@ local FAR_SPREAD: number = 200
 
 -- The digest the layout gives, which changes only with what a viewer is sent. It rests on the order Luau walks the
 -- states table in, which the relay's own order follows
-local EXPECTED: string = "c715eb39bdd60deb279e5ecfec7c900b77d234fcf790cf35a1b8c0fb73374966"
+-- Codec 2 changed only the leading version in each keyframe. The digest includes the full bytes as sent.
+local EXPECTED: string = "64e0749188966695adb91619ca6ee662712fc255a83fe94b14289991688c8ed7"
 
 type Generator = () -> number
 
--- A seeded generator of numbers between 0 and 1
+--[[
+    A seeded generator of numbers between 0 and 1
+--]]
+
 local function generator(seed: number): Generator
 	local value: number = seed
 
@@ -53,17 +57,26 @@ local function generator(seed: number): Generator
 	end
 end
 
--- A place in a square of a side around a center, on the ground
+--[[
+    A place in a square of a side around a center, on the ground
+--]]
+
 local function within(random: Generator, center: vector, side: number): vector
 	return center + vector.create((random() - 0.5) * side, 0, (random() - 0.5) * side)
 end
 
--- The look of a facing, a unit vector on the ground
+--[[
+    The look of a facing, a unit vector on the ground
+--]]
+
 local function lookOf(facing: number): vector
 	return vector.create(-math.sin(facing), 0, -math.cos(facing))
 end
 
--- One of the looks or held items a body picks from, by its index from 1
+--[[
+    One of the looks or held items a body picks from, by its index from 1
+--]]
+
 local function pick(random: Generator, field: string): { [string]: any }
 	return { [field] = math.floor(random() * LOOKS) + 1 }
 end
@@ -77,10 +90,18 @@ return function (): (boolean, string | nil)
 	local parts: { string } = {}
 	local looks: number, helds: number, reveals: number, hides: number = 0, 0, 0, 0
 
-	-- Each block and withheld block, its bytes behind their length and its recipients' names
+	--[[
+	    Each block and withheld block, its bytes behind their length and its
+	    recipients' names
+	--]]
+
 	local function add(kind: string, name: string, data: buffer)
 		table.insert(parts, `{kind} {name} {buffer.len(data)} {buffer.tostring(data)}`)
 	end
+
+	--[[
+	    The recipients' names of a block, in the order of its keys
+	--]]
 
 	local function label(keys: { any }): string
 		local list: { string } = {}

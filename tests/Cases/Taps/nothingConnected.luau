@@ -85,6 +85,7 @@ return function (): (boolean, string | nil)
 	local layout: any = Fields.compile(shared.fields)
 	Slots.start(server.slots.reserve)
 
+	-- The relay's sends, and later a sink and a change callback, that do nothing
 	local function nothing(_: any, _: any) end
 
 	Relay.start({ shared = shared, server = server, layout = layout }, nothing, nothing, function (_: any): number

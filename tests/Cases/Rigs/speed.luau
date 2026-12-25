@@ -1,8 +1,7 @@
 --[[
-    The pool's track speed: setSpeed gives every drawn rig's playing track
-    the speed at once and every pose after it, a track a change of state
-    plays runs at the speed though Play starts it at its own, a speed of 0
-    holds it, and a climb held still stays still whatever the speed
+    setSpeed sets every drawn rig's playing track at once and each pose
+    after it, a track a change of state plays runs at it, a speed of 0 holds
+    it, and a climb held still stays still whatever the speed
 --]]
 
 --!strict

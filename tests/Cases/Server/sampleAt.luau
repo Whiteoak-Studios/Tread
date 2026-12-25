@@ -1,8 +1,7 @@
 --[[
-    server:sampleAt reads a character's history at a render time, crossed
-    onto Vector3 with its hit shapes placed at its feet, the same table on
-    each read of the slot's posture; it answers nil for a time the history
-    no longer holds and for a destroyed target, and refuses what is no target
+    server:sampleAt reads a character's history at a render time on Vector3,
+    hit shapes at its feet, one table a posture; nil for a time the history
+    lost or a destroyed target, and it refuses what is no target
 --]]
 
 --!strict

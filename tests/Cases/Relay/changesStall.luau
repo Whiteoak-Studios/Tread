@@ -13,7 +13,11 @@ local STALL: number = 1000 -- Runs an acknowledgment takes once it stalls, longe
 local WHOLE_RUNS: number = 3 -- Runs it checks go whole past the oldest baseline
 local STEP: vector = vector.create(0.5, 0, 0) -- What the target walks a run, so it has a record every run
 
--- The target's one record of the run, as the client read it: whether it came as a change, and its base
+--[[
+    The target's one record of the run, as the client read it: whether it
+    came as a change, and its base
+--]]
+
 local function readOf(Harness: any, client: any, slot: number): (number, any)
 	return Harness.count(client.seen.records, slot), Harness.find(client.seen.changes, slot)
 end

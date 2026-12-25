@@ -24,7 +24,10 @@ local ROWS: { string } = {
 	"\nviewer turns relay.budget left: 0 12 +12 n/a\n",
 }
 
--- A window's figures with the two counts' samples given
+--[[
+    A window's figures with the two counts' samples given
+--]]
+
 local function figuresOf(Run: any, left: { number }, waited: { number }): { [string]: number }
 	local taken: any = Window.taken()
 	taken.samples.relayLeft = table.clone(left)

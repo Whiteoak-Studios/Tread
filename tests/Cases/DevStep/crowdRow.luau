@@ -10,13 +10,13 @@ local Window = require("../../Fixtures/DevStep/Window")
 
 local HALVES: { string } = { "before", "after" }
 
--- Each read's ticks, relay ticks skipped and candidates past a cap's size, summed over every viewer's turn
+-- Each read's ticks, relay starts and candidates past a cap's size, summed over every viewer's turn
 local READS: { { [string]: number } } = {
-	{ ticks = 20, relaySkipped = 2, crowdRest = 27 }, -- 27 over 18 relay runs
-	{ ticks = 3, relaySkipped = 3, crowdRest = 5 }, -- Every relay tick skipped: no relay run
-	{ ticks = 0, relaySkipped = 0, crowdRest = 4 }, -- Every tick dropped
-	{ ticks = 20, relaySkipped = 0, crowdRest = 45 }, -- 45 over 20
-	{ ticks = 10, relaySkipped = 0 }, -- A read with no count
+	{ ticks = 30, relayStarts = 18, crowdRest = 27 }, -- 27 over 18 relay runs
+	{ ticks = 3, relayStarts = 0, crowdRest = 5 }, -- Every relay tick skipped: no relay run
+	{ ticks = 0, relayStarts = 0, crowdRest = 4 }, -- Every tick dropped
+	{ ticks = 20, relayStarts = 20, crowdRest = 45 }, -- 45 over 20
+	{ ticks = 10, relayStarts = 10 }, -- A read with no count
 }
 
 -- The rows around it, worked by hand at one decimal place, with no percent over a before of 0

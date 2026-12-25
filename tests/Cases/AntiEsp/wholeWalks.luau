@@ -1,8 +1,7 @@
 --[[
     Running whole, a slice's walk reads the clock before each viewer it
-    measures and stops at the deadline, testing nothing, and the next
-    slice's walk starts at the viewer it stopped at, so a viewer past the
-    cut is measured next, not the first viewer again
+    measures and stops at the deadline, testing nothing, and the next walk
+    starts at the viewer it stopped at, not at the first viewer again
 --]]
 
 --!strict
@@ -47,6 +46,10 @@ return function (): (boolean, string | nil)
 		sleepers[index] = harness:body("Sleeper", at)
 		heads[index] = vector.create(at.x, box.lift, at.z - box.length / 2)
 	end
+
+	--[[
+	    Each viewer's ask about its own sleeper
+	--]]
 
 	local function ask()
 		for index: number, viewer: any in viewers do

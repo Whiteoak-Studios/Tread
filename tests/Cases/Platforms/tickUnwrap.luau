@@ -1,8 +1,7 @@
 --[[
-    Platforms.tick unwraps the world's u16 tick against its clock, the
-    shorter way round the wrap, ahead of the clock and behind it, across
-    the wrap and far past the first, so a path always runs on the server's
-    tick counted from its start
+    Platforms.tick unwraps the world's u16 tick the shorter way round against
+    its clock, ahead and behind, across the wrap and far past the first, so a
+    path runs on the server's tick counted from its start
 --]]
 
 --!strict
@@ -13,8 +12,10 @@ local PLATFORMS: string = "src/Step/Platforms.luau"
 
 local WRAP: number = 2 ^ 16
 
--- Each clock, the tick it reads, and the unwrapped tick it must give
-local CASES: { { clock: number, tick: number, unwrapped: number } } = {
+-- A clock, the tick it reads, and the unwrapped tick it must give
+type Case = { clock: number, tick: number, unwrapped: number }
+
+local CASES: { Case } = {
 	{ clock = 0, tick = 0, unwrapped = 0 },
 	{ clock = 100, tick = 130, unwrapped = 130 },
 	{ clock = 100, tick = 90, unwrapped = 90 },
@@ -31,7 +32,7 @@ return function (): (boolean, string | nil)
 	local Platforms: any = Environment.load(PLATFORMS)
 	local world: any = Riders.world()
 
-	for _, case in CASES do
+	for _, case: Case in CASES do
 		world.clock = case.clock
 		world.tick = case.tick
 

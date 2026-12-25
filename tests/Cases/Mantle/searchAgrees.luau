@@ -1,8 +1,7 @@
 --[[
-    The ledge search answers as a press does and changes nothing: on a ledge
-    in reach, one too high, a step, a wall with no top in reach, crouched
-    room only, no room, a body in the way and the bodies no press mantles,
-    find, start and a jump press through the step all agree
+    The ledge search answers as a press does and changes nothing: find, start
+    and a jump press through the step agree over ledges, steps, walls, room,
+    a body in the way and the bodies no press mantles
 --]]
 
 --!strict

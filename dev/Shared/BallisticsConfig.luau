@@ -1,7 +1,7 @@
 --[[
     The fixture ballistics' numbers, which both realms read: the weapon a
-    shot fires by its held hotbar slot, and what a shot's render fraction
-    counts its tick in
+    shot fires by its held hotbar slot, what a shot's render fraction counts
+    its tick in, and the values a shot's sequence holds
 --]]
 
 --!strict
@@ -13,4 +13,7 @@ return {
 	},
 
 	fractionSteps = 256, -- What a shot's 8-bit render fraction counts its tick in
+
+	-- The values the shared table's 6-bit shots.sequence field holds, whose low 6 bits Dev.volt's shot event reports
+	sequences = 2 ^ 6,
 }

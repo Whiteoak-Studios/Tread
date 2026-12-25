@@ -1,8 +1,7 @@
 --[[
-    A client sent acknowledgments a Heartbeat later than the OwnerStates
-    they stand in for, with a full one a second and a Heartbeat earlier,
-    holds its lead in band with no snap and no search, and its trip reads
-    at most a command longer than OwnerStates alone give
+    Acknowledgments a Heartbeat later than the OwnerStates they stand for,
+    a full one each second, hold a client's lead in band with no snap or
+    search, and its trip reads at most a command longer than without them
 --]]
 
 --!strict
@@ -17,7 +16,11 @@ local LONGER: number = 1 -- The most commands a Heartbeat's wait can add to a tr
 
 type Window = Link.Window
 
--- The checked window of a link whose acknowledgments are on or off, and why it failed, or nil
+--[[
+    The checked window of a link whose acknowledgments are on or off, and
+    why it failed, or nil
+--]]
+
 local function run(oneWay: number, acks: boolean): (Window, string?)
 	local rig: any = Link.new()
 	local ticks: any = rig.shared.ticks
@@ -63,7 +66,10 @@ local function run(oneWay: number, acks: boolean): (Window, string?)
 	return window, nil
 end
 
--- The least and the most of a list of trips
+--[[
+    The least and the most of a list of trips
+--]]
+
 local function span(trips: { number }): (number, number)
 	local least: number, most: number = math.huge, -math.huge
 

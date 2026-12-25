@@ -7,8 +7,9 @@
 --!strict
 local Harness = require("../../Fixtures/Predict/Harness")
 
-local CONE: number = 75 -- Frontier Zero's step.headCone, in degrees
+local CONE: number = 75 -- The fixture scene's step.headCone, in degrees
 local CLOSE: number = 1e-6 -- A vector holds float32s, so a look's components agree to about 1e-7
+local NO_TIME: number = 0 -- A frame's length that runs no tick
 
 type Row = { headYaw: number, headPitch: number, yaw: number, pitch: number }
 
@@ -24,7 +25,7 @@ return function (): (boolean, string | nil)
 	for _, row: Row in ROWS do
 		rig.view.headYaw = row.headYaw
 		rig.view.headPitch = row.headPitch
-		rig.frames(1, 0)
+		rig.frames(1, NO_TIME)
 
 		local _, look: vector = rig.Predict.eye()
 		local yaw: number, pitch: number = math.rad(row.yaw), math.rad(row.pitch)

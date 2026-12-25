@@ -1,8 +1,7 @@
 --[[
     A bot numbers each tick's command its lead past the server's tick, across
-    the u16 wrap, sends each relay tick's Move with the new command and the
-    two before it, newest first, and flushes it, and steers only once its
-    first OwnerState says where its body stands
+    the u16 wrap, sends and flushes each relay tick's Move with the new command
+    and two before it, newest first, and steers once an OwnerState places it
 --]]
 
 --!strict
@@ -21,6 +20,7 @@ return function (): (boolean, string | nil)
 	local context: any = harness.context
 	local steered: number = 0
 
+	-- Counts each command it steers, and steers it forward
 	local bot: any = harness.Bot.new(side.network, context, function (command: any, _: number, _: vector)
 		steered += 1
 		command.forward = 1

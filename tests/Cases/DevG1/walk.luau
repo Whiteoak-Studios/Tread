@@ -1,14 +1,14 @@
 --[[
     A run times only its walks' steps, after each start has settled: a sprint
     ends where the quantum puts it, a step counts by where it began, a walk
-    past the wire's bounds ends there, and a seed gives the same walks again
+    to the play edge ends there, and a seed gives the same walks again
 --]]
 
 --!strict
 local Harness = require("../../Fixtures/DevG1/Harness")
 
 local QUANTUM: number = 1 / 512 -- Studs a position rounds to after each step
-local SPRINT_END: number = 1020 -- Quanta along Z a sprint at yaw 0 from z 20 ends at, after 20 steps of 461 each
+local SPRINT_END: number = 1945 -- From z 20, 10 ramp steps total 3685 quanta, then 10 steps of 461 each
 local STEPS: number = 20 -- The run's steps a walk
 local STRAIGHT: number = 0.9 -- A draw past every chance, so a step turns, toggles, jumps and idles never
 local LOW: vector = vector.create(-50, -5, -50) -- The floor's own box, every start inside it
@@ -58,9 +58,9 @@ end
 -- The counts two seeded runs must share, joined
 local function counts(figures: any): string
 	local steps: any = figures.stepEnds
+	local timed: string = `{figures.draws} {#figures.samples} {#figures.ground} {figures.grounded} {figures.outside}`
 
-	return `{figures.draws} {#figures.samples} {#figures.ground} {figures.grounded} {figures.outside} {steps.checked}`
-		.. ` {steps.overlaps} {steps.sunk} {figures.reports}`
+	return `{timed} {steps.checked} {steps.overlaps} {steps.sunk} {figures.reports}`
 end
 
 return function (): (boolean, string | nil)
@@ -95,7 +95,7 @@ return function (): (boolean, string | nil)
 			`The sprint out of the box counted {#edge.samples} steps and left out {edge.outside}, not 2 and 18`
 	end
 
-	-- 3) A sprint along +X from x 8,191.5 passes the 8,192-stud bound in one step and ends there
+	-- 3) A sprint along +X from x 8,191.5 reaches the 8,192-stud bound in one step and ends there
 	local far: Harness.Part = Harness.part(vector.create(8190, -1, 0), vector.create(100, 2, 100))
 	local bound: any = run(
 		loaded,
@@ -107,7 +107,7 @@ return function (): (boolean, string | nil)
 
 	if #bound.samples ~= 1 or bound.early ~= 1 or bound.stepEnds.checked ~= 1 or bound.walkEnds.checked ~= 1 then
 		local ended: string = `{bound.early} ended early, {bound.stepEnds.checked} step ends checked`
-		return false, `The sprint past the bound counted {#bound.samples} steps, {ended}`
+		return false, `The sprint to the bound counted {#bound.samples} steps, {ended}`
 	end
 
 	-- 4) Over a floor with a step and a wall, seed 7 walks the same twice and seed 8 walks otherwise

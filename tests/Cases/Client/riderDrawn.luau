@@ -1,9 +1,7 @@
 --[[
-    A remote rider is drawn at its place in its platform's space on the
-    platform's copy as each frame placed it, so its pose, its distance from
-    the eye and the body the owner's prediction blocks against all ride the
-    moving copy; a rider on a platform this client never registered isn't
-    drawn and blocks nothing
+    A remote rider is drawn at its place on its platform's copy as each frame
+    placed it, its pose, eye distance and blocking body all riding the copy;
+    one on a platform this client never registered isn't drawn, blocking nothing
 --]]
 
 --!strict
@@ -23,6 +21,7 @@ local SERVER_TICK: number = 1000
 local RELAY_TICK: number = 400 -- The first relay block's tick
 local BLOCKS: number = 6 -- Relay blocks sent, a tick apart, past the render delay
 local RISE: number = 0.25 -- Studs the lift rises a simulation tick
+local START: number = 0 -- The tick the lift is held at its bottom until
 local LOCAL: vector = vector.create(1.5, 0.03125, -2) -- The riders' place in their platforms' space, on the record's grid
 local FRAMES: number = 3
 
@@ -38,7 +37,7 @@ return function (): (boolean, string | nil)
 	local Platforms: any = need(rig.tread.Step.Platforms)
 
 	-- A lift that rises every tick, so each frame's copy stands somewhere new
-	handle:addPlatform(Riders.lift(LIFT, roblox.Vector3.new(30, 60, -10), 0, RISE))
+	handle:addPlatform(Riders.lift(LIFT, roblox.Vector3.new(30, 60, -10), START, RISE))
 
 	rig.send("Shared", Config.hash(rig.shared), SERVER_TICK)
 	rig.slots({

@@ -11,9 +11,13 @@ local NEWEST: number = 41
 local COUNT: number = 3
 local SEQUENCE: number = 9 -- The relay block the bot itself has heard
 local THEIRS: number = 77 -- The player's own acknowledgment, which the bot's Move never carries
+local RECEIVED: number = 0 -- The player's mask of the blocks before it, empty
 local SEED: number = 1
 
--- A player's commands, each with its own inputs, newest first
+--[[
+    A player's commands, each with its own inputs, newest first
+--]]
+
 local function made(harness: Harness.Loaded): { any }
 	local Command: any =
 		harness.loaded.require(harness.loaded.game:GetService("ReplicatedStorage").Packages.Tread.Codec.Command)
@@ -42,11 +46,11 @@ return function (): (boolean, string | nil)
 
 	-- What the player's client sent, and what the server's decode reads from it
 	local sent: any = Move.new()
-	Move.encode(sent, made(harness), COUNT, THEIRS, 0, context.delay, context.layout, context.limits)
+	Move.encode(sent, made(harness), COUNT, THEIRS, RECEIVED, context.delay, context.layout, context.limits)
 
 	local incoming: any = Move.incoming()
 	local failed: number? =
-		Move.decode(sent.command, THEIRS, 0, sent.delay, sent.commands, context.layout, context.limits, incoming)
+		Move.decode(sent.command, THEIRS, RECEIVED, sent.delay, sent.commands, context.layout, context.limits, incoming)
 	if failed then
 		return false, `The player's Move failed to decode at field {failed}`
 	end

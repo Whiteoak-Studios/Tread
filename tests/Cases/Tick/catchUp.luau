@@ -1,8 +1,7 @@
 --[[
-    A Heartbeat runs the whole ticks its time owes up to the catch-up, drops
-    and counts the rest, and keeps the fraction of a tick left over, so two
-    short frames make one tick between them; each stage is handed the tick's
-    number, counted on from 1
+    A Heartbeat runs the ticks its time owes up to the catch-up, drops and
+    counts the rest and keeps the leftover fraction, so two short frames make
+    a tick; each stage is handed the tick's number, counted on from 1
 --]]
 
 --!strict

@@ -1,8 +1,7 @@
 --[[
-    A ladder's id is the low 16 bits of the FNV-1a over its box's numbers at
-    the 1/512 quantum, so the same boxes take the same ids in either order,
-    a zero's sign and a nudge under half a quantum change nothing, and a
-    box whose low bits are 0 takes 1
+    A ladder's id is the low 16 bits of the FNV-1a of its box on the 1/512
+    quantum, the same in either order and past a zero's sign or a nudge under
+    half a quantum, and 1 where those bits are 0
 --]]
 
 --!strict
@@ -22,6 +21,7 @@ local NUDGE: number = 1 / 4096 -- Under half of the 1/512 quantum
 -- A box found by search whose numbers hash to 251330560, whose low 16 bits are 0
 local ZERO_AT: Vector3 = roblox.Vector3.new(1102, 1100, 282)
 
+-- Rules that cap no speed
 local function rules(_: any, _: any): number
 	return math.huge
 end
@@ -33,6 +33,7 @@ return function (): (boolean, string | nil)
 	local Scene: any = Environment.load(SCENE)
 	local Casts: any = Environment.load(CASTS)
 
+	-- An empty world holding no ladder yet
 	local function newWorld(): any
 		return World.new(Scene.settings, 20, Casts({}), nil, rules, true)
 	end

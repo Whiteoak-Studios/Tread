@@ -26,12 +26,18 @@ local SHARING: number = 148 -- 74 rooms holding a still bot and a walker, each p
 local APART: number = 21904
 local STILL_APART: number = 5550 -- 75 still bots, each paired with the other 74, no two in one room
 
--- Whether two numbers agree to the tolerance
+--[[
+    Whether two numbers agree to the tolerance
+--]]
+
 local function near(a: number, b: number): boolean
 	return math.abs(a - b) <= TOLERANCE
 end
 
--- Whether a value lies on one of a list's lines, to the tolerance
+--[[
+    Whether a value lies on one of a list's lines, to the tolerance
+--]]
+
 local function onLine(lines: { number }, value: number): boolean
 	for _, line: number in lines do
 		if near(line, value) then
@@ -49,7 +55,7 @@ return function (): (boolean, string | nil)
 	local Constants: any = harness.Constants
 	local Cells: any = loaded.require(loaded.game:GetService("ServerScriptService").Server.Bots.Cells)
 	local shared: any = DevShared.load().shared -- The dev place's shared table, its standing body's height among it
-	local scenario: any = Config.scenarios[LOAD]
+	local scenario: any = harness.Scenarios[LOAD]
 
 	-- 1) The load: still bots with no roam and walkers roaming the same square, each in cells, on no team, following
 	-- no one, and the memory run's one load before then after

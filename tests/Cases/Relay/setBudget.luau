@@ -1,8 +1,7 @@
 --[[
-    Relay.setBudget and Relay.budget: refused before start and for anything
-    but a finite number of 0 or more or nil, nil refused while the far rate
-    under load is set, and a budget set or taken off while a round is out on
-    a stand-in worker leaving that round neither measured nor judged
+    Relay.setBudget refuses a call before start, a value that is no budget and
+    nil under the far rate under load, and a budget set or taken off while a
+    round is out on a stand-in worker leaves it neither measured nor judged
 --]]
 
 --!strict
@@ -17,12 +16,19 @@ local UNDER_LOAD: { runs: number, scale: number } = { runs = 2, scale = 0.5 }
 local REFUSED: string = "Relay.setBudget takes seconds" -- How a value that is no budget is refused
 local PLAIN: boolean = true -- string.find's flag that matches the text as it is, with no pattern
 
--- Whether a call errors with text that starts as given
+--[[
+    Whether a call errors with text that starts as given
+--]]
+
 local function refuses(text: string, call: (...any) -> ...any, ...: any): boolean
 	local ran: boolean, failure: any = pcall(call, ...)
 
 	return not ran and string.find(tostring(failure), text, 1, PLAIN) ~= nil
 end
+
+--[[
+    A function that does nothing, for the start's ports
+--]]
 
 local function none() end
 
@@ -82,12 +88,16 @@ return function (): (boolean, string | nil)
 
 	harness.step = STEP
 
-	-- A round out with no budget, which one set meanwhile never judges, and the next run reads the clock
+	--[[
+	    Sends a run out on the worker without finishing it
+	--]]
+
 	local function dispatch()
 		harness.tick += 1
 		Relay.run(harness.tick, harness.viewers, harness.states, harness.commands, harness.platforms)
 	end
 
+	-- A round out with no budget, which one set meanwhile never judges, and the next run reads the clock
 	dispatch()
 	local before: number = harness.reads
 	Relay.setBudget(BUDGET)

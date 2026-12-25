@@ -22,7 +22,7 @@ return function (): (boolean, string | nil)
 	local Example: any = Environment.load(EXAMPLE)
 	History.start(Example.shared(), Example.server())
 
-	local state = State.new()
+	local state: any = State.new()
 
 	for index: number = 0, TICKS - 1 do
 		state.position = vector.create(10 + index * 0.5, 4 + index * 0.25, -20 - index * 0.125)
@@ -33,7 +33,7 @@ return function (): (boolean, string | nil)
 
 	for index: number = 0, TICKS - 1 do
 		local tick: number = FIRST + index
-		local sample = History.sampleAt(SLOT, tick)
+		local sample: any = History.sampleAt(SLOT, tick)
 		if sample == nil then
 			return false, `Tick {tick} answered nil, though it was written`
 		end
@@ -56,7 +56,7 @@ return function (): (boolean, string | nil)
 	state.position = vector.create(1.004, 2.01, -3.007)
 	History.write(SLOT, FIRST + TICKS, state, 0)
 
-	local rounded = History.sampleAt(SLOT, FIRST + TICKS)
+	local rounded: any = History.sampleAt(SLOT, FIRST + TICKS)
 	local want: vector = vector.create(1, 2, -3)
 	if rounded == nil or rounded.position ~= want then
 		return false, `A place off the record's grid read back at {rounded and rounded.position}, not {want}`

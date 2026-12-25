@@ -7,6 +7,7 @@
 local Handle = require("../../Fixtures/Client/Handle")
 
 local OWN: number = 9
+local GENERATION: number = 1
 local TICK: number = 100
 local FRAMES: number = 4
 local REPLAYED: number = 2 -- The command the server's state answers for, which the client predicted
@@ -27,7 +28,7 @@ return function (): (boolean, string | nil)
 
 	local at: vector = vector.create(0, 50, 0)
 	rig.handshake()
-	rig.own(OWN, 1)
+	rig.own(OWN, GENERATION)
 	rig.owner(rig.body(at, 0, TICK))
 	rig.frames(FRAMES)
 

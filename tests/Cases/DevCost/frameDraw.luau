@@ -25,6 +25,7 @@ local FRAME_DT: number = 0.25 -- Seconds the frame's delta is
 local KILOBYTES: number = 64 -- What the stand-in heap reads
 local ROUNDING: number = 1e-9 -- Milliseconds a sample may sit from the one worked out here
 
+-- A new instance of a class, named and parented
 local function create(className: string, name: string, parent: any): any
 	local instance: any = roblox.Instance.new(className)
 	instance.Name = name
@@ -59,6 +60,8 @@ return function (): (boolean, string | nil)
 	local Cost: any = load(folder.Cost)
 
 	local now: number = 0
+
+	-- The stand-in clock the cost times every part by
 	local function clock(): number
 		return now
 	end

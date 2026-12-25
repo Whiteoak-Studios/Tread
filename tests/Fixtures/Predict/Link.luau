@@ -5,33 +5,17 @@
 --]]
 
 --!strict
+local CopyWire = require("./CopyWire")
 local Environment = require("../../Environment")
+local Server = require("./Server")
 
 local GLOBALS: string = "tests/Fixtures/Environment/Globals.luau"
-local BOT: string = "Bot" -- The connection's key's Name
-local BOT_RTT: number = 0.1 -- Seconds the bot connection reports, which nothing here reads
-local WRAP: number = 2 ^ 16 -- A command number and a wire tick are u16
-local SPAWN_X: number = -20 -- On the fixture floor, with 50 studs clear along -Z
-local SPAWN_Z: number = 25
 local WALK_TICKS: number = 40 -- Ticks each way the input walks, forward then back, so the body stays on the floor
 local FRAME: number = 1 / 60 -- Seconds between each side's frames, unless a case sets its own
 local ONE_WAY: number = 0.05 -- Seconds each way a packet takes, unless a case sets its own
-local BUFFER_BYTES: number = 128 -- Past the largest OwnerState
-local ACK_BYTES: number = 5 -- An acknowledgment's: an OwnerState's command, tick and queue depth
-local TOLERANCE: number = 1e-9 -- Seconds two events count as at once
+local TOLERANCE: number = Server.tolerance -- Seconds two events count as at once
 
--- A packet in flight, which arrives at its time and no sooner than the one sent before it
-type Packet = {
-	arrival: number,
-	command: number,
-	acknowledged: number,
-	received: number,
-	delay: number,
-	wires: { any },
-	data: buffer?,
-	tick: number, -- An OwnerState's or acknowledgment's wire tick and queue depth
-	depth: number,
-}
+type Packet = Server.Packet
 
 -- What the rig counts, all of it since its window last opened
 export type Window = {
@@ -54,24 +38,9 @@ export type Window = {
 
 local Link = {}
 
--- A wire command copied, since the Move's sender reuses its wires
-local function copyWire(wire: any): any
-	local fields: buffer = buffer.create(buffer.len(wire.fields))
-	buffer.copy(fields, 0, wire.fields, 0, buffer.len(wire.fields))
-
-	return {
-		moveX = wire.moveX,
-		moveZ = wire.moveZ,
-		buttons = wire.buttons,
-		yaw = wire.yaw,
-		pitch = wire.pitch,
-		lean = wire.lean,
-		headYaw = wire.headYaw,
-		headPitch = wire.headPitch,
-		fields = fields,
-		check = wire.check,
-	}
-end
+--[[
+    A window with nothing counted in it yet
+--]]
 
 local function newWindow(): Window
 	return {
@@ -123,13 +92,12 @@ function Link.new(): { [string]: any }
 	local client: any = Example.client()
 	local server: any = Example.server()
 	local layout: any = Fields.compile(shared.fields)
-	local limits: any = { lean = shared.step.lean, headCone = shared.step.headCone }
 	local collision: any = load(fixtures.Step.Collision)(Geometry.parts)
 	local rate: number = shared.rates.simulation
 
-	if shared.rates.relay ~= rate then
-		error("The link sends an OwnerState every tick, so it takes a relay rate equal to the simulation rate")
-	end
+	--[[
+	    The game's rules on both sides, which refuse nothing
+	--]]
 
 	local function rules(_: any, _: any): number
 		return math.huge
@@ -184,17 +152,18 @@ function Link.new(): { [string]: any }
 
 	local toServer: { Packet } = {}
 	local toClient: { Packet } = {}
-	local inbound: { Packet } = {}
 	local lastUp: number = 0
-	local lastDown: number = 0
-	local checks: { [number]: number } = {} -- The newest check the server heard for each command number
 	local issued: boolean = false -- Whether a Move carried a command since the client's last read
 
-	-- Puts each Move in flight, its wires copied, arriving no sooner than the Move before it
+	--[[
+	    Puts each Move in flight, its wires copied, arriving no sooner than
+	    the Move before it
+	--]]
+
 	local function send(move: any)
 		local wires: { any } = {}
 		for _, wire: any in move.commands do
-			table.insert(wires, copyWire(wire))
+			table.insert(wires, CopyWire(wire))
 		end
 
 		lastUp = math.max(rig.now + rig.up, lastUp)
@@ -217,6 +186,10 @@ function Link.new(): { [string]: any }
 		end
 	end
 
+	--[[
+	    No relay sequence received and no mask, since the link sends no relay
+	--]]
+
 	local function acknowledged(): (number, number)
 		return 0, 0
 	end
@@ -226,133 +199,26 @@ function Link.new(): { [string]: any }
 		rig.window.corrections += 1
 	end)
 
-	Reports.connect(function (_: any, kind: string, measurement: number | string)
-		local reports: { [string]: number } = rig.window.reports
-		reports[kind] = (reports[kind] or 0) + 1
+	local serverFrame: () -> () = Server.start(
+		rig,
+		Commands,
+		Connections,
+		Hash,
+		OwnerState,
+		Reports,
+		Step,
+		Scene,
+		Geometry,
+		server,
+		layout,
+		serverWorld,
+		toServer,
+		toClient
+	)
 
-		if kind == "ahead" and type(measurement) == "number" then
-			rig.window.furthest = math.max(rig.window.furthest, measurement)
-		end
-	end)
-
-	Commands.start(shared, layout)
-	Connections.start(server.rewind.rttSmoothing, { rtt = BOT_RTT })
-
-	local connection: any = Connections.add({ Name = BOT })
-	local body: any = Scene.state(vector.create(SPAWN_X, Geometry.floor, SPAWN_Z), true)
-	body.fields = { beingRevived = false }
-	body.block = { sinceJump = 0, sinceShot = 15 }
-	rig.body = body
-
-	local scratch: buffer = buffer.create(BUFFER_BYTES)
-	local pending: number = 0 -- Ticks the server's accumulator owes
-	local lastServer: number = 0
 	local lastClient: number = 0
 	local nextServer: number = rig.serverFrame
 	local nextClient: number = rig.clientFrame
-
-	--[[
-	    One server tick: the Moves that arrived decoded, each command's newest
-	    check kept, the body stepped, and its OwnerState put in flight, or in
-	    acknowledgment mode its first bytes alone a while later when the
-	    command it ran was real and its check agreed
-	--]]
-
-	local function serverTick()
-		for _, packet: Packet in inbound do
-			-- A Move with no command carries no number to measure
-			if #packet.wires > 0 then
-				table.insert(rig.window.leads, Sequence.difference(packet.command, rig.tick % WRAP))
-			end
-
-			for index: number, wire: any in packet.wires do
-				checks[(packet.command - (index - 1)) % WRAP] = wire.check
-			end
-
-			Commands.receive(
-				connection,
-				packet.command,
-				packet.acknowledged,
-				packet.received,
-				packet.delay,
-				packet.wires
-			)
-		end
-
-		table.clear(inbound)
-
-		rig.tick += 1
-		rig.window.ticks += 1
-
-		local wire: number = rig.tick % WRAP
-		local command: any, standIn: boolean = Commands.take(connection, wire)
-		if standIn then
-			rig.window.standIns += 1
-		else
-			rig.window.real += 1
-		end
-
-		serverWorld.tick = wire
-		Step.advance(body, command, serverWorld)
-
-		body.depth = Commands.depth(connection)
-		rig.window.depths[body.depth] = (rig.window.depths[body.depth] or 0) + 1
-
-		local length: number = OwnerState.write(body, scratch, 0, layout, limits)
-		local late: number = 0
-
-		local every: number? = rig.fullEvery
-		local forced: boolean = every ~= nil and rig.tick % every == 0
-		if rig.acks and not standIn and not forced then
-			local hash: number = Hash.range(scratch, ACK_BYTES, length - ACK_BYTES)
-
-			if checks[command.number] == hash then
-				length = ACK_BYTES
-				late = rig.ackDelay
-				rig.window.acks += 1
-			end
-		end
-
-		local data: buffer = buffer.create(length)
-		buffer.copy(data, 0, scratch, 0, length)
-
-		lastDown = math.max(rig.now + rig.down + late, lastDown)
-		table.insert(toClient, {
-			arrival = lastDown,
-			command = 0,
-			acknowledged = 0,
-			received = 0,
-			delay = 0,
-			wires = {},
-			data = data,
-			tick = wire,
-			depth = body.depth,
-		})
-	end
-
-	-- A Heartbeat: the Moves arrived by now handed over, then the ticks owed, at most the catch-up and the rest dropped
-	local function serverFrame()
-		while toServer[1] and toServer[1].arrival <= rig.now + TOLERANCE do
-			table.insert(inbound, table.remove(toServer, 1) :: Packet)
-		end
-
-		pending += (rig.now - lastServer) * rate
-		lastServer = rig.now
-
-		local due: number = math.floor(pending + TOLERANCE)
-		if due <= 0 then
-			return
-		end
-
-		pending = math.max(pending - due, 0)
-
-		local running: number = math.min(due, rig.catchUp)
-		rig.window.dropped += due - running
-
-		for _ = 1, running do
-			serverTick()
-		end
-	end
 
 	--[[
 	    A client frame: the OwnerStates and acknowledgments arrived by now
@@ -388,13 +254,8 @@ function Link.new(): { [string]: any }
 
 	function rig.run(seconds: number)
 		local finish: number = rig.now + seconds
-
-		while true do
-			local at: number = math.min(nextServer, nextClient)
-			if at > finish + TOLERANCE then
-				break
-			end
-
+		local at: number = math.min(nextServer, nextClient)
+		while at <= finish + TOLERANCE do
 			rig.window.seconds += at - rig.now
 			rig.now = at
 
@@ -407,23 +268,35 @@ function Link.new(): { [string]: any }
 				clientFrame()
 				nextClient = rig.now + rig.clientFrame
 			end
+
+			at = math.min(nextServer, nextClient)
 		end
 
 		rig.window.seconds += finish - rig.now
 		rig.now = finish
 	end
 
-	-- Holds the server's next Heartbeat back by the seconds given, as a stalled server frame does
+	--[[
+	    Holds the server's next Heartbeat back by the seconds given, as a
+	    stalled server frame does
+	--]]
+
 	function rig.stallServer(seconds: number)
 		nextServer += seconds
 	end
 
-	-- Holds the client's next frame back by the seconds given
+	--[[
+	    Holds the client's next frame back by the seconds given
+	--]]
+
 	function rig.stallClient(seconds: number)
 		nextClient += seconds
 	end
 
-	-- What was counted since the window last opened, and a new one opened
+	--[[
+	    What was counted since the window last opened, and a new one opened
+	--]]
+
 	function rig.take(): Window
 		local window: Window = rig.window
 		rig.window = newWindow()

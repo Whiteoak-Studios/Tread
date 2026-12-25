@@ -9,12 +9,18 @@ local Step = require("../../Fixtures/DevStep/Step")
 
 local REFUSAL: string = "crowdCap refused on: the dev server started with no tiers.crowd to set"
 
--- Each half drives and gives a figure, so its table prints
+--[[
+    Each half drives and gives a figure, so its table prints
+--]]
+
 local function answer(_: string, _: string?): (boolean, string, { [string]: number }?)
 	return true, "drove and cleaned up", { skipped = 1 }
 end
 
--- How many times a text holds another, as plain text
+--[[
+    How many times a text holds another, as plain text
+--]]
+
 local function count(text: string, part: string): number
 	local found: number = 0
 	local from: number? = string.find(text, part, 1, true)

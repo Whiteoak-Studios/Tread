@@ -14,7 +14,11 @@ local REACH: number = 1.39
 local SHORT: number = 1
 local DEPTH: number = 1 -- The spawn OwnerState's queue, inside the band
 
--- Whether Predict, given a reach, gives a point for a body the gap from the shelf's face
+--[[
+    Whether Predict, given a reach, gives a point for a body the gap from
+    the shelf's face
+--]]
+
 local function found(Slides: any, reach: number): (boolean, any)
 	local settings: any = Slides.settings()
 	settings.mantleReach = reach

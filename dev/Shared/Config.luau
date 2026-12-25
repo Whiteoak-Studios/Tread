@@ -19,7 +19,6 @@ local CRAWL_SPEED: number = 2 -- Studs/s a downed body crawls at
 local JUMP_COOLDOWN: number = 0.5 -- Seconds between jumps, and after a body is built
 local LANDING_LOCK: number = 0.1 -- Seconds after landing before a jump
 local SHOT_LOCK: number = 0.5 -- Seconds after a shot before a sprint
-local FORWARD_ONLY_SPRINT: boolean = true -- Sprint only straight ahead; off, a strafe or a backward move sprints too
 local CONTENT_WAIT: number = 10 -- Seconds a client waits at boot for the test content's folder
 
 local COYOTE_TICKS: number = math.round(COYOTE * SIMULATION_RATE)
@@ -34,10 +33,8 @@ assert(TestContent, `Workspace.TestContent did not arrive within {CONTENT_WAIT} 
 
 --[[
     Frontier Zero's movement rules, run inside Tread's step on the server
-    and in the owner's prediction: the jump pacing, sprint forward only
-    while the flag holds, its post-shot lock, the aim speed, and the downed
-    crawl, which stops while someone revives the body. They allocate
-    nothing and never yield
+    and in the owner's prediction. They set the jump pacing, post-shot
+    lock, aim speed and downed crawl, which stops during a revive
 --]]
 
 local function rules(step: Tread.RuleStep, allow: Tread.Allow): number
@@ -82,9 +79,12 @@ local function rules(step: Tread.RuleStep, allow: Tread.Allow): number
 		block.sinceJump = 0
 	end
 
-	-- Forward only while the flag holds, never while aiming and never inside the post-shot lock
-	local heading: boolean = not FORWARD_ONLY_SPRINT or (command.forward > 0 and command.right == 0)
-	allow.sprint = allow.sprint and heading and not command.aim and block.sinceShot >= SHOT_LOCK_TICKS
+	-- Keep the straight-ahead rule for other modes. Tread handles ground and air direction
+	if step.mode == "Swim" or step.mode == "Ladder" or step.mode == "Mantle" then
+		allow.sprint = allow.sprint and command.forward > 0 and command.right == 0
+	end
+
+	allow.sprint = allow.sprint and not command.aim and block.sinceShot >= SHOT_LOCK_TICKS
 
 	if command.aim then
 		return AIM_SPEED
@@ -92,6 +92,8 @@ local function rules(step: Tread.RuleStep, allow: Tread.Allow): number
 
 	return math.huge
 end
+
+local MantleExclude: { Instance } = { Workspace.Terrain } -- Solid terrain still supports the walk and blocks the hull
 
 local Shared: Tread.Shared = {
 	rates = {
@@ -115,6 +117,8 @@ local Shared: Tread.Shared = {
 		terminal = 138.9,
 		walk = 10,
 		sprint = 18,
+		sprintRamp = 0.5, -- Seconds to build from walk to sprint, 0 for the full speed at once
+		sprintForwardOnly = true, -- Forward and either forward diagonal
 		crouch = 6,
 		swim = 3.04,
 		swimSprint = 6.09,
@@ -139,7 +143,6 @@ local Shared: Tread.Shared = {
 		clearance = 1.45, -- Eye's distance from walls and ceilings
 		clearanceStart = 1.5, -- How far below the hull's top the clearance cast starts
 		lean = 20, -- Degrees either side
-		leanShift = Vector3.new(0.57, -0.1, 0), -- Eye's shift at full lean
 		leanRate = 200, -- Degrees a second, the fastest lean the server accepts
 		headCone = 75, -- Degrees either side of facing
 		ladderDrop = 30, -- Degrees below level a climber's look may point before a climb loses its up part
@@ -151,6 +154,7 @@ local Shared: Tread.Shared = {
 		mantleReach = 2.5, -- Studs past the hull's front a ledge's face may stand for a mantle
 		mantleTime = 0.5,
 		mantleArc = 0.5, -- Studs the mantle's path arches over the top before it settles onto it
+		mantleExclude = MantleExclude,
 		ladderJump = 25,
 		headSlide = 1, -- Studs/s a body slides off another's head
 		lyingBox = { length = 5, width = 2, height = 2, lift = 1 },
@@ -161,10 +165,12 @@ local Shared: Tread.Shared = {
 			boost = 0,
 			friction = 6, -- Studs/s it loses each second
 			slope = 0.5, -- Share of gravity along the ground
+			maxSlope = 35, -- Degrees from level
 			max = 27,
-			stop = 6, -- Studs/s below which it ends
+			stop = 6, -- Horizontal studs/s needed to keep sliding
 			steer = 60, -- Degrees a second
-			cooldown = 2, -- Seconds from its end to the next start
+			hold = 0.2, -- Seconds to hold crouch, in the crouched hull from the press
+			momentum = 0.5, -- Seconds of moving sprint needed before the press
 		},
 	},
 
@@ -178,10 +184,12 @@ local Shared: Tread.Shared = {
 		Mantle = 0,
 	},
 
-	-- Each posture's capsules in the character's own space, and the height the lean and aim pitch tilt the upper body
-	-- about, the DevRig's Waist joint above its lowest point. Each body's radius is the smallest tenth of a stud that
-	-- holds every zone at any pitch and lean, since the dev hit test reads zones only for a shot that meets the body
+	-- Each posture's capsules in the character's own space, tilted above the waist by lean and aim pitch. The dev
+	-- hit test only reads zones after the body is struck, so the body must hold every zone. Stand and Crouch use
+	-- tenths of a stud. Downed keeps 0.01 stud of clearance around the chest for rounding
 	hitShapes = {
+		bend = 40, -- Degrees from level the aim pitch bends the shapes and the drawn torso at most
+
 		Stand = {
 			body = { from = Vector3.new(0, 1, 0), to = Vector3.new(0, 4, 0), radius = 1.7 },
 			zones = {
@@ -203,7 +211,7 @@ local Shared: Tread.Shared = {
 		},
 
 		Downed = {
-			body = { from = Vector3.new(0, 0.6, 1.6), to = Vector3.new(0, 0.6, -1.6), radius = 0.8 },
+			body = { from = Vector3.new(0, 0.6, 2.1), to = Vector3.new(0, 0.6, -2.3), radius = 0.81 },
 			zones = {
 				head = { from = Vector3.new(0, 0.6, -2.2), to = Vector3.new(0, 0.6, -2.5), radius = 0.5 },
 				chest = { from = Vector3.new(0, 0.6, -0.6), to = Vector3.new(0, 0.6, -1.6), radius = 0.8 },
@@ -265,5 +273,27 @@ local Shared: Tread.Shared = {
 		},
 	},
 }
+
+-- The optional local practice place supplies its pool bounds on the always-present test folder.
+-- Read them once on each realm. A streamed-out surface part must never change the owner's water query.
+local low: any = TestContent:GetAttribute("PracticeWaterMin")
+local high: any = TestContent:GetAttribute("PracticeWaterMax")
+if typeof(low) == "Vector3" and typeof(high) == "Vector3" then
+	local corner: Vector3 = low
+	local opposite: Vector3 = high
+	Shared.water = function (x: number, z: number): number?
+		if x >= corner.X and x <= opposite.X and z >= corner.Z and z <= opposite.Z then
+			return opposite.Y
+		end
+
+		return nil
+	end
+
+	-- The two ledges are identical except for this folder's membership in the shared list.
+	local blocked: Instance? = TestContent:FindFirstChild("PracticeRock")
+		or TestContent:WaitForChild("PracticeRock", CONTENT_WAIT)
+	assert(blocked, "The local practice place needs its PracticeRock folder")
+	table.insert(MantleExclude, blocked)
+end
 
 return Shared

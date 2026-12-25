@@ -1,8 +1,7 @@
 --[[
-    The local player's own checkout takes a second rig from the pool as its
-    first-person copy, dressed as the copy, with the world rig hidden on this
-    screen and the copy's head out of view. A second own rig is refused
-    before any hook, and another slot's checkout makes no copy
+    The own checkout dresses a second pooled rig as its first-person copy, the
+    world rig hidden and the copy's head out of view; a second own rig is
+    refused before any hook, and another slot's checkout makes no copy
 --]]
 
 --!strict
@@ -56,7 +55,7 @@ return function (): (boolean, string | nil)
 	local twice: boolean, problem: any = pcall(rigs.checkout, rigs, OTHER, outfit, true)
 	if twice then
 		return false, "A second own checkout was taken"
-	elseif not tostring(problem):find("already the local player's own", 1, true) then
+	elseif not string.find(tostring(problem), "already the local player's own", 1, true) then
 		return false, `A second own checkout failed with the wrong reason: {problem}`
 	elseif #calls ~= 0 then
 		return false, `The refused own checkout made {#calls} hook calls`

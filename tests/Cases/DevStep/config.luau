@@ -28,8 +28,11 @@ local LEVERS: { Load } = {
 	{ scenario = "Spread300", order = "false,true", lever = "bands" },
 }
 
--- Whether a configured load is the one expected, or why not
-local function differs(load: any, expected: Load, Config: any): string?
+--[[
+    Whether a configured load is the one expected, or why not
+--]]
+
+local function differs(load: any, expected: Load, Scenarios: any): string?
 	local order: { string } = {}
 	for _, on: boolean in load.order do
 		table.insert(order, tostring(on))
@@ -41,7 +44,7 @@ local function differs(load: any, expected: Load, Config: any): string?
 		return `{load.scenario} flipping {load.lever}, not {expected.lever}`
 	elseif load.hold ~= nil then
 		return `{load.scenario} holding levers for both its halves`
-	elseif Config.scenarios[load.scenario] == nil then
+	elseif Scenarios[load.scenario] == nil then
 		return `{load.scenario}, which no scenario is`
 	end
 
@@ -52,8 +55,11 @@ end
 local BEFORE_BANDS: string = "20/15,15/10"
 local BEFORE_EDGES: string = "200/220"
 
--- Each place a half can land its viewer point, whose spawn grid the place's attributes lay: the spawn and each corner
--- of the plaza's spawn area
+--[[
+    Each place a half can land its viewer point, whose spawn grid the place's
+    attributes lay: the spawn and each corner of the plaza's spawn area
+--]]
+
 local function landings(plaza: any): { any }
 	local found: { any } = { SPAWN }
 	for _, x: number in { -1, 1 } do
@@ -69,6 +75,7 @@ end
 return function (): (boolean, string | nil)
 	local harness: Harness.Loaded = Harness.load()
 	local Config: any = harness.Config
+	local Scenarios: any = harness.Scenarios
 	local Constants: any = harness.Constants
 	local step: any = Config.step
 
@@ -96,19 +103,19 @@ return function (): (boolean, string | nil)
 	end
 
 	for index: number, expected: Load in LOADS do
-		local problem: string? = differs(step.loads[index], expected, Config)
+		local problem: string? = differs(step.loads[index], expected, Scenarios)
 		if problem then
 			return false, `Load {index} is {problem}`
 		end
 	end
 
-	local npcs: string? = differs(step.npcs, NPCS, Config)
+	local npcs: string? = differs(step.npcs, NPCS, Scenarios)
 	if npcs then
 		return false, `The NPC budget run's load is {npcs}`
 	end
 
 	for index: number, expected: Load in LEVERS do
-		local problem: string? = differs(step.levers[index], expected, Config)
+		local problem: string? = differs(step.levers[index], expected, Scenarios)
 		if problem then
 			return false, `The levers run's load {index} is {problem}`
 		end
@@ -130,14 +137,14 @@ return function (): (boolean, string | nil)
 	local bound: number = Constants.PLAY_BOUND
 	local margin: number = Config.spawn.margin
 	local lift: number = Config.spawn.lift
-	local plaza: any = Config.scenarios.S3.groups[1].spawn
-	local clear: any = Config.scenarios.S9.groups[4].spawn.size / 2
+	local plaza: any = Scenarios.S3.groups[1].spawn
+	local clear: any = Scenarios.S9.groups[4].spawn.size / 2
 	local every: { any } = table.clone(step.loads)
 	table.insert(every, step.npcs)
 	table.move(step.levers, 1, #step.levers, #every + 1, every)
 
 	for _, load: any in every do
-		local scenario: any = Config.scenarios[load.scenario]
+		local scenario: any = Scenarios[load.scenario]
 		if scenario.follow ~= true then
 			return false, `{load.scenario} follows no one, so its half's areas stay where the config has them`
 		end

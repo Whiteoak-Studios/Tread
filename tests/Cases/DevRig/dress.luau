@@ -27,6 +27,7 @@ local SHOWN: { [string]: string } = {
 
 local BARE: { string } = { "LeftHand", "RightHand" } -- Parts no slot covers
 
+-- The color of a rig's part, by the part's name
 local function color(rig: any, name: string): any
 	return rig:FindFirstChild(name).Color
 end

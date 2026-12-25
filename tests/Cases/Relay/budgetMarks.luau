@@ -1,8 +1,7 @@
 --[[
-    Under a relay budget a left viewer's next turn judges a staff member's
-    steps of the run it was left by that run's Invisible mark, in process
-    and on a stand-in worker: one taken off while that run's round is out,
-    one set and taken off again before the next run, and one set after it
+    A left viewer's next turn judges a staff member's steps of the run it was
+    left by that run's Invisible mark, whether taken off while its round is
+    out, set and taken off before the next run, or set after it
 --]]
 
 --!strict
@@ -33,7 +32,10 @@ type Home = "process" | "worker"
 -- The places of the turn viewers the round being sent hands in, and what to do as its worker takes it
 type State = { handed: { vector }, during: (() -> ())? }
 
--- A footstep's lane, from the z it fell on
+--[[
+    A footstep's lane, from the z it fell on
+--]]
+
 local function laneOf(step: any): string
 	local z: number = math.round(step.at.z)
 	for name: string, lane: number in LANES do
@@ -45,7 +47,11 @@ local function laneOf(step: any): string
 	error(`A footstep fell at z {step.at.z}, on no body's lane`)
 end
 
--- The footsteps a client read this run, each as one line, those of the lane given left out
+--[[
+    The footsteps a client read this run, each as one line, those of the
+    lane given left out
+--]]
+
 local function heard(client: any, without: string?): { string }
 	local lines: { string } = {}
 	for _, step: any in client.seen.footsteps do
@@ -57,7 +63,10 @@ local function heard(client: any, without: string?): { string }
 	return lines
 end
 
--- How many of the footsteps a client read this run fell on a lane
+--[[
+    How many of the footsteps a client read this run fell on a lane
+--]]
+
 local function onLane(client: any, name: string): number
 	local count: number = 0
 	for _, step: any in client.seen.footsteps do
@@ -69,7 +78,11 @@ local function onLane(client: any, name: string): number
 	return count
 end
 
--- Whether a run passed a key's viewer to anti-ESP, which is how the case knows the budget left it
+--[[
+    Whether a run passed a key's viewer to anti-ESP, which is how the case
+    knows the budget left it
+--]]
+
 local function left(harness: any, key: any): boolean
 	for _, call: any in harness.passed do
 		if call.key == key then
@@ -89,6 +102,11 @@ end
 local function pooled(state: State): any
 	local Wire: any = Environment.load(WIRE)
 	local pool: any = {}
+
+	--[[
+	    A stand-in pool whose send keeps the handed-in places and whose
+	    deliver runs the state's during first
+	--]]
 
 	function pool.new(count: number, name: string, remote: any, settings: any): any
 		local built: any = StandIn.new(count, name, remote, settings)
@@ -123,7 +141,11 @@ local function pooled(state: State): any
 	return pool
 end
 
--- Runs one scenario with the viewers' views where home puts them, giving why the turn after the wait heard otherwise
+--[[
+    Runs one scenario with the viewers' views where home puts them, giving
+    why the turn after the wait heard otherwise
+--]]
+
 local function drive(scenario: Scenario, home: Home): string?
 	local state: State = { handed = {}, during = nil }
 	local Harness: any = Layouts.harness(pooled(state))
@@ -162,6 +184,11 @@ local function drive(scenario: Scenario, home: Home): string?
 	end
 
 	local run: number = 0
+
+	--[[
+	    Walks every body a pace, back and forth, and takes a run
+	--]]
+
 	local function walk()
 		run += 1
 		local pace: number = run % 2 == 0 and -PACE or PACE
@@ -183,8 +210,11 @@ local function drive(scenario: Scenario, home: Home): string?
 		walk()
 	end
 
-	-- Whether the round being delivered left the viewer: in process its pass came in the run, and on the worker its hand
-	-- went to no round
+	--[[
+	    Whether the round being delivered left the viewer: in process its
+	    pass came in the run, and on the worker its hand went to no round
+	--]]
+
 	local function leftNow(): boolean
 		if home == "process" then
 			return left(harness, viewer.viewer.key)

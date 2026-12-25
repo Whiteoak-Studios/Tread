@@ -1,8 +1,7 @@
 --[[
-    Engine.casts builds the step's casts from a game's collision key: its
-    own functions crossed over through wrap, engine casts over its include
-    list when it gives none, and a refusal for neither, part of the four or
-    a key that is no table
+    Engine.casts builds the step's casts from a game's collision key: its own
+    functions through wrap, engine casts over its include list without them,
+    and a refusal for neither, part of the four or a key that is no table
 --]]
 
 --!strict
@@ -15,6 +14,7 @@ local ENGINE: string = "src/Step/Engine.luau"
 local ENGINE_ABSENT: string = "attempt to index nil with 'new'" -- Lune's failure at RaycastParams.new, which it lacks
 local DISTANCE: number = 2.5
 
+-- A cast that meets nothing
 local function cast(): nil
 	return nil
 end

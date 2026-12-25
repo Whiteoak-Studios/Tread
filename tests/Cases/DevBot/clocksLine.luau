@@ -51,7 +51,11 @@ local ORDER: { string } = {
 	"back",
 }
 
--- A read whose relayClocks gives each section its place in the order times seconds, as last and as p95
+--[[
+    A read whose relayClocks gives each section its place in the order times
+    seconds, as last and as p95
+--]]
+
 local function read(seconds: number): { [string]: any }
 	local clocks: { [string]: any } = {}
 	for index: number, name: string in ORDER do

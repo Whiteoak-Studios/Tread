@@ -11,8 +11,8 @@ local Fields = require(script.Parent.Fields)
 local State = require(script.Parent.Parent.Step.State)
 
 local MOVE_STEPS: number = Constants.MOVE_STEPS
-local YAW_SCALE: number = Constants.ANGLE_STEPS / (2 * math.pi) -- Steps a radian of yaw
-local PITCH_SCALE: number = Constants.PITCH_LIMIT / (math.pi / 2) -- Steps a radian of pitch, a quarter turn at 90°
+local YAW_SCALE: number = Constants.YAW_SCALE -- Steps a radian of yaw
+local PITCH_SCALE: number = Constants.COMMAND_PITCH_SCALE -- Steps a radian of pitch, a quarter turn at 90°
 
 -- Each button's bit in a command's buttons
 local JUMP: number = 0
@@ -96,6 +96,7 @@ local function steps(value: number, scale: number, limit: number): number
 	return math.clamp(math.round(value * scale), -limit, limit)
 end
 
+-- A button's bit at position in a command's buttons while it is down, and 0 while it is up
 local function flag(on: boolean, position: number): number
 	return on and 2 ^ position or 0
 end

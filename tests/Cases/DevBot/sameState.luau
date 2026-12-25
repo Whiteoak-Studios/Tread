@@ -37,6 +37,11 @@ local FORWARD: number = math.sqrt(1 - DRIFT * DRIFT) -- So the move's length sta
 -- The run's ticks come faster than real time, so the Move's rate is raised past what they send in a real second
 local MOVES_A_SECOND: number = 10000
 
+--[[
+    Steers a command from its tick alone, so the bot and the player send the
+    same stream
+--]]
+
 local function steer(command: any, tick: number, _: vector)
 	local phase: number = tick % LEG
 
@@ -48,7 +53,11 @@ local function steer(command: any, tick: number, _: vector)
 	command.yaw = SWAY * math.sin(tick / SWAY_TICKS)
 end
 
--- The first way two states differ, the bot's moved by the offset, or nil when none does
+--[[
+    The first way two states differ, the bot's moved by the offset, or nil when
+    none does
+--]]
+
 local function differs(mine: any, theirs: any, offset: number): string?
 	local root: any = theirs.root - mine.root
 
@@ -66,6 +75,7 @@ local function differs(mine: any, theirs: any, offset: number): string?
 end
 
 return function (): (boolean, string | nil)
+	-- A Move rate the run's fast ticks never pass
 	local rig: Rig.Rig = Rig.new(function (_: any, settings: any)
 		settings.rates.move = { perSecond = MOVES_A_SECOND, burst = MOVES_A_SECOND }
 	end)
@@ -93,6 +103,7 @@ return function (): (boolean, string | nil)
 	local playerCharacter: any = server:create(player, rig:at(PLAYER_X, START_Z))
 	local botCharacter: any = server:create(volt, rig:at(BOT_X, START_Z))
 
+	-- Both tick in a stage of their own, directly after the relay's
 	server:addStage("bots", "relay", function (tick: number)
 		playerBot:tick(tick)
 		botBot:tick(tick)

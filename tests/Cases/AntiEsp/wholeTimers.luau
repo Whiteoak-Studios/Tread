@@ -1,8 +1,7 @@
 --[[
-    Running whole, a slice's sleepers' timers stop at the deadline, read
-    before each, the cut slice testing nothing; the next slice tests the
-    oldest held sleepers its timers took before taking the rest, oldest
-    first, which the slice after it tests
+    Running whole, a slice's sleeper timers stop at the deadline, read before
+    each, testing nothing; the next tests the oldest held sleepers they took,
+    then takes the rest, oldest first, which the slice after it tests
 --]]
 
 --!strict
@@ -46,13 +45,20 @@ return function (): (boolean, string | nil)
 		heads[index] = vector.create(at.x, box.lift, at.z - box.length / 2)
 	end
 
+	--[[
+	    The relay's ask about the first count sleepers
+	--]]
+
 	local function ask(count: number)
 		for index: number = 1, count do
 			AntiEsp.isHidden(viewer, sleepers[index])
 		end
 	end
 
-	-- Which sleepers a slice cast at, each by its head ray
+	--[[
+	    Which sleepers a slice cast at, each by its head ray
+	--]]
+
 	local function tested(): { [number]: boolean }
 		local found: { [number]: boolean } = {}
 		for index: number, head: vector in heads do

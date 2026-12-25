@@ -1,8 +1,7 @@
 --[[
-    character:sleep turns the character into a sleeper in its slot, Invisible
-    cleared, which getAll lists and sampleAt answers lying; destroy after it
-    keeps the slot; sleeper:wake stands a new character up there with its
-    history seeded lying and the epoch moved on; past the share sleep is nil
+    character:sleep makes a visible sleeper in its slot that getAll lists and
+    sampleAt answers lying, kept by destroy; sleeper:wake stands a new one up
+    there, history seeded lying, epoch moved on; past the share sleep is nil
 --]]
 
 --!strict

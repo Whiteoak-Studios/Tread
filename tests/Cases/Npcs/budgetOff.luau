@@ -21,7 +21,10 @@ type Refusal = {
 	refusal: string,
 }
 
--- Why a call that should refuse ran, or failed with another message, or nil
+--[[
+    Why a call that should refuse ran, or failed with another message, or nil
+--]]
+
 local function refuses(refusal: Refusal): string?
 	local ran: boolean, message: any = pcall(refusal.call)
 	if ran then
@@ -33,7 +36,11 @@ local function refuses(refusal: Refusal): string?
 	return nil
 end
 
--- The NPCs of one stage, made and commanded to walk ahead the same way on every stage
+--[[
+    The NPCs of one stage, made and commanded to walk ahead the same way on
+    every stage
+--]]
+
 local function walkers(stage: any): { any }
 	local order: any = stage.order()
 	order.forward = 1

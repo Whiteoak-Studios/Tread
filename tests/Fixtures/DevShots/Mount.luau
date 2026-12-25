@@ -5,18 +5,15 @@
 --]]
 
 --!strict
-local fs = require("@lune/fs")
-local luau = require("@lune/luau")
 local roblox: any = require("@lune/roblox") -- Its typedefs leave out the datatypes
-local task = require("@lune/task")
 
 local Handle = require("../Client/Handle")
+local Kit = require("../Exploits/Kit")
 
 local SHOTS: string = "dev/Client/Shots.luau"
 local CONFIG: string = "dev/Client/Config.luau"
 local BALLISTICS: string = "dev/Shared/Ballistics.luau"
 local BALLISTICS_CONFIG: string = "dev/Shared/BallisticsConfig.luau"
-local DATATYPE: string = "^%u" -- A name Lune's library holds a Roblox datatype, Enum or Instance under
 local MODULUS: number = 2 ^ 31 - 1 -- Park and Miller's minimal standard, as the bot harness draws
 local MULTIPLIER: number = 48271
 
@@ -35,24 +32,22 @@ export type Sampled = {
 export type Mounted = {
 	rig: Handle.Rig,
 	Shots: any,
+	Ballistics: any,
+	pose: any, -- The drawn state the shooter's placement reads
+	placed: (slot: any, feet: vector, pitch: number) -> any,
 	shoot: (slot: number) -> (), -- The dev server's shoot reaching this client
 	reports: { Report },
 	sampled: { Sampled },
 }
 
--- Options for a mount: the shooter's config in place of the dev client's, and the input sample run before it
+-- Options for a mount: the shooter's config in place of the dev client's, the input sample run before it, and the shared
+-- table's hitShapes.bend, degrees
 export type Options = {
 	shots: { [string]: any }?,
 	input: ((command: { [string]: any }) -> ())?,
+	bend: number?,
+	hitShapes: { [string]: any }?, -- A game's entire table in place of the example and its bend
 }
-
-local function create(className: string, name: string, parent: any): any
-	local instance: any = roblox.Instance.new(className)
-	instance.Name = name
-	instance.Parent = parent
-
-	return instance
-end
 
 -- A stand-in for Roblox's Random over Park and Miller's generator, drawing a number between two
 local FakeRandom = {
@@ -73,6 +68,18 @@ local FakeRandom = {
 }
 
 local Mount = {}
+
+--[[
+    An instance of a class, named and parented
+--]]
+
+local function create(className: string, name: string, parent: any): any
+	local instance: any = roblox.Instance.new(className)
+	instance.Name = name
+	instance.Parent = parent
+
+	return instance
+end
 
 --[[
     A started rig whose input sample runs the options' input, reads the
@@ -125,31 +132,8 @@ function Mount.new(options: Options?): Mounted
 	files[config] = CONFIG
 	files[shots] = SHOTS
 
-	local function load(target: any): any
-		local result: any = results[target]
-		if result ~= nil then
-			return result
-		end
-
-		local path: string? = files[target]
-		if not path then
-			return rig.globals.require(target)
-		end
-
-		local scope: { [string]: any } = { game = dataModel, script = target, require = load, task = task }
-		for name: string, value: any in roblox do
-			if name:match(DATATYPE) then
-				scope[name] = value
-			end
-		end
-
-		scope.Random = FakeRandom
-
-		local chunk: () -> any = luau.load(fs.readFile(path), { debugName = path, environment = scope })
-		results[target] = chunk()
-
-		return results[target]
-	end
+	local load: (target: any) -> any =
+		Kit.loader(dataModel, files, results, rig.globals.require, { Random = FakeRandom })
 
 	local shotsConfig: { [string]: any }? = given.shots
 	if shotsConfig then
@@ -186,12 +170,21 @@ function Mount.new(options: Options?): Mounted
 		})
 	end
 
+	if given.hitShapes then
+		rig.shared.hitShapes = given.hitShapes
+	else
+		rig.shared.hitShapes.bend = given.bend
+	end
+
 	rig.start()
 	Shots.start(rig.handle, rig.shared)
 
 	return {
 		rig = rig,
 		Shots = Shots,
+		Ballistics = load(dev.Ballistics),
+		pose = load(shots.Store).pose,
+		placed = load(shots.Placement).placed,
 		reports = reports,
 		sampled = sampled,
 

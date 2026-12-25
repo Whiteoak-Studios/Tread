@@ -30,6 +30,7 @@ return function (): (boolean, string | nil)
 	local handle: any = rig.handle
 	rig.handshake()
 
+	-- The platform's place on a tick, rising from its press up to its top and at rest before any press
 	local function path(tick: number, calledAt: number?): any
 		if calledAt == nil then
 			return roblox.Vector3.new(0, 0, 0)

@@ -27,7 +27,7 @@ local CLIENT_GRACE_SECONDS: number = Config.clientGraceSeconds
 local PERCENTILES: { number } = Config.percentiles
 local SEPARATOR: string = "; " -- Between the figures of one report line
 local RECEIVING: { string } = { "receiv", "recv", "incoming" } -- What a StatsItem's lowercased name holds to be read
-local MILLISECONDS: number = 1000 -- A second's, which the frame figures take each frame's delta in
+local MILLISECONDS: number = Frames.MILLISECONDS -- A second's, which the frame figures take each frame's delta in
 local FRAME_STEP: string = "ArmFrames" -- The render step a steady window samples its frames on
 
 -- A render step ahead of every other, as the dev client's receive binds, so each frame's heap reads as the frame begins

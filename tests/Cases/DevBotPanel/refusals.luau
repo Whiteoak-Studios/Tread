@@ -1,8 +1,7 @@
 --[[
-    The bot panel refuses a spawn while a live run goes, a spawn builds or
-    a run's bots are on the server, then a count past its cap alone or with
-    its bots, each before it builds, and the live panel refuses a run while
-    the bot panel's bots are on the server
+    The bot panel refuses a spawn while a live run goes, a spawn builds, a
+    run's bots are on the server, or a count passes its cap alone or with its
+    bots, each before it builds; the live panel refuses runs beside panel bots
 --]]
 
 --!strict
@@ -33,11 +32,18 @@ type Panel = {
 	game: any,
 }
 
+--[[
+    The state a spawn meets with no run going, nothing building and no bots
+--]]
+
 local function idle(): { [string]: any }
 	return { running = nil, building = false, made = 0, foreign = 0 }
 end
 
--- A state with one field changed from the idle one's
+--[[
+    A state with one field changed from the idle one's
+--]]
+
 local function with(field: string, value: any): { [string]: any }
 	local state: { [string]: any } = idle()
 	state[field] = value
@@ -45,7 +51,11 @@ local function with(field: string, value: any): { [string]: any }
 	return state
 end
 
--- The panel started over a stand-in dev game, fleet and dev scope, with no character for anyone
+--[[
+    The panel started over a stand-in dev game, fleet and dev scope, with no
+    character for anyone
+--]]
+
 local function start(): Panel
 	local loaded: Harness.Loaded = Harness.load()
 	local dataModel: any = loaded.game
@@ -56,6 +66,7 @@ local function start(): Panel
 	local running: { string? } = { nil }
 	local built: number = 0
 
+	-- A stand-in inbound endpoint that keeps the panel's listener under name
 	local function listen(name: string): any
 		return {
 			on = function (callback: Callback): () -> ()

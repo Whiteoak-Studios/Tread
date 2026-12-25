@@ -29,6 +29,7 @@ local function behind(rig: any, back: number): any
 	return root.Position - root.LookVector * back
 end
 
+-- How far apart two points or directions are
 local function apart(a: any, b: any): number
 	return (a - b).Magnitude
 end

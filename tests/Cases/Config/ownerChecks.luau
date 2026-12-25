@@ -33,7 +33,7 @@ return function (): (boolean, string | nil)
 	local Config = Environment.load(CONFIG)
 	local Example = Environment.load(EXAMPLE)
 
-	-- Left out whole, as every game before them
+	-- Left out whole, no owner table and no bots table
 	local plain: boolean, plainFailure: any = pcall(Config.server, Example.shared(), Example.server())
 	if not plain then
 		return false, `Config.server refused settings with no owner and no bots: {plainFailure}`

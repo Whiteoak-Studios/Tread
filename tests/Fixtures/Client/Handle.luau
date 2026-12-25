@@ -8,15 +8,14 @@
 local roblox: any = require("@lune/roblox") -- Its typedefs leave out the datatypes and implementProperty
 
 local Environment = require("../../Environment")
-local Past = require("../Codec/Past")
 local Pool = require("./Pool")
+local Relay = require("./Relay")
 
 local GLOBALS: string = "tests/Fixtures/Environment/Globals.luau"
 local RIGS: string = "ReplicatedStorage.Packages.Tread.Client.Rigs" -- Where the handle requires its rig pool
 local PLAYER: string = "Player" -- The local player's name, as the mock joins its client
 local STEPS: number = 3 -- Mock steps a flushed send takes to reach the other side's listener
 local SERVER_TICK: number = 100 -- The server tick the handshake names
-local WIRE: number = 2 ^ 16 -- The values a block's u16 sequence and tick hold
 local BUFFER_BYTES: number = 128 -- Past the largest OwnerState
 
 -- What the device says of itself, as GuiService and UserInputService give it
@@ -30,6 +29,7 @@ export type Device = {
 export type Options = {
 	device: Device?, -- A desktop's unless given
 	start: boolean?, -- False leaves Client.start to the case
+	clock: (() -> number)?, -- Where the client reads elapsed seconds in a timed case
 }
 
 export type Rig = { [string]: any }
@@ -97,7 +97,11 @@ roblox.implementMethod("Player", "Kick", function (player: any, message: string)
 	Kicks[player] = message
 end)
 
--- A copy all the way down, since the handle and the interpolation refill their own tables
+--[[
+    A copy all the way down, since the handle and the interpolation refill
+    their own tables
+--]]
+
 local function copy(value: any): any
 	if type(value) ~= "table" then
 		return value
@@ -124,7 +128,8 @@ function Handle.new(options: Options?): Rig
 	local device: Device = given.device or DESKTOP
 	local pool: any = Pool.new()
 
-	local globals: any = Environment.load(GLOBALS, { [RIGS] = pool.module })
+	local timing: Environment.Options? = given.clock and { globals = { os = { clock = given.clock } } } or nil
+	local globals: any = Environment.load(GLOBALS, { [RIGS] = pool.module }, timing)
 	local dataModel: any = globals.game
 	local packages: any = dataModel:GetService("ReplicatedStorage").Packages
 	local tread: any = packages.Tread
@@ -204,11 +209,21 @@ function Handle.new(options: Options?): Rig
 		end
 	)
 
+	--[[
+	    Steps the mock as far as a flushed send takes to reach the other
+	    side's listener
+	--]]
+
 	function rig.step()
 		for _ = 1, STEPS do
 			mock:step()
 		end
 	end
+
+	--[[
+	    Starts the client on the shared and client tables, keeping its handle,
+	    and lets what it sent reach the server
+	--]]
 
 	function rig.start(): any
 		rig.handle = rig.Client.start(shared, client)
@@ -217,19 +232,31 @@ function Handle.new(options: Options?): Rig
 		return rig.handle
 	end
 
-	-- Fires a server-to-client message at the local player, flushes it and lets it arrive
+	--[[
+	    Fires a server-to-client message at the local player, flushes it and
+	    lets it arrive
+	--]]
+
 	function rig.send(name: string, ...: any)
 		server[name].fire(mock.players[1], ...)
 		server.flush()
 		rig.step()
 	end
 
-	-- The server's handshake, with the shared table's own hash unless another is given
+	--[[
+	    The server's handshake, with the shared table's own hash unless
+	    another is given
+	--]]
+
 	function rig.handshake(hash: number?)
 		rig.send("Shared", hash or Config.hash(shared), SERVER_TICK)
 	end
 
-	-- Slot table entries, each { slot, generation, rig?, player? }, a rig of nil freeing the slot
+	--[[
+	    Slot table entries, each { slot, generation, rig?, player? }, a rig of
+	    nil freeing the slot
+	--]]
+
 	function rig.slots(list: { { [string]: any } })
 		local entries: { any } = {}
 
@@ -242,12 +269,19 @@ function Handle.new(options: Options?): Rig
 		rig.send("Slots", entries)
 	end
 
-	-- The local player's own slot taken
+	--[[
+	    The local player's own slot taken
+	--]]
+
 	function rig.own(slot: number, generation: number)
 		rig.slots({ { slot = slot, generation = generation, rig = "A", player = player } })
 	end
 
-	-- A step state at rest where the server says the body is, after the command and on the tick given
+	--[[
+	    A step state at rest where the server says the body is, after the
+	    command and on the tick given
+	--]]
+
 	function rig.body(position: vector, command: number, tick: number): any
 		local state: any = State.new()
 		state.position = position
@@ -259,7 +293,11 @@ function Handle.new(options: Options?): Rig
 		return state
 	end
 
-	-- An OwnerState of a state, its buffer exactly as long as Volt hands it over
+	--[[
+	    An OwnerState of a state, its buffer exactly as long as Volt hands it
+	    over
+	--]]
+
 	function rig.owner(state: any, depth: number?)
 		local scratch: buffer = buffer.create(BUFFER_BYTES)
 		state.depth = depth or 1
@@ -270,7 +308,11 @@ function Handle.new(options: Options?): Rig
 		rig.send("Owner", data)
 	end
 
-	-- A death message: the dying slot and generation, the body's, and the push's direction
+	--[[
+	    A death message: the dying slot and generation, the body's, and the
+	    push's direction
+	--]]
+
 	function rig.death(slot: number, generation: number, body: number, bodyGeneration: number, push: vector)
 		local character: number, lying: number, pushX: number, pushY: number, pushZ: number =
 			Reliable.writeDeath(slot, generation, body, bodyGeneration, push)
@@ -278,114 +320,14 @@ function Handle.new(options: Options?): Rig
 		rig.send("Death", character, lying, pushX, pushY, pushZ)
 	end
 
-	-- A state word for a record, every field at rest but those given
-	function rig.word(fields: { [string]: any }): number
-		local word: { [string]: any } = {
-			mode = "Ground",
-			posture = "Stand",
-			sprint = false,
-			aim = false,
-			waterLevel = "Dry",
-			jumps = 0,
-			lands = 0,
-			heavy = false,
-			epoch = 0,
-		}
-
-		for name: string, value: any in fields do
-			word[name] = value
-		end
-
-		return StateWord.pack(word)
-	end
+	-- The state word of a relay record, and the relay block, each written with the codecs loaded above
+	Relay.attach(rig, Block, Constants, Fields, Record, StateWord, layout, limits)
 
 	--[[
-	    Sends one relay block. Its tick is required and its sequence counts
-	    up from 1. Reveals and hides are { slot, generation, kind }, a reveal
-	    with a past as the Past fixture lays it out; looks
-	    are { slot, generation, outfit?, held? }; records are Record fields
-	    by name, every one but slot, generation and position optional;
-	    footsteps are Block's
+	    Runs frames of the seconds given each, a simulation tick's unless
+	    given
 	--]]
 
-	function rig.relay(spec: { [string]: any })
-		local block: any = Block.new()
-		rig.sequence += 1
-		block.sequence = rig.sequence % WIRE
-		block.tick = spec.tick % WIRE
-
-		local hides: { any } = spec.hides or {}
-		Past(block, spec.reveals or {}, Record, Constants, limits)
-		block.hides, block.hideCount = hides, #hides
-
-		local looks: { any } = spec.looks or {}
-		local partBytes: number = Constants.MAX_LOOK + Constants.MAX_HELD
-		local parts: buffer = buffer.create(math.max(#looks, 1) * partBytes)
-
-		for index: number, look: { [string]: any } in looks do
-			local at: number = (index - 1) * partBytes
-			local entry: { [string]: any } = {
-				slot = look.slot,
-				generation = look.generation,
-				look = false,
-				lookData = parts,
-				lookAt = at,
-				lookLength = 0,
-				held = false,
-				heldData = parts,
-				heldAt = at + Constants.MAX_LOOK,
-				heldLength = 0,
-			}
-
-			if look.outfit then
-				entry.look = true
-				entry.lookLength = Fields.write(layout.slot, look.outfit, parts, at)
-			end
-
-			if look.held then
-				entry.held = true
-				entry.heldLength = Fields.write(layout.held, look.held, parts, at + Constants.MAX_LOOK)
-			end
-
-			block.looks[index] = entry
-		end
-
-		block.lookCount = #looks
-
-		local records: { any } = spec.records or {}
-		local recordData: buffer = buffer.create(math.max(#records, 1) * Constants.RECORD_BYTES)
-
-		for index: number, fields: { [string]: any } in records do
-			local record: { [string]: any } = Record.new()
-			for name: string, value: any in fields do
-				record[name] = value
-			end
-
-			Record.write(record, recordData, (index - 1) * Constants.RECORD_BYTES, limits)
-			block.records[index] = (index - 1) * Constants.RECORD_BYTES
-		end
-
-		block.recordData, block.recordCount = recordData, #records
-
-		local steps: { any } = spec.footsteps or {}
-		local stepData: buffer = buffer.create(math.max(#steps, 1) * Constants.FOOTSTEP_BYTES)
-
-		for index: number, step: any in steps do
-			Block.writeFootstep(step, stepData, (index - 1) * Constants.FOOTSTEP_BYTES)
-			block.footsteps[index] = (index - 1) * Constants.FOOTSTEP_BYTES
-		end
-
-		block.footstepData, block.footstepCount = stepData, #steps
-
-		local data: buffer = buffer.create(Constants.MAX_RELAY_BYTES)
-		local bytes: number = Block.write(block, data)
-		local exact: buffer = buffer.create(bytes)
-		buffer.copy(exact, 0, data, 0, bytes)
-
-		rig.send("Relay", exact)
-	end
-
-	-- Runs frames of the seconds given each, a simulation tick's unless given
 	function rig.frames(count: number, dt: number?)
 		for _ = 1, count do
 			for _, callback: (dt: number) -> () in table.clone(frames) do
@@ -394,7 +336,10 @@ function Handle.new(options: Options?): Rig
 		end
 	end
 
-	-- The message the local player was kicked with, nil while it hasn't been
+	--[[
+	    The message the local player was kicked with, nil while it hasn't been
+	--]]
+
 	function rig.kicked(): string?
 		return Kicks[player]
 	end

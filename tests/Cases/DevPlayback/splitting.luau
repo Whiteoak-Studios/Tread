@@ -141,7 +141,7 @@ return function (): (boolean, string | nil)
 	local tookMissing: boolean, missingReason: any = missing:take()
 	if tookMissing then
 		return false, "A clip with its second part missing was taken"
-	elseif not tostring(missingReason):find(`part 2 of {#tickParts}`, 1, true) then
+	elseif not string.find(tostring(missingReason), `part 2 of {#tickParts}`, 1, true) then
 		return false, `The missing part's refusal did not name it: {missingReason}`
 	end
 

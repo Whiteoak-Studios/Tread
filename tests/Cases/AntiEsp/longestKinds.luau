@@ -15,7 +15,7 @@ local PLAYER_COST: number = 1 -- And a ray to a player
 
 -- Each part's lying share and budget and its players, every pair new and due in one slice, and by the guard the
 -- sleeper and player rays it casts. Every ray is open, so a test casts one
-local PARTS: { { share: number, budget: number, players: number, sleeperRays: number, playerRays: number } } = {
+local PARTS: { Part } = {
 	-- Both sleepers end at 6, and the first player test takes the sleepers' 3, which would end at 9, past 8.5
 	{ share = 8.5, budget = 8.5, players = 3, sleeperRays = 2, playerRays = 0 },
 	-- One sleeper ends at 3, and a second would end at 6, past the share. The first player test takes its 3, ending
@@ -23,8 +23,16 @@ local PARTS: { { share: number, budget: number, players: number, sleeperRays: nu
 	{ share = 3.5, budget = 10.5, players = 10, sleeperRays = 1, playerRays = 7 },
 }
 
+type Part = {
+	share: number,
+	budget: number,
+	players: number,
+	sleeperRays: number,
+	playerRays: number,
+}
+
 return function (): (boolean, string | nil)
-	for index: number, part in PARTS do
+	for index: number, part: Part in PARTS do
 		local time: number = 0 -- The case's clock, which only a cast ray moves on
 
 		local Harness: any = Environment.load(HARNESS)

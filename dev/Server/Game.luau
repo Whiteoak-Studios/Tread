@@ -16,17 +16,20 @@ local Tread = require(Packages.Tread)
 
 local Network = require(ReplicatedStorage.Shared.Network.Server)
 
+local Characters = require(Packages.Tread.Server.Characters)
 local Relay = require(Packages.Tread.Server.Relay)
 
 local Corrections = require(ServerScriptService.Server.Corrections)
 local Elevator = require(ReplicatedStorage.Shared.Dev.Elevator)
 local Forward = require(ServerScriptService.Server.Forward)
+local Recovery = require(ServerScriptService.Server.Recovery)
 local Requests = require(ServerScriptService.Server.Fixtures.Requests)
 local Shared = require(ReplicatedStorage.Shared.Dev.Config)
 local Shots = require(ServerScriptService.Server.Fixtures.Shots)
 local Spawns = require(ServerScriptService.Server.Spawns)
 
 local SETTINGS = require(ServerScriptService.Server.Config.Tread)
+local TELEPORT_TICKS: number = math.ceil(SETTINGS.teleport.timeout * Shared.rates.simulation)
 local STREAM_TIMEOUT: number = require(ServerScriptService.Server.Config.Spawns).streamTimeout
 local PRESS_RATE: { perSecond: number, burst: number } = require(ServerScriptService.Server.Config.Press).rate
 
@@ -47,6 +50,7 @@ local Game = {}
 -- Builds a player's character at a spawn into their life record, counting their corrections from their first one
 local function build(server: Tread.Server, player: Player, at: CFrame, life: Life): Tread.Character
 	local character: Tread.Character = server:create(player, at)
+	Recovery.track(character, at, Characters.stateOf(character))
 	life.character = character
 	Corrections.add(player)
 
@@ -196,7 +200,10 @@ function Game.start()
 		rewind = SETTINGS.rewind,
 		teleport = SETTINGS.teleport,
 		bots = SETTINGS.bots,
-		beforeCommand = Shots.queue,
+		beforeCommand = function (character: Tread.Character, command: Tread.Command)
+			Recovery.check(character, TELEPORT_TICKS)
+			Shots.queue(character, command)
+		end,
 	}
 
 	local server: Tread.Server = Tread.startServer(Shared, settings)
@@ -258,6 +265,22 @@ function Game.characterOf(player: Player): Tread.Character?
 	end
 
 	return life.character
+end
+
+--[[
+    The first real player holding a character, with it, or nil while no
+    player has one
+--]]
+
+function Game.firstPlayer(): (Player?, Tread.Character?)
+	for _, player: Player in Players:GetPlayers() do
+		local character: Tread.Character? = Game.characterOf(player)
+		if character then
+			return player, character
+		end
+	end
+
+	return nil, nil
 end
 
 --[[

@@ -1,8 +1,7 @@
 --[[
-    A player the withheld frames carry is drawn marked withheld and
-    outlined, dropped once 4 relay intervals pass with no withheld record of
-    it, and a reveal on the observed frames ends its withholding and keeps
-    it drawn
+    A player the withheld frames carry is drawn withheld and outlined,
+    dropped after 4 relay intervals with no withheld record of it, and a
+    reveal on the observed frames ends its withholding and keeps it drawn
 --]]
 
 --!strict
@@ -33,6 +32,7 @@ return function (): (boolean, string | nil)
 		spawned[slot.id] = slot
 	end)
 
+	-- A slot's record on a tick, apart from the other slot's and a stud along Z for each tick past the keyframe
 	local function record(slot: number, tick: number): { [string]: any }
 		return { slot = slot, generation = GENERATION, position = vector.create(slot, 0, tick - K) }
 	end

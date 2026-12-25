@@ -1,8 +1,7 @@
 --[[
-    A called path runs from the call's tick on the ticks from it on, and
-    from the call before it on the earlier ticks, with no call before both;
-    a newer call pushes the oldest out, an older one fills the place of the
-    one before, a repeat changes nothing, and a ride feels a call at once
+    A called path runs from the latest call on its ticks and the one before
+    on earlier ones; a newer call pushes the oldest out, an older one takes
+    the earlier place, a repeat changes nothing, and a ride feels a call at once
 --]]
 
 --!strict

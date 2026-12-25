@@ -34,6 +34,10 @@ local OURS: { { number } } = {
 local QUERIES: { number } = { 2, 2, 1, 1 }
 local HITS: { number } = { 1, 2, 1, 1 }
 
+--[[
+    The results as a run streams them, each record's values in order as f64s
+--]]
+
 local function stream(records: { { number } }): buffer
 	local made: buffer = buffer.create(#records * RECORD_BYTES)
 	for record: number, values: { number } in records do
@@ -45,7 +49,10 @@ local function stream(records: { { number } }): buffer
 	return made
 end
 
--- The same bytes with one value of one query, both from 1, rewritten
+--[[
+    The same bytes with one value of one query, both from 1, rewritten
+--]]
+
 local function changed(base: buffer, query: number, field: number, value: number): buffer
 	local copy: buffer = buffer.create(buffer.len(base))
 	buffer.copy(copy, 0, base)

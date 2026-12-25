@@ -1,8 +1,7 @@
 --[[
-    The fixture hit test refuses a render time past the 500 ms cap as cap
-    and one past the history as history, a shot from a hotbar slot with no
-    fixture weapon misses as unarmed, and a claim far older than the band is
-    flown at the expected time; the fixtures refuse calls before and twice
+    The fixture hit test refuses a render time past the cap or the history,
+    an unarmed shot misses, and a claim far older than the band flies at the
+    expected time; the fixtures refuse a call before start and a second start
 --]]
 
 --!strict

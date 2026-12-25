@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 local Work = require(ServerScriptService.Server.Parallel.Work)
 
 local PIECE_BYTES: number = require(ServerScriptService.Server.Config.Parallel).step.pieceBytes
+local NONE: number = 0 -- Each count, byte total, hash and time a failed answer fires in place of its own
 
 -- The template sits in the dev server's Parallel folder with no index, so only a clone the pool parents ever works
 local found: Actor? = script:GetActor()
@@ -165,7 +166,7 @@ end
 -- P9: whether this worker's own include list holds the main thread's instances in their order, with both counts
 actor:BindToMessage(Work.CHECK, function (event: BindableEvent, sent: { Instance })
 	if not Shared then
-		event:Fire(worker, false, 0, #sent, `it needs {Work.CONFIG}, which failed`)
+		event:Fire(worker, false, NONE, #sent, `it needs {Work.CONFIG}, which failed`)
 		return
 	end
 
@@ -222,7 +223,7 @@ actor:BindToMessageParallel(
 		end)
 
 		if not ran then
-			done:Fire(worker, 0, 0, 0, tostring(failure))
+			done:Fire(worker, NONE, NONE, NONE, tostring(failure))
 		end
 	end
 )

@@ -1,8 +1,7 @@
 --[[
     The fixture loot, swing and build are judged from the server's cleared
-    eye: a claimed source away from it is refused as source, a point past
-    the reach from the eye as reach though the claim lies within reach of
-    it, and a piece over a character's hull as overlap
+    eye, refusing a claimed source away from it as source, a point past reach
+    from the eye as reach, and a piece over a character's hull as overlap
 --]]
 
 --!strict
@@ -63,6 +62,7 @@ return function (): (boolean, string | nil)
 		return false, "Requests.start ran a second time"
 	end
 
+	-- A point some studs straight ahead of the eye, along -Z
 	local function ahead(studs: number): any
 		return eye + roblox.Vector3.new(0, 0, -studs)
 	end

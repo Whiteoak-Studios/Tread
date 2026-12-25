@@ -6,6 +6,7 @@
 
 --!strict
 --!native
+local Bounds = require(script.Parent.Parent.Step.Bounds)
 local Config = require(script.Parent.Parent.Config)
 local Constants = require(script.Parent.Parent.Constants)
 local History = require(script.Parent.History)
@@ -15,10 +16,9 @@ local Slots = require(script.Parent.Slots)
 local State = require(script.Parent.Parent.Step.State)
 local World = require(script.Parent.Parent.Step.World)
 
-local PLAY_BOUND: number = Constants.PLAY_BOUND
 local SLOTS: number = Constants.SLOTS
-local YAW_SCALE: number = Constants.ANGLE_STEPS / (2 * math.pi) -- Steps a radian of yaw, a turn being the u16's wrap
-local RIG: Slots.Rig = "A" -- The rig mode every body is drawn with, the one the first release has
+local YAW_SCALE: number = Constants.YAW_SCALE -- Steps a radian of yaw, a turn being the u16's wrap
+local RIG: Slots.Rig = "A" -- The rig mode every body is drawn with
 
 type Kind = "Sleeper" | "Body"
 type Lying = History.Lying
@@ -67,47 +67,49 @@ function Sleepers.start(shared: Shared, world: World)
 	Started = true
 end
 
--- A value less itself is 0 only when the value is finite
-local function finite(value: number): boolean
-	return type(value) == "number" and value - value == 0
-end
-
-local function isWhole(value: number): boolean
-	return type(value) == "number" and value >= 0 and value % 1 == 0
-end
-
--- Errors from the caller of the member named unless the place is inside the play bound and the yaw finite
-local function checkPlace(member: string, position: vector, yaw: number)
+-- The member named's refusal of a place outside the play bound or a yaw not finite, built only then, or nil
+local function placeRefusal(member: string, position: vector, yaw: number): string?
 	if type(position) ~= "vector" then
-		error(`Sleepers.{member} takes its position as a vector, not a {typeof(position)}`, 3)
-	elseif not (math.abs(position.x) <= PLAY_BOUND and math.abs(position.z) <= PLAY_BOUND and finite(position.y)) then
-		error(`Sleepers.{member} takes a finite position inside the {PLAY_BOUND}-stud play bound, not {position}`, 3)
-	elseif not finite(yaw) then
-		error(`Sleepers.{member} takes a finite yaw in radians, not {yaw}`, 3)
+		return `Sleepers.{member} takes its position as a vector, not a {typeof(position)}`
+	elseif not Bounds.inside(position) then
+		return Bounds.refusal(`Sleepers.{member}`, position)
+	elseif not Math.finite(yaw) then
+		return `Sleepers.{member} takes a finite yaw in radians, not {yaw}`
 	end
+
+	return nil
 end
 
--- Errors from the caller of the member named unless this module holds the slot, as the one kind given if any
-local function check(slot: number, member: string, only: Kind?)
+--[[
+    The member named's refusal of a slot this module doesn't hold, or holds
+    as a kind other than the one given, built only then, or nil. The member
+    raises it at level 2 itself, which names the line that called it
+--]]
+
+local function slotRefusal(slot: number, member: string, only: Kind?): string?
 	if not Started then
-		error(`Sleepers.{member} ran before Sleepers.start`, 3)
+		return `Sleepers.{member} ran before Sleepers.start`
 	elseif not Slots.valid(slot) then
-		error(`Sleepers.{member} takes a slot from 0 to {SLOTS - 1}, not {slot}`, 3)
+		return `Sleepers.{member} takes a slot from 0 to {SLOTS - 1}, not {slot}`
 	end
 
 	local kind: Kind? = Kinds[slot]
 	if kind == nil then
-		error(`Sleepers.{member} takes a sleeper's or a body's slot, and slot {slot} holds neither`, 3)
+		return `Sleepers.{member} takes a sleeper's or a body's slot, and slot {slot} holds neither`
 	elseif only and kind ~= only then
-		error(`Sleepers.{member} takes a {only}'s slot, and slot {slot} holds a {kind}`, 3)
+		return `Sleepers.{member} takes a {only}'s slot, and slot {slot} holds a {kind}`
 	end
+
+	return nil
 end
 
--- Errors from the caller of the member named unless the tick is a whole relay tick
-local function checkTick(member: string, tick: number)
-	if not isWhole(tick) then
-		error(`Sleepers.{member} takes the relay tick as a whole number of 0 or more, not {tick}`, 3)
+-- The member named's refusal of a tick that is no whole relay tick, built only then, or nil
+local function tickRefusal(member: string, tick: number): string?
+	if not Math.whole(tick) then
+		return `Sleepers.{member} takes the relay tick as a whole number of 0 or more, not {tick}`
 	end
+
+	return nil
 end
 
 --[[
@@ -123,6 +125,7 @@ local function lie(state: State, position: vector, yaw: number)
 	state.mode = "Ground"
 	state.posture = "Downed"
 	state.sprint = false
+	state.strideTicks = 0
 	state.aim = false
 	state.platform = 0
 	state.moveMode = "Walk"
@@ -202,7 +205,10 @@ function Sleepers.create(kind: Kind, position: vector, yaw: number): (number?, n
 		error(`Sleepers.create takes a Sleeper or a Body, not {kind}`, 2)
 	end
 
-	checkPlace("create", position, yaw)
+	local refusal: string? = placeRefusal("create", position, yaw)
+	if refusal then
+		error(refusal, 2)
+	end
 
 	local slot: number?, generation: number? = Slots.take(kind)
 	if slot == nil or generation == nil then
@@ -267,9 +273,12 @@ end
 --]]
 
 function Sleepers.move(slot: number, position: vector, yaw: number, tick: number)
-	check(slot, "move", "Sleeper")
-	checkPlace("move", position, yaw)
-	checkTick("move", tick)
+	local refusal: string? = slotRefusal(slot, "move", "Sleeper")
+		or placeRefusal("move", position, yaw)
+		or tickRefusal("move", tick)
+	if refusal then
+		error(refusal, 2)
+	end
 
 	local last: number = MoveTick[slot]
 	if tick < last then
@@ -299,8 +308,10 @@ end
 --]]
 
 function Sleepers.sampleAt(slot: number, renderTime: number): Sample
-	check(slot, "sampleAt", "Sleeper")
-	if not finite(renderTime) then
+	local refusal: string? = slotRefusal(slot, "sampleAt", "Sleeper")
+	if refusal then
+		error(refusal, 2)
+	elseif not Math.finite(renderTime) then
 		error(`Sleepers.sampleAt takes the render time as a finite number of relay ticks, not {renderTime}`, 2)
 	end
 
@@ -317,8 +328,10 @@ end
 --]]
 
 function Sleepers.wake(slot: number, tick: number): Lying
-	check(slot, "wake", "Sleeper")
-	checkTick("wake", tick)
+	local refusal: string? = slotRefusal(slot, "wake", "Sleeper") or tickRefusal("wake", tick)
+	if refusal then
+		error(refusal, 2)
+	end
 
 	local state: State = States[slot]
 	local position: vector, yaw: number = placeAt(slot, tick)
@@ -335,7 +348,10 @@ end
 --]]
 
 function Sleepers.remove(slot: number)
-	check(slot, "remove", nil)
+	local refusal: string? = slotRefusal(slot, "remove", nil)
+	if refusal then
+		error(refusal, 2)
+	end
 
 	forget(slot)
 	Slots.release(slot)

@@ -205,7 +205,8 @@ function Clip.new(rig: any): Builder
 
 	-- A state the server sends as the target's OwnerState: at rest on the ground at a place, on a simulation tick
 	function builder.state(position: vector, tick: number): any
-		local state: any = rig.body(position, 0, tick % WIRE)
+		local command: number = 0
+		local state: any = rig.body(position, command, tick % WIRE)
 		state.mode = "Ground"
 		state.grounded = true
 
@@ -247,7 +248,8 @@ function Clip.new(rig: any): Builder
 
 		local owner: { [string]: any }? = spec.owner
 		if not owner then
-			return Tap.frame(spec.tick, #blocks, body, length, nil, 0, 0)
+			local none: number = 0 -- The OwnerState length and id of a frame that carries no owner
+			return Tap.frame(spec.tick, #blocks, body, length, nil, none, none)
 		end
 
 		local scratch: buffer = buffer.create(Constants.MAX_OWNER_STATE)
@@ -285,6 +287,7 @@ function Clip.log(rig: any): Log
 	local log: Log = { poses = {}, watches = {}, outlined = {} }
 	local pose: any = rigs.pose
 
+	-- Each pose still reaches the stand-in, and is written down with what it drew
 	rigs.pose = function (self: any, slot: number, state: any, distance: number, pitch: number)
 		pose(self, slot, state, distance, pitch)
 
@@ -304,10 +307,12 @@ function Clip.log(rig: any): Log
 		})
 	end
 
+	-- Each slot watched, false for none
 	rigs.watch = function (_: any, slot: number?)
 		table.insert(log.watches, slot or false)
 	end
 
+	-- Whether each slot is outlined, as it was last set
 	rigs.outline = function (_: any, slot: number, outlined: boolean)
 		log.outlined[slot] = outlined
 	end

@@ -56,7 +56,10 @@ local CAPS_FOUND: string = "antiEspWhole true,farUnderLoad true,npcBudget true,r
 local CAPS: string = "true 0.001 0.005 20/0.5"
 local NO_CAPS: string = "false nil nil nil"
 
--- The relay's bands and edges in one line
+--[[
+    The relay's bands and edges in one line
+--]]
+
 local function bandsOf(Relay: any): string
 	local bands: { any }, edges: { any } = Relay.bands()
 	local named: { string } = {}
@@ -72,7 +75,10 @@ local function bandsOf(Relay: any): string
 	return `{table.concat(named, ",")} at {table.concat(between, ",")}`
 end
 
--- Each state a flip found, by name, in name order
+--[[
+    Each state a flip found, by name, in name order
+--]]
+
 local function foundOf(states: { [string]: boolean }): string
 	local found: { string } = {}
 	for name: string, state: boolean in states do
@@ -84,7 +90,11 @@ local function foundOf(states: { [string]: boolean }): string
 	return table.concat(found, ",")
 end
 
--- A lever that keeps each state it is set to, in a list of its own, or refuses every set when refusing
+--[[
+    A lever that keeps each state it is set to, in a list of its own, or
+    refuses every set when refusing
+--]]
+
 local function kept(name: string, session: number, live: boolean, sets: { string }, refusing: boolean?): any
 	local on: boolean = true
 
@@ -106,7 +116,11 @@ local function kept(name: string, session: number, live: boolean, sets: { string
 	}
 end
 
--- Whether step 2's levers stand as given: the relay's bands, and whether it holds a crowd cap
+--[[
+    Whether step 2's levers stand as given: the relay's bands, and whether it
+    holds a crowd cap
+--]]
+
 local function standing(mounted: Step.Mounted, bands: string, crowd: boolean): string?
 	local now: string = bandsOf(mounted.Relay)
 	if now ~= bands then

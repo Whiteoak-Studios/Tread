@@ -86,7 +86,7 @@ local function ordered(arrivals: { string }): string?
 	local relay: number = 0
 
 	for _, arrival: string in arrivals do
-		local kind: string?, at: string? = arrival:match("^(%a+) (%d+)")
+		local kind: string?, at: string? = string.match(arrival, "^(%a+) (%d+)")
 		local tick: number = tonumber(at) or 0
 		if kind == "owner" then
 			if tick <= owner then

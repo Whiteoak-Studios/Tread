@@ -14,7 +14,11 @@ local OTHER_YAW: number = 1 -- Radians, a differing copy's
 -- How far Commands.skipped rises at each Move of the stream below with lazy decode on
 local RISES: { number } = { 0, 0, 0, 3, 1, 0, 1, 3, 4, 0 }
 
--- Sends commands from the rig's bot, and adds how far Commands.skipped rose to rises
+--[[
+    Sends commands from the rig's bot, and adds how far Commands.skipped
+    rose to rises
+--]]
+
 local function send(rig: Intake.Intake, rises: { number }, commands: { any })
 	local before: number = rig.Commands.skipped()
 	rig:send(commands)

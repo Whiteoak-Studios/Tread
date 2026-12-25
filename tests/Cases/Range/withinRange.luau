@@ -22,7 +22,7 @@ local PLACES: { Place } = {
 }
 
 return function (): (boolean, string | nil)
-	local Range = Environment.load(RANGE)
+	local Range: any = Environment.load(RANGE)
 	local origin: vector = vector.create(0, 0, 0)
 
 	for _, place: Place in PLACES do

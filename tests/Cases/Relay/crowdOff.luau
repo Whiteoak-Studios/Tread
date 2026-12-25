@@ -12,7 +12,11 @@ local EXPECTED: string = Layouts.EXPECTED.bands -- The banded crowd's pinned dig
 
 type Result = Layouts.Result
 
--- Why a run of the banded crowd gave other than the pinned digest, or nil when it gave it with no one held out
+--[[
+    Why a run of the banded crowd gave other than the pinned digest, or nil
+    when it gave it with no one held out
+--]]
+
 local function judge(result: Result, what: string): string?
 	if result.digest ~= EXPECTED then
 		return `{what} digests to {result.digest}, not {EXPECTED}`

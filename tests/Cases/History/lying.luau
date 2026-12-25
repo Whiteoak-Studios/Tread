@@ -20,16 +20,25 @@ local NEAR: number = 1e-5 -- A vector holds float32, so a placed point sits with
 
 type Capsule = { from: vector, to: vector, radius: number }
 
--- Why two sets of placed shapes sit apart, or nil when every capsule matches
+-- One capsule as placed and as the seeded sample holds it, by its name
+type Pair = { name: string, got: Capsule, want: Capsule }
+
+-- One refused call to History.lying, by its name, and what its refusal says
+type Refusal = { name: string, slot: number, position: vector, yaw: number, epoch: number, says: string }
+
+--[[
+    Why two sets of placed shapes sit apart, or nil when every capsule
+    matches
+--]]
+
 local function apart(name: string, got: any, want: any): string?
-	local capsules: { { name: string, got: Capsule, want: Capsule } } =
-		{ { name = "body", got = got.body, want = want.body } }
+	local capsules: { Pair } = { { name = "body", got = got.body, want = want.body } }
 
 	for zone: string, shape: Capsule in want.zones do
 		table.insert(capsules, { name = zone, got = got.zones[zone], want = shape })
 	end
 
-	for _, pair in capsules do
+	for _, pair: Pair in capsules do
 		if
 			pair.got == nil
 			or vector.magnitude(pair.got.from - pair.want.from) > NEAR
@@ -43,7 +52,11 @@ local function apart(name: string, got: any, want: any): string?
 	return nil
 end
 
--- A copy of a Sample's shapes, since the slot's next read rewrites the table
+--[[
+    A copy of a Sample's shapes, since the slot's next read rewrites the
+    table
+--]]
+
 local function copy(sample: any): any
 	local zones: { [string]: Capsule } = {}
 
@@ -105,7 +118,7 @@ return function (): (boolean, string | nil)
 	end
 
 	-- 4) The refusals
-	local refusals: { { name: string, slot: number, position: vector, yaw: number, epoch: number, says: string } } = {
+	local refusals: { Refusal } = {
 		{ name = "a slot past the table", slot = 4096, position = BED, yaw = 0, epoch = 0, says = "takes a slot" },
 		{
 			name = "a position not finite",
@@ -119,7 +132,7 @@ return function (): (boolean, string | nil)
 		{ name = "an epoch past a u8", slot = PLACED, position = BED, yaw = 0, epoch = 256, says = "epoch is a u8" },
 	}
 
-	for _, refusal in refusals do
+	for _, refusal: Refusal in refusals do
 		local ran: boolean, reason: any =
 			pcall(History.lying, refusal.slot, refusal.position, refusal.yaw, refusal.epoch)
 

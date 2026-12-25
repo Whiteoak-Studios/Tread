@@ -117,8 +117,8 @@ return function (): (boolean, string | nil)
 		Settles.read(sampler, step.key, state)
 
 		local recording: any = Settles.recording(sampler)
-		local counts: string = `{recording.reads} reads, {recording.walkers} walkers, `
-			.. `{recording.recorded} recorded, {recording.skipped} skipped`
+		local walked: string = `{recording.reads} reads, {recording.walkers} walkers`
+		local counts: string = `{walked}, {recording.recorded} recorded, {recording.skipped} skipped`
 		if counts ~= step.counts then
 			return false, `After {step.label} the sampler counted {counts}, not {step.counts}`
 		elseif recording.dropped ~= 0 or recording.failed ~= 0 then

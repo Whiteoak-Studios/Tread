@@ -53,7 +53,7 @@ return function (): (boolean, string | nil)
 
 	-- The slot written at every tick of the history's length before the command's
 	local relay: number = shared.rates.relay
-	local state = State.new()
+	local state: any = State.new()
 	for at: number = TICK - server.history.seconds * relay, TICK - 1 do
 		History.write(SLOT, at, state, 0)
 	end

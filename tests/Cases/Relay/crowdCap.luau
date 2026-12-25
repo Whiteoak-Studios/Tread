@@ -70,7 +70,11 @@ local function candidates(): { Candidate }
 	return list
 end
 
--- The records a candidate gets over the count at a cap rate, member or not, held to the out-of-view rate or not
+--[[
+    The records a candidate gets over the count at a cap rate, member or
+    not, held to the out-of-view rate or not
+--]]
+
 local function expected(entry: Candidate, rate: number): number
 	if entry.outside then
 		return LEAST
@@ -81,7 +85,11 @@ local function expected(entry: Candidate, rate: number): number
 	return SHARE
 end
 
--- Why a run's records put a fill of the rest before a member's, or nil; the out-of-view records are owed, so go first
+--[[
+    Why a run's records put a fill of the rest before a member's, or nil;
+    the out-of-view records are owed, so go first
+--]]
+
 local function misordered(seen: Seen, list: { Candidate }): string?
 	local index: { [number]: number } = {}
 	for place: number, slot: number in seen.slots do
@@ -110,7 +118,11 @@ local function misordered(seen: Seen, list: { Candidate }): string?
 	return nil
 end
 
--- The candidates under the cap given, or none, with the shooter's bullet passing near the viewer after the first run
+--[[
+    The candidates under the cap given, or none, with the shooter's bullet
+    passing near the viewer after the first run
+--]]
+
 local function drive(crowd: { size: number, rate: number, floor: number }?): Seen
 	local Harness: any = Environment.load(HARNESS)
 	local harness: any = Harness.new(nil, function (shared: any, server: any)
@@ -167,7 +179,11 @@ local function drive(crowd: { size: number, rate: number, floor: number }?): See
 	return seen
 end
 
--- Why a run's counts differ from what the cap's members and its rate give, or nil
+--[[
+    Why a run's counts differ from what the cap's members and its rate give,
+    or nil
+--]]
+
 local function judge(seen: Seen, list: { Candidate }, rate: number): string?
 	for place: number, entry: Candidate in list do
 		local want: number = expected(entry, rate)

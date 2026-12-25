@@ -19,9 +19,10 @@ local LENIENT: string =
 	"body lenient head-top 1, left shoulder 2, right shoulder 0, torso 0, left lower leg 0, right lower leg 1"
 local STRICT: string =
 	"body strict head-top 0, left shoulder 0, right shoulder 0, torso 1, left lower leg 0, right lower leg 0"
-local HULL_ZEROS: string = "center 0, top corners 0 (top front left 0, top back left 0, top front right 0, "
-	.. "top back right 0), bottom corners 0 (bottom front left 0, bottom back left 0, bottom front right 0, "
-	.. "bottom back right 0)"
+local HULL_TOP: string = "top corners 0 (top front left 0, top back left 0, top front right 0, top back right 0)"
+local HULL_BOTTOM: string =
+	"bottom corners 0 (bottom front left 0, bottom back left 0, bottom front right 0, bottom back right 0)"
+local HULL_ZEROS: string = `center 0, {HULL_TOP}, {HULL_BOTTOM}`
 
 -- A body episode at a point, with the rest its line needs
 local function episodeAt(reading: string, point: number): { [string]: any }

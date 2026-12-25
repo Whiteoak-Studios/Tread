@@ -1,8 +1,7 @@
 --[[
-    Tread.startServer starts the server's handle over Volt.mock: a refused
-    table names its key, the handle it gives is the server's, a joining
-    client hears the handshake, a bot's character steps onto the floor, and
-    a second start is refused
+    Tread.startServer over Volt.mock: a refused table names its key, it gives
+    the server's handle, a joining client hears the handshake, a bot steps
+    onto the floor, and a second start is refused
 --]]
 
 --!strict

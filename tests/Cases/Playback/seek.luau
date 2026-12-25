@@ -1,8 +1,7 @@
 --[[
-    A render depends on its time alone: after seeks either way, each draws
-    the rigs and poses a fresh playback's first render at that time draws,
-    and a character revealed at 0.5 s and hidden at 0.8 s is drawn between
-    them and before or after neither
+    A render depends on its time alone: after seeks either way it draws a
+    fresh playback's rigs and poses at that time, and a character revealed
+    at 0.5 s and hidden at 0.8 s is drawn only between them
 --]]
 
 --!strict
@@ -20,12 +19,17 @@ local HIDE: number = 16
 local TIMES: { number } = { 0.6, 0.2, 1, 0.6, 0.9 } -- Seconds, each render's, backward and forward
 local CLOSE: number = 1e-6
 
--- The clip's buffers, the same bytes for every rig that plays them
+--[[
+    The clip's buffers, the same bytes for every rig that plays them
+--]]
+
 local function build(clip: any): { buffer }
+	-- The walker's record on a tick, a stud along X for each tick past the keyframe
 	local function walker(tick: number): { [string]: any }
 		return { slot = WALKER, generation = GENERATION, position = vector.create(tick - K, 0, 0) }
 	end
 
+	-- The visitor's record on a tick, a stud along Z for each tick past the keyframe
 	local function visitor(tick: number): { [string]: any }
 		return { slot = VISITOR, generation = GENERATION, position = vector.create(0, 0, tick - K) }
 	end
@@ -66,7 +70,11 @@ local function build(clip: any): { buffer }
 	return ticks
 end
 
--- What a render drew: the slots with a rig out, and each pose's place, by slot
+--[[
+    What a render drew: the slots with a rig out, and each pose's place, by
+    slot
+--]]
+
 local function drawnAt(rig: any, log: any, playback: any, time: number): ({ [number]: any }, { [number]: any })
 	local count: number = #log.poses
 	playback:render(time)
@@ -74,7 +82,10 @@ local function drawnAt(rig: any, log: any, playback: any, time: number): ({ [num
 	return Clip.out(rig.pool), log.since(count)
 end
 
--- Why two renders drew differently, nil when they drew the same
+--[[
+    Why two renders drew differently, nil when they drew the same
+--]]
+
 local function differs(
 	out: { [number]: any },
 	poses: { [number]: any },

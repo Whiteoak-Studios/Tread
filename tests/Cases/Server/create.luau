@@ -67,7 +67,7 @@ return function (): (boolean, string | nil)
 		},
 	}
 
-	for _, refusal in refusals do
+	for _, refusal: { name: string, run: () -> () } in refusals do
 		if pcall(refusal.run) then
 			return false, `server:create took {refusal.name}`
 		end

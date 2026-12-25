@@ -1,8 +1,7 @@
 --[[
-    Every client signal runs each callback under its own xpcall, so one that
-    throws stops neither the next callback nor the rest of the message, the
-    marker callback gets the spawn's Slot, each disconnect closure ends its
-    callback, and a callback that is no function is refused
+    Each client signal runs every callback under its own xpcall, so a throw
+    stops neither the next nor the message; the marker gets the spawn's
+    Slot, a disconnect ends its callback, and a non-function is refused
 --]]
 
 --!strict
@@ -17,6 +16,7 @@ local LATER: number = 4 -- Drawn once they are disconnected
 local GENERATION: number = 1
 local TICK: number = 50
 local FRAMES: number = 12
+local LEAD_FRAMES: number = 2 -- Frames the owner's body runs before its first replay
 local OFFSET: vector = vector.create(5, 0, 0) -- Where a replaying OwnerState sits from the body
 
 local SIGNALS: { string } = { "onSpawned", "onDespawned", "onFootstep", "onCorrected", "onMarker" }
@@ -37,7 +37,7 @@ return function (): (boolean, string | nil)
 
 		table.insert(
 			disconnects,
-			handle[signal](handle, function (...: any)
+			handle[signal](handle, function ()
 				thrown[signal] += 1
 				error(`This {signal} callback throws on purpose, to show the others still run`)
 			end)
@@ -45,12 +45,13 @@ return function (): (boolean, string | nil)
 
 		table.insert(
 			disconnects,
-			handle[signal](handle, function (first: any, ...: any)
+			handle[signal](handle, function (first: any)
 				table.insert(heard[signal], first)
 			end)
 		)
 	end
 
+	-- Reveals a slot, and another beside it when given, on a relay tick that also carries a footstep
 	local step: { [string]: any } =
 		{ at = vector.create(1, 0, 1), kind = "Walk", material = roblox.Enum.Material.Grass }
 	local function draw(slot: number, tick: number, extra: number?)
@@ -62,6 +63,7 @@ return function (): (boolean, string | nil)
 		rig.relay({ tick = tick, reveals = reveals, footsteps = { step } })
 	end
 
+	-- Sends an OwnerState off the body past every tolerance, so prediction replays
 	local at: vector = vector.create(0, 50, 0)
 	local function replay(tick: number, command: number)
 		rig.owner(rig.body(at + OFFSET, command, tick))
@@ -78,7 +80,7 @@ return function (): (boolean, string | nil)
 
 	rig.own(OWN, GENERATION)
 	rig.owner(rig.body(at, 0, TICK))
-	rig.frames(2)
+	rig.frames(LEAD_FRAMES)
 	replay(TICK + 1, 1)
 	rig.relay({ tick = TICK + 1, hides = { { slot = FIRST, generation = GENERATION } } })
 	rig.frames(FRAMES)

@@ -10,8 +10,8 @@ local Command = require(script.Parent.Command)
 local Constants = require(script.Parent.Parent.Constants)
 local State = require(script.Parent.Parent.Step.State)
 
-local YAW_SCALE: number = Constants.ANGLE_STEPS / (2 * math.pi) -- A command's steps a radian, as Move carries them
-local PITCH_SCALE: number = Constants.PITCH_LIMIT / (math.pi / 2)
+local YAW_SCALE: number = Constants.YAW_SCALE -- A command's steps a radian, as Move carries them
+local PITCH_SCALE: number = Constants.COMMAND_PITCH_SCALE
 
 type Limits = Command.Limits
 
@@ -48,6 +48,7 @@ function Feed.new(): Feed
 	}
 end
 
+-- Rounds value to whole steps at scale a unit, inside limit steps either way
 local function steps(value: number, scale: number, limit: number): number
 	return math.clamp(math.round(value * scale), -limit, limit)
 end

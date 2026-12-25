@@ -39,8 +39,12 @@ return function (): (boolean, string | nil)
 	local _, viewer: any = harness:player("Viewer", vector.zero)
 	local target: number = harness:body("Player", TARGET)
 
-	-- The pair asked and tested at its next near recheck
 	local now: number = 0
+
+	--[[
+	    The pair asked and tested at its next near recheck
+	--]]
+
 	local function recheck()
 		AntiEsp.isHidden(viewer, target)
 		harness:slice(now, SLICE)

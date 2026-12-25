@@ -24,7 +24,11 @@ local PLAIN: boolean = true -- string.find's flag that matches the text as it is
 -- The target's records each run past the settle
 local EXPECTED: string = "1 1 1 1 0 0 0 1 0 0 0 1 1 1 1 1"
 
--- The runs on a harness, in process or on workers: the target's records each run, or why it went wrong
+--[[
+    The runs on a harness, in process or on workers: the target's records
+    each run, or why it went wrong
+--]]
+
 local function drive(Harness: any, workers: number?): (string?, string?)
 	local harness: any = Harness.new(nil, nil, workers)
 	local Relay: any = Harness.Relay

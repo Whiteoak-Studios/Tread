@@ -1,8 +1,7 @@
 --[[
-    Each move of the geometry epoch, an occluder added to or removed from
-    the include list, the list's folder moved, occludersChanged and turning
-    memory on again, drops every kept answer and box, so the next tests
-    cast all their rays
+    Each move of the geometry epoch, an occluder added or removed, the include
+    folder moved, occludersChanged and memory turned on again, drops every
+    kept answer and box, so the next tests cast all their rays
 --]]
 
 --!strict
@@ -31,7 +30,10 @@ type Run = {
 	allKept: number,
 }
 
--- A part standing far off in a folder
+--[[
+    A part standing far off in a folder
+--]]
+
 local function far(folder: any): any
 	local part: any = roblox.Instance.new("Part")
 	part.CFrame = roblox.CFrame.new(FAR)
@@ -64,6 +66,11 @@ local function run(trigger: ((harness: any, folder: any) -> ())?): Run
 	local stays: number = harness:body("Player", vector.create(5, 0, -30))
 	local open: number = harness:body("Player", vector.create(0, 0, 30))
 	local targets: { number } = { shifted, stays, open }
+
+	--[[
+	    Every pair asked, then a slice at a time, giving the engine rays,
+	    box rays and kept tests it cast
+	--]]
 
 	local function slice(now: number): (number, number, number)
 		for _, target: number in targets do

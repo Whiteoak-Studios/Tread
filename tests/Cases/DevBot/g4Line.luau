@@ -26,7 +26,11 @@ local UPSTREAM_PART: string = "upstream B a second p50/p95/largest, real players
 -- What a key has sent on Tread's scope by each read, as Volt's running total, the stand-in each read hands Run
 type Totals = { [string]: number }
 
--- The window's line with its reads of records cut and of real players' upstream as given
+--[[
+    The window's line with its reads of records cut and of real players'
+    upstream as given
+--]]
+
 local function lineOf(Run: any, cut: { number }?, upstream: { number }?): string
 	local taken: any = Window.taken()
 	taken.samples.recordsCut = cut
@@ -35,9 +39,15 @@ local function lineOf(Run: any, cut: { number }?, upstream: { number }?): string
 	return Run.g4Line(LABEL, taken)
 end
 
--- One read of Run.upstream over keys a stand-in total names, with the read's stats, and the samples it pushed
+--[[
+    One read of Run.upstream over keys a stand-in total names, with the read's
+    stats, and the samples it pushed
+--]]
+
 local function read(Run: any, seen: any, totals: Totals, players: { string }, stats: any): any
 	local samples: any = {}
+
+	-- A key's running total, the stand-in for Volt's
 	Run.upstream(seen, players, { "bot1", "bot2" }, function (key: string): number
 		return totals[key]
 	end, stats, samples)
@@ -45,7 +55,10 @@ local function read(Run: any, seen: any, totals: Totals, players: { string }, st
 	return samples
 end
 
--- The samples' lists, by name, each in one figure
+--[[
+    The samples' lists, by name, each in one figure
+--]]
+
 local function shown(samples: any): string
 	local players: { number } = samples.upstreamBytes or {}
 	local bots: { number } = samples.botUpstreamBytes or {}
@@ -119,6 +132,9 @@ return function (): (boolean, string | nil)
 	local Move: any = rig:require(rig.tread.Codec.Move)
 	local layout: any = Fields.compile(rig.shared.fields)
 	local limits: any = { lean = rig.shared.step.lean, headCone = rig.shared.step.headCone }
+	local count: number = 1 -- Each Move carries its one command
+	local acknowledged: number = 0 -- The sender heard no relay block, so it acknowledges none
+	local received: number = 0
 
 	for number: number = 1, MOVES do
 		local made: any = Command.new()
@@ -126,7 +142,7 @@ return function (): (boolean, string | nil)
 		made.fields = { slot = 0, shots = {} }
 
 		local move: any = Move.new()
-		Move.encode(move, { made }, 1, 0, 0, DELAY, layout, limits)
+		Move.encode(move, { made }, count, acknowledged, received, DELAY, layout, limits)
 		sender.Move.fire(move.command, move.acknowledged, move.received, move.delay, move.commands)
 		sender.flush()
 		rig:deliver()

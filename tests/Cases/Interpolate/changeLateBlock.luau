@@ -19,6 +19,12 @@ local AFTER: number = 10 -- Frames drawn past the last block
 local START: vector = vector.create(50, 0, 50)
 local STRIDE: number = 0.25 -- Studs it moves a relay tick
 
+type Block = { sequence: number, tick: number }
+
+--[[
+    The slot's record at a relay tick, STRIDE studs along X a tick from START
+--]]
+
 local function record(tick: number): buffer
 	local at: vector = START + vector.create((tick - FIRST) * STRIDE, 0, 0)
 
@@ -31,16 +37,16 @@ return function (): (boolean, string | nil)
 	local whole = Viewer.new()
 
 	-- Each block's sequence in the order the server sent them, the late one second
-	local blocks: { { sequence: number, tick: number } } = {
+	local blocks: { Block } = {
 		{ sequence = 1, tick = FIRST },
 		{ sequence = 3, tick = NEWER },
 		{ sequence = 2, tick = LATE },
 	}
 
-	for _, viewer in { changed, whole } do
+	for _, viewer: Viewer.Viewer in { changed, whole } do
 		viewer.announce(SLOT, GENERATION, "A")
 
-		for index: number, block in blocks do
+		for index: number, block: Block in blocks do
 			local reveals: { any }? = nil
 			if index == 1 then
 				reveals = { { slot = SLOT, generation = GENERATION, kind = "Player" } }

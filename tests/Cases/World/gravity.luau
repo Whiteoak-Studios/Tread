@@ -27,6 +27,7 @@ local EARLIER: number = 90
 local LATER_AT: number = 30 -- A tick past the latest change, which a refused gravity is given with
 local FRACTIONAL_AT: number = 30.5 -- A tick past the latest change that is no whole tick
 
+-- Rules that cap no speed
 local function rules(_: any, _: any): number
 	return math.huge
 end

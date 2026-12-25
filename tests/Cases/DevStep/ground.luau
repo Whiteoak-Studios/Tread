@@ -17,7 +17,10 @@ local GROUND: any = roblox.Vector3.new(3835, 0.5, -70) -- The first of its 10 by
 local STANDING: any = roblox.Vector3.new(3690, 12.5, -274) -- Where the real player stands, off the plaza
 local TOLERANCE: number = 1e-6 -- Studs
 
--- A target's stand-in, which the run reads only for its player and its root
+--[[
+    A target's stand-in, which the run reads only for its player and its root
+--]]
+
 local function target(player: any, root: any): any
 	return {
 		player = player,
@@ -64,6 +67,7 @@ return function (): (boolean, string | nil)
 	local results: { [any]: any } = { [server.Game] = stand, [server.Bots.Fleet] = {} }
 	local Run: any = Kit.loader(dataModel, { [server.Bots.Run] = RUN }, results, loaded.require)(server.Bots.Run)
 	local Config: any = loaded.require(server.Bots.Config)
+	local Scenarios: any = loaded.require(server.Bots.Config.Scenarios)
 	local Spawns: any = loaded.require(server.Spawns)
 
 	-- 1) Before the spawn grid is laid there is no fixed ground to stand on
@@ -78,7 +82,7 @@ return function (): (boolean, string | nil)
 
 	-- 2) Each step load's viewer point lands on that ground in a half, and on the real player otherwise
 	for _, load: any in Config.step.loads do
-		local scenario: any = Config.scenarios[load.scenario]
+		local scenario: any = Scenarios[load.scenario]
 		local fixed: any = scenario.viewer + Run.offset(scenario, true)
 		local following: any = scenario.viewer + Run.offset(scenario, false)
 
@@ -90,14 +94,14 @@ return function (): (boolean, string | nil)
 	end
 
 	-- 3) A load that follows no one stays where its config has it, fixed or not
-	local city: any = Config.scenarios.S3
+	local city: any = Scenarios.S3
 	if Run.offset(city, true).Magnitude > 0 or Run.offset(city, false).Magnitude > 0 then
 		return false, "S3, which follows no one, moved its areas"
 	end
 
 	-- 4) With no real player in, a half still stands on the ground, and a following load stays put
 	table.remove(targets)
-	local fight: any = Config.scenarios.S4
+	local fight: any = Scenarios.S4
 	if (fight.viewer + Run.offset(fight, true) - GROUND).Magnitude > TOLERANCE then
 		return false, "With no real player in, S4's half left the plaza's spawn"
 	elseif Run.offset(fight, false).Magnitude > 0 then

@@ -17,7 +17,11 @@ local SLICE: number = 60 -- Seconds a slice and its lying share may take, so no 
 local ON: boolean = true -- Verdict memory's switch
 local OFF: boolean = false
 
--- One harness with a viewer and two still targets, one behind a wall that blocks every ray to it, and memory set
+--[[
+    One harness with a viewer and two still targets, one behind a wall
+    that blocks every ray to it, and memory set
+--]]
+
 local function scene(remember: boolean): (any, any, number, number)
 	local Harness: any = Environment.load(HARNESS)
 	local harness: any = Harness.new(function (_: any, server: any)
@@ -36,7 +40,11 @@ local function scene(remember: boolean): (any, any, number, number)
 	return harness, viewer, seen, walled
 end
 
--- Both pairs asked, then a slice at a time, giving the rays it cast and each pair's reason after it
+--[[
+    Both pairs asked, then a slice at a time, giving the rays it cast and
+    each pair's reason after it
+--]]
+
 local function slice(harness: any, viewer: any, seen: number, walled: number, now: number): (number, string, string)
 	local AntiEsp: any = harness.AntiEsp
 	AntiEsp.isHidden(viewer, seen)

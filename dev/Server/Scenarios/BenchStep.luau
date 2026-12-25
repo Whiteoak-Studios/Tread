@@ -39,10 +39,13 @@ local SHOWN: string = "%.1f tests answered from memory and %.1f rays a kept box 
 
 -- What the header says of the build every run of the session measures, and what the split run's halves read
 local CLOCK_NOTE: string = "the worker clock's unpack section holds each worker's read of its own hand-in"
-local CARRY_NOTE: string = "with relayBudget on, a viewer's turn after a run that left it can carry that run's "
-	.. "footsteps, which raises the bytes rows and leaves the records rows alone"
-local SPLIT_NOTE: string = "with stageSplit on, the frame holding a tick holds frame 1 alone, the relay's dispatch "
-	.. "moves to the Heartbeat after and the bots' stage to the one after that"
+local CARRIED: string = "with relayBudget on, a viewer's turn after a run that left it can carry that run's footsteps"
+local CARRIED_ROWS: string = "which raises the bytes rows and leaves the records rows alone"
+local CARRY_NOTE: string = `{CARRIED}, {CARRIED_ROWS}`
+local SPLIT_FRAME: string = "with stageSplit on, the frame holding a tick holds frame 1 alone"
+local SPLIT_MOVES: string =
+	"the relay's dispatch moves to the Heartbeat after and the bots' stage to the one after that"
+local SPLIT_NOTE: string = `{SPLIT_FRAME}, {SPLIT_MOVES}`
 
 type Figures = Compare.Figures
 

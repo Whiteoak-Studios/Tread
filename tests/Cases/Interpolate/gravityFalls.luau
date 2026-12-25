@@ -1,9 +1,7 @@
 --[[
-    A sleeper's fall is drawn under the gravity the client's world gives each
-    render tick, two u16 wraps into the server's ticks: an 18-stud drop under
-    68.1 changed to 30 from 8 ticks after its move follows Math.fall under
-    68.1 before that tick and under 30 from it, so it jumps up across the
-    change and lands later, and a move after the change falls under 30
+    A sleeper's fall follows Math.fall under the gravity the client's world
+    gives each render tick, two u16 wraps into the server's ticks, so a change
+    mid-fall jumps it up and lands it later, and a later move falls under it
 --]]
 
 --!strict

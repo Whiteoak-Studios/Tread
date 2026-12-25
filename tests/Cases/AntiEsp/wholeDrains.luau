@@ -1,8 +1,7 @@
 --[[
     Running whole, each drain reads the clock before every 16 entries and
-    stops at the deadline, testing nothing; the next drains start at a queue
-    cut before its first entry, or at the one after a queue cut partway, and
-    a long queue goes on from the entry it stopped at
+    stops at the deadline, testing nothing; the next start at a queue cut
+    before its first entry or after one cut partway, going on where it stopped
 --]]
 
 --!strict
@@ -53,6 +52,10 @@ return function (): (boolean, string | nil)
 		return walled[math.round((origin + direction).z)] == true
 	end
 
+	--[[
+	    The relay's ask about the visible player, then each hidden one
+	--]]
+
 	local function ask()
 		AntiEsp.isHidden(viewer, seen)
 		for _, slot: number in hidden do
@@ -60,7 +63,10 @@ return function (): (boolean, string | nil)
 		end
 	end
 
-	-- How many of a slice's rays end at a player
+	--[[
+	    How many of a slice's rays end at a player
+	--]]
+
 	local function raysAt(slot: number): number
 		local feet: vector = harness.states[slot].position
 		local count: number = 0

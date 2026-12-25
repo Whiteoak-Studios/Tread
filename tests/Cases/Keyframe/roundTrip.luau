@@ -1,8 +1,7 @@
 --[[
-    A keyframe carries CODEC_VERSION, the declarations' hash and the view's
-    tick and sequence, each character's kind, withheld mark, record, look
-    and held item at their bounds, every called platform's press, the
-    gravity, and the view's own character, its id 0 for none
+    A keyframe carries its version, hash, tick and sequence, each character's
+    parts at their bounds, every called platform's press, the gravity, and the
+    view's own character, its id 0 for none
 --]]
 
 --!strict

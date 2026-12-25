@@ -6,7 +6,6 @@
 
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 local Packages = ReplicatedStorage.Packages
@@ -16,6 +15,7 @@ local Tread = require(Packages.Tread)
 local Fleet = require(ServerScriptService.Server.Bots.Fleet)
 local Game = require(ServerScriptService.Server.Game)
 local Programs = require(ServerScriptService.Server.Bots.Programs)
+local WaitFor = require(ServerScriptService.Server.Functions.WaitFor)
 
 local CENTER: Vector3 = require(ServerScriptService.Server.Config.RenderDistance).center
 local FLOOR_SIZE: Vector3 = require(ServerScriptService.Server.Config.RenderDistance).floor
@@ -42,21 +42,6 @@ type Seen = {
 type Made = {
 	stop: (() -> ())?,
 }
-
--- Waits a frame at a time until done says so or WAIT seconds pass, and gives whether it got there
-local function waitFor(done: () -> boolean): boolean
-	local deadline: number = os.clock() + WAIT
-
-	while not done() do
-		if os.clock() >= deadline then
-			return false
-		end
-
-		RunService.Heartbeat:Wait()
-	end
-
-	return true
-end
 
 -- Reads one observed frame into what the viewer has been shown, each block's hides before its reveals as it places them
 local function read(seen: Seen, frame: buffer)
@@ -131,12 +116,13 @@ local function drive(made: Made, server: Tread.Server): (boolean, string)
 		read(seen, frame)
 	end)
 
+	-- Whether the viewer is sent both targets
 	local function both(): boolean
 		return seen.sent[nearSlot] == true and seen.sent[farSlot] == true
 	end
 
 	-- 1) With no View heard, the viewer has the server's whole radius
-	if not waitFor(both) then
+	if not WaitFor(WAIT, both) then
 		return false, `with no View heard the viewer was not sent both targets within {WAIT} s`
 	end
 
@@ -144,7 +130,7 @@ local function drive(made: Made, server: Tread.Server): (boolean, string)
 	local network: any = (viewer.bot :: any)._network
 	send(network, VIEW)
 
-	local hidden: boolean = waitFor(function (): boolean
+	local hidden: boolean = WaitFor(WAIT, function (): boolean
 		return seen.sent[farSlot] == nil
 	end)
 
@@ -155,7 +141,7 @@ local function drive(made: Made, server: Tread.Server): (boolean, string)
 	table.clear(seen.records)
 	seen.frames = 0
 
-	local held: boolean = waitFor(function (): boolean
+	local held: boolean = WaitFor(WAIT, function (): boolean
 		return seen.frames >= HOLD
 	end)
 
@@ -170,7 +156,7 @@ local function drive(made: Made, server: Tread.Server): (boolean, string)
 	-- 3) Back at the whole radius both are sent again
 	send(network, WHOLE)
 
-	if not waitFor(both) then
+	if not WaitFor(WAIT, both) then
 		return false, `{WAIT} s after a View of {WHOLE} the viewer was not sent both targets again`
 	end
 

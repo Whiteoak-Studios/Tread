@@ -1,12 +1,14 @@
 --[[
-    A client more than the resync ahead of its target lead snaps backward:
-    it issues no command and samples nothing until the server reaches the
-    target, its Moves carrying acknowledgments alone, then goes on one past
-    its newest, never reusing a number
+    A client more than the resync ahead of its lead snaps backward: no
+    command or sample until the server reaches the target, its Moves only
+    acknowledgments, then on one past its newest, never reusing a number
 --]]
 
 --!strict
 local Harness = require("../../Fixtures/Predict/Harness")
+
+local BAND_QUEUE: number = 2 -- A queue inside the band
+local AHEAD_QUEUE: number = 5 -- A queue at the ahead limit
 
 return function (): (boolean, string | nil)
 	local rig: any = Harness.new()
@@ -14,14 +16,14 @@ return function (): (boolean, string | nil)
 	rig.frames(4)
 
 	-- A queue of 2 behind command 2, with the client at 4, shows a round trip of nothing
-	rig.Predict.receive(rig.owner(rig.twin(2), 2))
+	rig.Predict.receive(rig.owner(rig.twin(2), BAND_QUEUE))
 	rig.frames(8)
 
 	-- A queue at the ahead limit behind command 3, with the client at 12, puts the lead at 9: 7 past the band's middle
-	rig.Predict.receive(rig.owner(rig.twin(3), 5))
+	rig.Predict.receive(rig.owner(rig.twin(3), AHEAD_QUEUE))
 
 	-- Another from before the hold took hold changes nothing
-	rig.Predict.receive(rig.owner(rig.twin(5), 5))
+	rig.Predict.receive(rig.owner(rig.twin(5), AHEAD_QUEUE))
 
 	local moves: number = #rig.moves
 	rig.frames(7)

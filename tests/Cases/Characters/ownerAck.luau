@@ -1,8 +1,7 @@
 --[[
-    With checks on, a command whose check is the hash the server's state
-    gives is answered with the full OwnerState's first 5 bytes, any other
-    tick and every change the server made gets the full OwnerState, and the
-    spectate feed and the taps get the full bytes every tick either way
+    With checks on, a command whose check matches the server's state hash is
+    answered with the OwnerState's first 5 bytes, any other tick or server
+    change gets it in full, and the spectate feed and taps get full bytes always
 --]]
 
 --!strict
@@ -52,7 +51,11 @@ type Run = {
 -- The changes the server makes that its client can't predict, each made before CHANGE_AT's tick
 local CHANGES: { string } = { "teleport", "mode", "field", "platform", "hook" }
 
--- One run: the player stands on the platform, turning a step each tick from tick 2, each command with its check
+--[[
+    One run: the player stands on the platform, turning a step each tick
+    from tick 2, each command with its check
+--]]
+
 local function run(options: Options): (Run?, string?)
 	local moved: boolean = false -- Whether the hook moves CHANGE_AT's command, as a game's hook may
 	local rig: Rig.Rig = Rig.new(function (_: any, settings: any)
@@ -95,7 +98,7 @@ local function run(options: Options): (Run?, string?)
 
 	local feed: any = Spectate.feed
 	Spectate.feed = function (key: any, data: buffer, length: number)
-		fed = buffer.tostring(data):sub(1, length)
+		fed = string.sub(buffer.tostring(data), 1, length)
 		feed(key, data, length)
 	end
 
@@ -167,7 +170,11 @@ local function run(options: Options): (Run?, string?)
 	return result, nil
 end
 
--- Whether a tick of a run with checks on takes an acknowledgment, from its options
+--[[
+    Whether a tick of a run with checks on takes an acknowledgment, from its
+    options
+--]]
+
 local function acknowledged(options: Options, tick: number): boolean
 	if tick == 1 or tick == SKIP_AT then
 		return false
@@ -196,7 +203,7 @@ local function compare(label: string, options: Options, heard: Run, reference: R
 		local due: boolean = options.checks and acknowledged(options, tick)
 		local unchanged: boolean = options.change == nil or tick < CHANGE_AT
 
-		if due and owner ~= full:sub(1, ACK_BYTES) then
+		if due and owner ~= string.sub(full, 1, ACK_BYTES) then
 			return `{label}: tick {tick} sent {#owner} B, not the full OwnerState's first {ACK_BYTES}`
 		elseif not due and #owner <= ACK_BYTES then
 			return `{label}: tick {tick} sent an acknowledgment, where the full OwnerState goes`

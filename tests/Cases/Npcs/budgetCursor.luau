@@ -17,7 +17,11 @@ local WIDER: number = 5 -- NPCs for the walk that goes round past the last slot
 local SPACING: number = 10 -- Studs between the NPCs along Z
 local NEW_Z: number = -20 -- Where the NPC that reuses a slot is made, clear of the others
 
--- A stage on the stand-in clock with count NPCs along Z in slots 0 on, centered on the floor
+--[[
+    A stage on the stand-in clock with count NPCs along Z in slots 0 on,
+    centered on the floor
+--]]
+
 local function staged(count: number): (any, { any })
 	local stage: any = Environment.load(STAGE)
 	stage.start(stage.clock(STEP).read)
@@ -31,7 +35,11 @@ local function staged(count: number): (any, { any })
 	return stage, npcs
 end
 
--- Why the slots of the NPCs that did not step on each tick in turn are not the ones expected, or nil
+--[[
+    Why the slots of the NPCs that did not step on each tick in turn are not
+    the ones expected, or nil
+--]]
+
 local function expect(stage: any, npcs: { any }, first: number, expected: { string }, label: string): string?
 	for offset: number, wanted: string in expected do
 		local tick: number = first + offset - 1

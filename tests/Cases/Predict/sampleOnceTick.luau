@@ -7,11 +7,13 @@
 --!strict
 local Harness = require("../../Fixtures/Predict/Harness")
 
+local IDLE_FRAME: number = 1 -- Seconds of the frame run before any body
+
 return function (): (boolean, string | nil)
 	local rig: any = Harness.new()
 	local delta: number = rig.delta
 
-	rig.frames(1, 1)
+	rig.frames(1, IDLE_FRAME)
 	if rig.samples ~= 0 or #rig.moves ~= 0 or rig.Predict.state() ~= nil then
 		return false, `Before the first OwnerState a frame sampled {rig.samples} times and sent {#rig.moves} Moves`
 	end

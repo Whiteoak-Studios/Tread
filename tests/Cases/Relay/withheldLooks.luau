@@ -1,8 +1,7 @@
 --[[
-    A withheld character's look and held item ride the withheld block when
-    it joins it and on each change, until the watchers acknowledge the copy
-    it rode beside, never on the target's word alone, and a run that sent
-    the target nothing sends it an empty block for them to ride beside
+    A withheld character's look and held item ride the withheld block as it
+    joins and on each change until the watchers, not the target alone,
+    acknowledge the copy beside them, an empty block if nothing else went
 --]]
 
 --!strict

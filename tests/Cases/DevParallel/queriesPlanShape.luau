@@ -40,16 +40,28 @@ local REST: number = 4
 local CENTERS: { { number } } = { { 10, 20, 30 }, { -40, 12, 25 } }
 local SIZES: { { number } } = { { 4, 6, 8 }, { 2, 10, 6 } }
 
+--[[
+    One value of a record of the plan, both counted from 0
+--]]
+
 local function value(plan: buffer, record: number, field: number): number
 	return buffer.readf64(plan, (record * WIDTH + field) * F64_BYTES)
 end
 
--- The record of a kind's query on a slot, from 0, each kind's records following the last's, slot by slot
+--[[
+    The record of a kind's query on a slot, from 0, each kind's records
+    following the last's, slot by slot
+--]]
+
 local function recordOf(kind: number, slot: number, query: number): number
 	return ((kind - 1) * SLOTS + (slot - 1)) * PER_SLOT + (query - 1)
 end
 
--- How far a kind's shape reaches along an axis: nothing for a ray, its radius for a sphere, the hull for a box
+--[[
+    How far a kind's shape reaches along an axis: nothing for a ray, its
+    radius for a sphere, the hull for a box
+--]]
+
 local function extent(kind: number, axis: number, query: number): number
 	if kind == RAY then
 		return 0
@@ -60,7 +72,11 @@ local function extent(kind: number, axis: number, query: number): number
 	return HULL_HALF[axis]
 end
 
--- Each record's kind in order, only a sphere's radius kept, and no direction on a rest
+--[[
+    Each record's kind in order, only a sphere's radius kept, and no
+    direction on a rest
+--]]
+
 local function fields(plan: buffer): string?
 	for record: number = 0, RECORDS - 1 do
 		local kind: number = record // (SLOTS * PER_SLOT) + 1
@@ -83,7 +99,11 @@ local function fields(plan: buffer): string?
 	return nil
 end
 
--- An aimed query alike in every kind, starting 20 studs back from a target inside its box's faces spread by 1.2
+--[[
+    An aimed query alike in every kind, starting 20 studs back from a target
+    inside its box's faces spread by 1.2
+--]]
+
 local function aimed(plan: buffer, slot: number, query: number): string?
 	local ray: number = recordOf(RAY, slot, query)
 	for kind: number = SWEEP, SPHERE do
@@ -112,7 +132,11 @@ local function aimed(plan: buffer, slot: number, query: number): string?
 	return nil
 end
 
--- A near query of each kind starting its gap off one face, lifted by the kind's extent, and inside the face's spread
+--[[
+    A near query of each kind starting its gap off one face, lifted by the
+    kind's extent, and inside the face's spread
+--]]
+
 local function near(plan: buffer, slot: number, query: number): string?
 	local gap: number = NEAR_GAPS[(query - NEAR_FIRST) % #NEAR_GAPS + 1]
 

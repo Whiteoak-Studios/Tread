@@ -1,10 +1,7 @@
 --[[
-    Running whole, the slice after a cut begins at the step after the one
-    the deadline stopped partway, or at that one when the deadline came
-    before its first item: timers, then walks, then drains, then tests,
-    round from there; and on a clock that cuts every slice, the tests go
-    first within four slices, though each earlier step has more than a
-    slice's work
+    Running whole, the slice after a cut begins at the step after the one cut
+    partway, or at that one when cut before its first item, round the four;
+    on a clock that cuts every slice, the tests still come within four slices
 --]]
 
 --!strict
@@ -16,10 +13,13 @@ local PAST: vector = vector.create(5, 0, 0) -- Past the example's 4-stud retest,
 local CUT_AT: number = 3 -- Past every held sleeper's timer, every walker's rate and every player's recheck
 local SEEN: { number } = { 0.1, 0.2, 0.3 } -- When each held sleeper is first seen, so their timers end in that order
 local RETESTED: number = 0.5 -- When the held sleepers are retested walled, inside the example's 2 s hold
+local WALKERS: number = 3 -- The bot viewers, each asking about a sleeper of its own
+local ONE_ITEM: number = 3 -- A late read that lets each slice take one item before its deadline
+local TWO_ITEMS: number = 4 -- And one that cuts it after two
 
 -- Each body's name, kind and place, whose viewer asks about it, and whether rays to it are walled from the start
 -- or from the held sleepers' retest
-local BODIES: { { name: string, kind: string, at: vector, by: string, walled: string? } } = {
+local BODIES: { Body } = {
 	{ name = "Moved", kind = "Player", at = vector.create(20, 0, 0), by = "Viewer" }, -- Made due by a move
 	{ name = "Far", kind = "Player", at = vector.create(0, 0, -300), by = "Viewer", walled = "start" },
 	{ name = "Near", kind = "Player", at = vector.create(0, 0, -30), by = "Viewer", walled = "start" },
@@ -46,6 +46,8 @@ local RAYS: { [string]: number } = {
 	Lying3 = 1,
 }
 
+type Body = { name: string, kind: string, at: vector, by: string, walled: string? }
+
 -- One world, every item of each earlier step due at CUT_AT with no ask between the slices from there
 type World = {
 	harness: any,
@@ -53,6 +55,12 @@ type World = {
 	AntiEsp: any,
 	slots: { [string]: number },
 }
+
+--[[
+    One world running whole: the viewer and walkers, the bodies, the held
+    sleepers seen and retested walled, then the walkers past their groups
+    and one player made due before the relay's last ask
+--]]
 
 local function build(): World
 	local Harness: any = Environment.load(HARNESS)
@@ -63,13 +71,13 @@ local function build(): World
 
 	local _, viewer: any = harness:player("Viewer", vector.zero)
 	local viewers: { [string]: any } = { Viewer = viewer }
-	for index: number = 1, 3 do
+	for index: number = 1, WALKERS do
 		viewers[`Walker{index}`] = harness:viewer(`Walker{index}`, nil)
 	end
 
 	local slots: { [string]: number } = {}
 	local walled: { [string]: boolean } = {}
-	for _, body in BODIES do
+	for _, body: Body in BODIES do
 		slots[body.name] = harness:body(body.kind, body.at)
 		walled[body.name] = body.walled == "start"
 	end
@@ -77,7 +85,7 @@ local function build(): World
 	harness.wall = function (origin: vector, direction: vector): boolean
 		local finish: vector = origin + direction
 
-		for _, body in BODIES do
+		for _, body: Body in BODIES do
 			local offset: vector = finish - body.at
 			if walled[body.name] and math.sqrt(offset.x * offset.x + offset.z * offset.z) < REACH then
 				return true
@@ -87,9 +95,13 @@ local function build(): World
 		return false
 	end
 
-	-- Every viewer's asks, the held sleepers' up to the given one, the viewer first so it walks first
+	--[[
+	    Every viewer's asks, the held sleepers' up to the given one, the
+	    viewer first so it walks first
+	--]]
+
 	local function ask(held: number)
-		for _, body in BODIES do
+		for _, body: Body in BODIES do
 			local index: number? = tonumber(string.match(body.name, "^Held(%d)$"))
 			if index == nil or index <= held then
 				AntiEsp.isHidden(viewers[body.by], slots[body.name])
@@ -103,7 +115,7 @@ local function build(): World
 		harness:slice(now)
 	end
 
-	for _, body in BODIES do
+	for _, body: Body in BODIES do
 		if body.walled == "retest" then
 			walled[body.name] = true
 			AntiEsp.moved(slots[body.name])
@@ -114,7 +126,7 @@ local function build(): World
 	harness:slice(RETESTED)
 
 	-- The walkers walk past their sleepers' groups, one player is made due, and the relay asks once more
-	for index: number = 1, 3 do
+	for index: number = 1, WALKERS do
 		viewers[`Walker{index}`].position = PAST
 	end
 
@@ -124,11 +136,14 @@ local function build(): World
 	return { harness = harness, clock = clock, AntiEsp = AntiEsp, slots = slots }
 end
 
--- The bodies a slice cast at, by name, each checked against its ray count
+--[[
+    The bodies a slice cast at, by name, each checked against its ray count
+--]]
+
 local function cast(world: World): ({ [string]: boolean }, string?)
 	local found: { [string]: boolean } = {}
 
-	for _, body in BODIES do
+	for _, body: Body in BODIES do
 		local count: number = 0
 		for _, ray: any in world.harness.rays do
 			local offset: vector = ray.to - body.at
@@ -149,7 +164,10 @@ local function cast(world: World): ({ [string]: boolean }, string?)
 	return found, nil
 end
 
--- Whether a slice cast at exactly the bodies named
+--[[
+    Whether a slice cast at exactly the bodies named
+--]]
+
 local function exactly(found: { [string]: boolean }, names: { string }): boolean
 	local count: number = 0
 	for _ in found do
@@ -165,13 +183,17 @@ local function exactly(found: { [string]: boolean }, names: { string }): boolean
 	return count == #names
 end
 
--- 1) A clock that lets each slice take one item before its deadline: each step's cut moves the next slice on a step
+--[[
+    1) A clock that lets each slice take one item before its deadline:
+    each step's cut moves the next slice on a step
+--]]
+
 local function steps(): (boolean, string?)
 	local world: World = build()
 
 	-- Timers then cut, walks then cut, drains then cut, then tests cut before their first, so they begin the next
 	for index: number = 1, 4 do
-		world.harness:sliceOn(world.clock, CUT_AT, 3)
+		world.harness:sliceOn(world.clock, CUT_AT, ONE_ITEM)
 		if #world.harness.rays ~= 0 then
 			return false, `Cut slice {index} cast {#world.harness.rays} rays`
 		end
@@ -202,12 +224,16 @@ local function steps(): (boolean, string?)
 	return true, nil
 end
 
--- 2) A clock that cuts every slice after two items, every earlier step holding more than that: tests by the fourth
+--[[
+    2) A clock that cuts every slice after two items, every earlier step
+    holding more than that: tests by the fourth
+--]]
+
 local function overload(): (boolean, string?)
 	local world: World = build()
 
 	for index: number = 1, 4 do
-		world.harness:sliceOn(world.clock, CUT_AT, 4)
+		world.harness:sliceOn(world.clock, CUT_AT, TWO_ITEMS)
 
 		local rays: number = #world.harness.rays
 		if index < 4 and rays ~= 0 then

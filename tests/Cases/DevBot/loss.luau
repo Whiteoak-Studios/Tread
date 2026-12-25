@@ -12,7 +12,10 @@ local SPREAD: number = 0.08 -- How far from the loss the share dropped may land 
 local SEED: number = 7
 local OTHER_SEED: number = 8
 
--- The ticks a bot of that seed lost its Move on, and how many it sent
+--[[
+    The ticks a bot of that seed lost its Move on, and how many it sent
+--]]
+
 local function lost(harness: Harness.Loaded, seed: number): ({ number }, number, number)
 	local side: Harness.Side = Harness.side()
 	local faults: any = { lag = 0, loss = LOSS, cheat = nil }

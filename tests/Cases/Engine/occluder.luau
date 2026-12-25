@@ -58,7 +58,7 @@ local function standIn(): (any, { Cast }, { result: any })
 	}
 
 	for name: string, value: any in roblox do
-		if name:match(DATATYPE) then
+		if string.match(name, DATATYPE) then
 			scope[name] = value
 		end
 	end

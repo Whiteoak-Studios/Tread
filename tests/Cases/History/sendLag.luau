@@ -1,7 +1,7 @@
 --[[
     The send lag History.sendLag sets moves a rewind's expected time, its
     band and its reach back by exactly that lag, never past the ceiling; at
-    0 every sum is today's, and a lag not finite or below 0 is refused
+    0 every sum is as with none set, and a lag not finite or below 0 refused
 --]]
 
 --!strict
@@ -34,19 +34,27 @@ type Shot = {
 	want: number,
 }
 
--- The history's lag with no send lag set: the round trip, the capped wait and the clamped delay
+--[[
+    The history's lag with no send lag set: the round trip, the capped wait
+    and the clamped delay
+--]]
+
 local function lagOf(shot: Shot): number
 	return shot.rtt + math.min(shot.wait, QUEUE_WAIT) / RATE + math.clamp(shot.delay, DELAY_MIN, DELAY_MAX)
 end
 
--- A history started on the example with the slot written at every tick of the second before the command's
+--[[
+    A history started on the example with the slot written at every tick
+    of the second before the command's
+--]]
+
 local function started(): any
 	local Example: any = Environment.load(EXAMPLE)
 	local State: any = Environment.load(STATE)
 	local History: any = Environment.load(HISTORY)
 	History.start(Example.shared(), Example.server())
 
-	local state = State.new()
+	local state: any = State.new()
 	for at: number = TICK - RATE, TICK - 1 do
 		History.write(SLOT, at, state, 0)
 	end
@@ -193,7 +201,7 @@ return function (): (boolean, string | nil)
 		end
 	end
 
-	-- Set back to 0, every sum and every rewind is today's, bit for bit
+	-- Set back to 0, every sum and every rewind is the unlagged history's, bit for bit
 	lagged.sendLag(0)
 
 	for _, shot: Shot in shots do

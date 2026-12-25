@@ -1,8 +1,7 @@
 --[[
-    A frame carries the looks its viewer stepped since the last frame, two
-    for two simulation ticks a relay tick, newest first in the feed's own
-    bytes, at most a Move's 8 with the oldest dropped, and none it already
-    carried or that came with no OwnerState
+    A frame carries the looks its viewer stepped since the last, two for two
+    simulation ticks a relay tick, newest first in the feed's bytes, at most
+    a Move's 8, oldest dropped, none twice and none without an OwnerState
 --]]
 
 --!strict

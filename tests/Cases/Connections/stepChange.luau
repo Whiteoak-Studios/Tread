@@ -1,8 +1,7 @@
 --[[
-    After a step in the engine's ping, the round trip closes on the new ping
-    at the rate the smoothing's time constant gives: 1/e of the step is
-    left after one time constant and 1/e² after two, however the samples
-    split the time, and a shorter time constant closes it faster
+    After a step in the engine's ping the round trip closes on it at the
+    smoothing's time constant: 1/e of the step is left after one and 1/e²
+    after two, however the samples split the time, and shorter is faster
 --]]
 
 --!strict

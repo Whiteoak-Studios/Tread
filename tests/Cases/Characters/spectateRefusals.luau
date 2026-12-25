@@ -1,8 +1,7 @@
 --[[
-    server:spectate refuses a moderator with no character, a target that is
-    no live character, and a target's 32nd watcher, while its 31st and a
-    watcher's repeat are taken; spectatorsOf names the Players watching a
-    player, and viewersOf adds each viewer's spectators to its viewers
+    server:spectate refuses a moderator with no body, a target that is no live
+    character and a 32nd watcher, taking the 31st and a repeat; spectatorsOf
+    names a player's watchers, and viewersOf adds each viewer's spectators
 --]]
 
 --!strict

@@ -22,7 +22,7 @@ return function (): (boolean, string | nil)
 	local took: boolean, problem: any = pcall(rigs.checkout, rigs, 7, {})
 	if took then
 		return false, "A second checkout of slot 7 was taken"
-	elseif not tostring(problem):find("already has a rig", 1, true) then
+	elseif not string.find(tostring(problem), "already has a rig", 1, true) then
 		return false, `A second checkout failed with the wrong reason: {problem}`
 	elseif #calls ~= 0 then
 		return false, `The refused checkout made {#calls} hook calls`

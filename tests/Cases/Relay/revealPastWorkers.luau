@@ -1,8 +1,7 @@
 --[[
-    With relay.past, viewers at four delays watching hidden players come and
-    go, across a skipped relay tick and a teleport, get the same blocks and
-    tap frames, byte for byte, in process and on two stand-in workers, whose
-    hand-ins carry each viewer's delay
+    With relay.past, viewers at four delays get the same blocks and tap frames
+    byte for byte in process and on two stand-in workers, whose hand-ins
+    carry each viewer's delay, across a skipped relay tick and a teleport
 --]]
 
 --!strict
@@ -34,6 +33,11 @@ type Ran = {
 	delays: string,
 	most: { number },
 }
+
+--[[
+    Runs the scene in process, or on the given number of stand-in workers,
+    and gives what it sent
+--]]
 
 local function run(workers: number?): Ran
 	local Harness: any

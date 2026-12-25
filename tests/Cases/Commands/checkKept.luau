@@ -16,12 +16,20 @@ local SIZE: number = 13 -- Frontier Zero's ring: ticks.ahead's 5 and the 8 ticks
 local AHEAD: number = 5 -- Frontier Zero's ticks.ahead
 local SKIPPED: number = 9 -- The copies lazy decode passes over in the stream below: 3, 3, 0, 2 and 1
 
--- The check every copy of a command carries in one round of the stream, so the kept check names its round
+--[[
+    The check every copy of a command carries in one round of the stream,
+    so the kept check names its round
+--]]
+
 local function checkOf(number: number, round: number): number
 	return number * 10 + round
 end
 
--- Encodes commands newest first from newest with the acknowledgment given and each one's check of the round
+--[[
+    Encodes commands newest first from newest with the acknowledgment given
+    and each one's check of the round
+--]]
+
 local function encode(rig: Intake.Intake, newest: number, count: number, acknowledged: number, round: number): any
 	local move: any = rig:encode(rig:commands(newest, count), acknowledged)
 	for position: number, wire: any in move.commands do
@@ -31,7 +39,11 @@ local function encode(rig: Intake.Intake, newest: number, count: number, acknowl
 	return move
 end
 
--- The game fields of a wire as a buffer of their own with the carried counter's bits all set
+--[[
+    The game fields of a wire as a buffer of their own with the carried
+    counter's bits all set
+--]]
+
 local function overflow(fields: buffer): buffer
 	local bytes: buffer = buffer.create(buffer.len(fields))
 	buffer.copy(bytes, 0, fields)

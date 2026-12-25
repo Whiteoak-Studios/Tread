@@ -1,9 +1,7 @@
 --[[
-    The owner's prediction rides a lift through the client handle as the
-    server does across the u16 wrap, each step's tick unwrapped against the
-    clock the handshake started: the server's own states along the ride
-    raise no correction, and one off the prediction mid-ride replays once
-    through the moving lift onto the server's path, raising no other
+    The owner's prediction rides a lift across the u16 wrap as the server
+    does, ticks unwrapped against the handshake's clock: the server's states
+    raise no correction, and one off it mid-ride replays once, and no more
 --]]
 
 --!strict

@@ -1,8 +1,7 @@
 --[[
-    AntiEsp.lying gives the sleepers' and bodies' pair tests since its last
-    call and their pairs waiting due: a slice with no time tests none and
-    leaves them waiting, a pair due again counted once, and one with time
-    tests them and leaves none, a player pair's test never among them
+    AntiEsp.lying gives the sleeper and body pairs' tests since its last call
+    and those waiting: a slice with no time tests none, one due again waits
+    once, and one with time tests them and leaves none, never a player's
 --]]
 
 --!strict

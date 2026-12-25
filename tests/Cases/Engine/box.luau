@@ -11,6 +11,7 @@ local Environment = require("../../Environment")
 local ENGINE: string = "src/Step/Engine.luau"
 local TOLERANCE: number = 1e-6 -- Past float32's rounding of a turned axis
 
+-- How far two vectors sit apart on the axis where they differ most
 local function apart(a: vector, b: vector): number
 	return math.max(math.abs(a.x - b.x), math.abs(a.y - b.y), math.abs(a.z - b.z))
 end

@@ -1,7 +1,7 @@
 --[[
     Shapes.place puts the example's crossed shapes, for fixed feet, yaws and
-    leans, at exactly the points the history's own placement gave before it
-    moved into Shapes, the values below as History.sampleAt read them back
+    leans, at exactly the points the history's placement gives, the values
+    below as History.sampleAt reads them back
 --]]
 
 --!strict
@@ -159,12 +159,12 @@ end
 return function (): (boolean, string | nil)
 	local Shapes: any = Environment.load(SHAPES)
 	local Example: any = Environment.load(EXAMPLE)
-	local shared = Example.shared()
+	local shared: any = Example.shared()
 	local limit: number = shared.step.lean
 
 	for _, placement: Placement in PLACEMENTS do
-		local from = Shapes.cross(shared.hitShapes[placement.posture])
-		local into = Shapes.cross(shared.hitShapes[placement.posture])
+		local from: any = Shapes.cross(shared.hitShapes[placement.posture])
+		local into: any = Shapes.cross(shared.hitShapes[placement.posture])
 		local yaw: number = placement.yawSteps / YAW_SCALE
 		local lean: number = placement.leanSteps * limit / LEAN_STEPS
 

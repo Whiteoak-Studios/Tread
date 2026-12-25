@@ -25,6 +25,16 @@
 			"Server": { "$path": "dev/Server" },
 			"Fixtures": { "$path": "tests/Fixtures" }
 		},
+		"ServerStorage": {
+			"Terrain": {
+				"$className": "Folder",
+				"MapGen": { "$path": { "optional": "terrain/spike/MapGen" } },
+				"Server": { "$path": { "optional": "terrain/spike/Server" } },
+				"Shared": { "$path": { "optional": "terrain/spike/Shared" } },
+				"Client": { "$path": { "optional": "terrain/spike/Client" } },
+				"Bench": { "$path": { "optional": "terrain/spike/Bench" } }
+			}
+		},
 		"StarterPlayer": {
 			"$className": "StarterPlayer",
 			"StarterPlayerScripts": {

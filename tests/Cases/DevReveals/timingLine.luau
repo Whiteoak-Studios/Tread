@@ -29,34 +29,42 @@ local REASONS: { string } = { "Clear", "FailOpen", "Hold" }
 type Figures = { number }
 
 -- The known answer, worked out from the reveals and samples below by nearest rank
-local NEAR: string = "near 3 (Clear 2, FailOpen 1): 3 timed, 0 never seen, 0 undrawn, 0 unreported: "
-	.. "ms p50/p95/max seen to verdict 10/100/100, verdict to send 20/60/60, send to arrival 42/50/50, "
-	.. "arrival to draw 20/40/40, seen to draw 110/176/176, on-screen late 0/25/25, "
-	.. "studs p50/p95/max from seen 3.0/5.0/5.0, from server at draw 4.0/6.8/6.8"
-local FAR: string = "far 4 (Clear 2, FailOpen 1, Hold 1): 1 timed, 1 never seen, 1 undrawn, 1 unreported: "
-	.. "ms p50/p95/max seen to verdict 5/5/5, verdict to send 15/15/15, send to arrival 25/25/25, "
-	.. "arrival to draw 35/35/35, seen to draw 90/90/90, on-screen late -50/-50/-50, "
-	.. "studs p50/p95/max from seen 2.5/2.5/2.5, from server at draw -/-/-"
-local SAMPLED: string = "always sent near 2: ms lag 40/60/60, studs from render tick 0.5/1.5/1.5, "
-	.. "from server at draw 1.0/2.0/2.0; always sent far 0: ms lag -/-/-, studs from render tick -/-/-, "
-	.. "from server at draw -/-/-"
-local CLOCK: string = "clock offset ms 12 to 8 crossed from 7 up and 4 down, legs against seen to draw ms p95 10, "
-	.. "1 past the ring"
-local UNCROSSED: string = "clock offset ms 12 to 20 from 7 up and 4 down, legs against seen to draw ms p95 10, "
-	.. "1 past the ring"
+local NEAR_COUNTS: string = "near 3 (Clear 2, FailOpen 1): 3 timed, 0 never seen, 0 undrawn, 0 unreported"
+local NEAR_SENDS: string =
+	"ms p50/p95/max seen to verdict 10/100/100, verdict to send 20/60/60, send to arrival 42/50/50"
+local NEAR_DRAWS: string = "arrival to draw 20/40/40, seen to draw 110/176/176, on-screen late 0/25/25"
+local NEAR_STUDS: string = "studs p50/p95/max from seen 3.0/5.0/5.0, from server at draw 4.0/6.8/6.8"
+local NEAR: string = `{NEAR_COUNTS}: {NEAR_SENDS}, {NEAR_DRAWS}, {NEAR_STUDS}`
+local FAR_COUNTS: string = "far 4 (Clear 2, FailOpen 1, Hold 1): 1 timed, 1 never seen, 1 undrawn, 1 unreported"
+local FAR_SENDS: string = "ms p50/p95/max seen to verdict 5/5/5, verdict to send 15/15/15, send to arrival 25/25/25"
+local FAR_DRAWS: string = "arrival to draw 35/35/35, seen to draw 90/90/90, on-screen late -50/-50/-50"
+local FAR_STUDS: string = "studs p50/p95/max from seen 2.5/2.5/2.5, from server at draw -/-/-"
+local FAR: string = `{FAR_COUNTS}: {FAR_SENDS}, {FAR_DRAWS}, {FAR_STUDS}`
+local SAMPLED_NEAR: string =
+	"always sent near 2: ms lag 40/60/60, studs from render tick 0.5/1.5/1.5, from server at draw 1.0/2.0/2.0"
+local SAMPLED_FAR: string = "always sent far 0: ms lag -/-/-, studs from render tick -/-/-, from server at draw -/-/-"
+local SAMPLED: string = `{SAMPLED_NEAR}; {SAMPLED_FAR}`
+local CLOCK_LEGS: string = "legs against seen to draw ms p95 10"
+local CLOCK_PAST: string = "1 past the ring"
+local CLOCK: string = `clock offset ms 12 to 8 crossed from 7 up and 4 down, {CLOCK_LEGS}, {CLOCK_PAST}`
+local UNCROSSED: string = `clock offset ms 12 to 20 from 7 up and 4 down, {CLOCK_LEGS}, {CLOCK_PAST}`
 local TAIL: string = "near within 250 studs at the reveal"
 local HEAD: string = "G8 reveal timing, real players 1: "
 local LINE: string = `{HEAD}{NEAR}; {FAR}; {SAMPLED}; {CLOCK}; {TAIL}`
 local OPEN_LINE: string = `{HEAD}{NEAR}; {FAR}; {SAMPLED}; {UNCROSSED}; {TAIL}`
 local BARE_LINE: string = `{HEAD}{NEAR}; {FAR}; {CLOCK}; {TAIL}`
 
-local NO_FIGURES: string = "0 timed, 0 never seen, 0 undrawn, 0 unreported: ms p50/p95/max seen to verdict -/-/-, "
-	.. "verdict to send -/-/-, send to arrival -/-/-, arrival to draw -/-/-, seen to draw -/-/-, "
-	.. "on-screen late -/-/-, studs p50/p95/max from seen -/-/-, from server at draw -/-/-"
+local NO_COUNTS: string = "0 timed, 0 never seen, 0 undrawn, 0 unreported"
+local NO_SENDS: string = "ms p50/p95/max seen to verdict -/-/-, verdict to send -/-/-, send to arrival -/-/-"
+local NO_DRAWS: string = "arrival to draw -/-/-, seen to draw -/-/-, on-screen late -/-/-"
+local NO_STUDS: string = "studs p50/p95/max from seen -/-/-, from server at draw -/-/-"
+local NO_FIGURES: string = `{NO_COUNTS}: {NO_SENDS}, {NO_DRAWS}, {NO_STUDS}`
 local NO_SAMPLES: string = "ms lag -/-/-, studs from render tick -/-/-, from server at draw -/-/-"
-local EMPTY: string = `G8 reveal timing, real players 0: near 0: {NO_FIGURES}; far 0: {NO_FIGURES}; `
-	.. `always sent near 0: {NO_SAMPLES}; always sent far 0: {NO_SAMPLES}; `
-	.. `clock offset ms - to - from 0 up and 0 down, legs against seen to draw ms p95 -, 0 past the ring; {TAIL}`
+local EMPTY_FIGURES: string = `near 0: {NO_FIGURES}; far 0: {NO_FIGURES}`
+local EMPTY_SAMPLES: string = `always sent near 0: {NO_SAMPLES}; always sent far 0: {NO_SAMPLES}`
+local EMPTY_CLOCK: string =
+	"clock offset ms - to - from 0 up and 0 down, legs against seen to draw ms p95 -, 0 past the ring"
+local EMPTY: string = `G8 reveal timing, real players 0: {EMPTY_FIGURES}; {EMPTY_SAMPLES}; {EMPTY_CLOCK}; {TAIL}`
 
 --[[
     A reveal sent at a distance under a reason, its status by its report,

@@ -1,9 +1,7 @@
 --[[
     Under perFrame.switches a pose past the cap keeps its track playing, and
-    the frame's end plays the waiting switches up to the cap a frame: those
-    that waited from frames before first, in the order they came, then the
-    new ones nearest first, until all of them have played; a first track
-    plays at once
+    each frame's end plays waiting switches up to the cap, the longest waiting
+    then the nearest; a first track plays at once
 --]]
 
 --!strict
@@ -51,6 +49,7 @@ return function (): (boolean, string | nil)
 	local played: { Played } = {}
 	local slotOf: { [any]: number } = {} -- Each rig's slot, by its model
 
+	-- A stand-in track for one of a rig's states, whose Play writes down the rig's slot and the state
 	local function track(rig: Model, state: string): any
 		local fake: any = { IsPlaying = false, Looped = true }
 
@@ -149,6 +148,7 @@ return function (): (boolean, string | nil)
 		return table.move(played, posed + 1, #played, 1, {})
 	end
 
+	-- Each Play of a list as its slot and state, in one line
 	local function names(list: { Played }): string
 		local parts: { string } = {}
 		for _, play: Played in list do

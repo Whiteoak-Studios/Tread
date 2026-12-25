@@ -42,6 +42,7 @@ local function settings(): Tread.ServerSettings
 	return started
 end
 
+-- A lever's state as a line names it
 local function onOff(on: boolean): string
 	return on and "on" or "off"
 end

@@ -49,9 +49,11 @@ local HEAP: { number } = {
 }
 
 -- What those samples give: of the 25, 40 and 30 past twice the median, the first two followed a drop, as did the 40
-local LINE: string = "21 frames, FPS p10 40.0, frame ms p50/p95/p99/max 10.000/30.000/40.000/40.000, "
-	.. "hitches 3 (14.29%) past 2x the median frame, 1 (4.76%) past 33.3 ms, "
-	.. "of the 3 past 2x the median frame, 2 followed a heap drop, of the 1 past 33.3 ms, 1 followed a heap drop"
+local TIMES: string = "21 frames, FPS p10 40.0, frame ms p50/p95/p99/max 10.000/30.000/40.000/40.000"
+local HITCHES: string = "hitches 3 (14.29%) past 2x the median frame, 1 (4.76%) past 33.3 ms"
+local DOUBLED: string = "of the 3 past 2x the median frame, 2 followed a heap drop"
+local PAST: string = "of the 1 past 33.3 ms, 1 followed a heap drop"
+local LINE: string = `{TIMES}, {HITCHES}, {DOUBLED}, {PAST}`
 
 return function (): (boolean, string | nil)
 	local loaded: Harness.Loaded = Harness.load()

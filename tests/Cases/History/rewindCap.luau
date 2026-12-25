@@ -1,8 +1,7 @@
 --[[
-    The rewind's terms and its cap: the queue wait counts at most its cap,
-    the delay is clamped, a rewind never reaches past min(RTT, its cap)
-    plus the wait, the delay and the extra ticks, nor past the ceiling, and
-    the result stays inside the history and no later than its newest sample
+    The rewind's terms and cap: the wait counts up to its cap, the delay is
+    clamped, no rewind reaches past min(RTT, cap) plus the wait, the delay and
+    the extra ticks, or the ceiling, and it stays inside the history's samples
 --]]
 
 --!strict
@@ -18,16 +17,22 @@ local NEAR: number = 1e-9
 
 type Row = { name: string, rtt: number, wait: number, delay: number, want: number }
 
--- Writes the slot at every tick from first to last
+--[[
+    Writes the slot at every tick from first to last
+--]]
+
 local function write(History: any, State: any, first: number, last: number)
-	local state = State.new()
+	local state: any = State.new()
 
 	for at: number = first, last do
 		History.write(SLOT, at, state, 0)
 	end
 end
 
--- Why any row rewinds apart from its due time, or nil when each matches
+--[[
+    Why any row rewinds apart from its due time, or nil when each matches
+--]]
+
 local function check(History: any, rows: { Row }, claimed: number?): string?
 	for _, row: Row in rows do
 		local time: number = History.rewindFor(TICK, row.rtt, 0, row.wait, row.delay, claimed or FAR)
@@ -72,7 +77,7 @@ return function (): (boolean, string | nil)
 
 	-- With no extra ticks the RTT-capped reach shrinks by them
 	local NoExtra: any = Environment.load(HISTORY)
-	local bare = Example.server()
+	local bare: any = Example.server()
 	bare.rewind.extra = 0
 	NoExtra.start(Example.shared(), bare)
 	write(NoExtra, State, TICK - 20, TICK - 1)
@@ -100,7 +105,7 @@ return function (): (boolean, string | nil)
 
 	-- A quarter second of history holds 5 ticks back from the newest, 94, above the ceiling's 90
 	local Short: any = Environment.load(HISTORY)
-	local short = Example.server()
+	local short: any = Example.server()
 	short.history.seconds = 0.25
 	Short.start(Example.shared(), short)
 	write(Short, State, TICK - 20, TICK - 1)

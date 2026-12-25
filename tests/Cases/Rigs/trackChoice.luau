@@ -9,14 +9,14 @@ local Environment = require("../../Environment")
 local ANIMATE: string = "src/Client/Rigs/Animate.luau"
 local STATE: string = "src/Step/State.luau"
 
-type Trial = { mode: string, posture: string, velocity: vector, sprint: boolean, expected: string }
-
 local STILL: vector = vector.zero
 local AHEAD: vector = vector.create(0, 0, -10)
 local SIDEWAYS: vector = vector.create(3, 0, 0)
 local RISING: vector = vector.create(0, 25, 0)
 local FALLING: vector = vector.create(4, -30, 0)
 local CLIMBING: vector = vector.create(0, 3, 0)
+
+type Trial = { mode: string, posture: string, velocity: vector, sprint: boolean, expected: string }
 
 local TRIALS: { Trial } = {
 	{ mode = "Ground", posture = "Stand", velocity = STILL, sprint = false, expected = "idle" },

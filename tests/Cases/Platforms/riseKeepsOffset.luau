@@ -1,8 +1,7 @@
 --[[
-    A rider keeps its platform-space offset tick after tick, grounded on it
-    with no velocity of its own: on a lift rising across the u16 wrap the
-    world's tick runs in, its clock set once before it, on a block sliding
-    sideways, and on a lift falling faster than the ground snap reaches
+    A rider keeps its platform-space offset each tick, grounded with no
+    velocity of its own, on a lift rising across the tick's u16 wrap, a block
+    sliding sideways and a lift falling faster than the ground snap reaches
 --]]
 
 --!strict

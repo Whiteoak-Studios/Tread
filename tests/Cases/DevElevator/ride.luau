@@ -36,6 +36,7 @@ local function clear(_: any, _: any): boolean
 	return false
 end
 
+-- An instance of a class by its name under a parent
 local function create(className: string, name: string, parent: any): any
 	local instance: any = roblox.Instance.new(className)
 	instance.Name = name
@@ -249,6 +250,7 @@ local function presses(elevator: any): string?
 	local cycle: number = elevator.cycle
 	local front: any = button + roblox.Vector3.new(0, 0, half.Z + AHEAD) -- South of the button, looking north at it
 
+	-- Whether a press from an eye along a look is let through, with nothing in the world between
 	local function accepts(eye: any, look: any): boolean
 		return elevator.accepts(id, eye, look, clear, NOW, nil)
 	end
@@ -283,6 +285,8 @@ local function presses(elevator: any): string?
 
 	-- The world is cast from the eye to the button's face and no further, and anything it meets refuses the press
 	local cast: any = nil
+
+	-- A world that meets a wall along every cast, keeping the direction it was cast along
 	local function walled(_: any, direction: any): boolean
 		cast = direction
 		return true

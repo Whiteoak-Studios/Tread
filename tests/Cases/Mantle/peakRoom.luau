@@ -57,6 +57,7 @@ return function (): (boolean, string | nil)
 		box("Roof", ledgeX, underside, underside + THICKNESS, LEDGE_DEPTH),
 	})
 
+	-- Rules that cap no speed
 	local function rules(): number
 		return math.huge
 	end

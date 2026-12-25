@@ -16,10 +16,13 @@ local ENDED: string = "This character has ended" -- What the stand-in's state re
 local SETTINGS: { [string]: number } = { radius = 1.25, standing = 5, crouched = 3 }
 
 local KEPT: string = `2 kept, 0 dropped past the cap of {CAP}`
-local LINE: string = `Case: 2 reads of a new tick, 2 of them walkers that moved ({KEPT}), 0 ticks skipped, 4 reads threw, `
-	.. `first failure {ENDED}`
+local READS: string = `2 reads of a new tick, 2 of them walkers that moved ({KEPT}), 0 ticks skipped, 4 reads threw`
+local LINE: string = `Case: {READS}, first failure {ENDED}`
 
--- A walking state on a tick, at a point
+--[[
+    A walking state on a tick, at a point
+--]]
+
 local function standing(State: any, tick: number, position: vector): any
 	local state: any = State.new()
 	state.tick = tick
@@ -27,6 +30,10 @@ local function standing(State: any, tick: number, position: vector): any
 
 	return state
 end
+
+--[[
+    The sampler's reads, boxes recorded and reads that threw, as one text
+--]]
 
 local function counts(Settles: any, sampler: any): string
 	local recording: any = Settles.recording(sampler)
@@ -56,12 +63,14 @@ return function (): (boolean, string | nil)
 		end,
 	}
 
+	-- Fires every connected callback once, as one Heartbeat would
 	local function beat()
 		for _, callback: () -> () in table.clone(callbacks) do
 			callback()
 		end
 	end
 
+	-- How many Heartbeat connections are held now
 	local function connected(): number
 		local count: number = 0
 		for _ in callbacks do

@@ -119,14 +119,12 @@ end
 --[[
     Mounts BenchStep in a scope whose print keeps each line, its kinds'
     scenarios handed that one, and the real levers over stand-ins for the
-    dev game, whose server started 4 relay workers with its clocks, the
-    out-of-view rate and records as changes on, and has the dev place's
-    bands, crowd cap and frame caps, and for the bot run, which answers
-    each half as the answer given says. Anti-ESP
-    is started on the Example's tables with every ray open, since verdict
-    memory's switch refuses before start. The levers start as the dev
-    server's do, the frame caps set in the order a flip on sets them and
-    the split off
+    dev game and the bot run, which answers each half as the answer says.
+    The stand-in server started 4 relay workers with clocks, the out-of-view
+    rate and records as changes on, with the dev place's bands, crowd cap
+    and frame caps. Anti-ESP starts on the Example's tables with every ray
+    open, since verdict memory's switch refuses before start, and the levers
+    start as the dev server's do, split off and frame caps in a flip on's order
 --]]
 
 function Step.load(answer: Answer): Mounted

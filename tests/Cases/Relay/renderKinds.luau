@@ -1,8 +1,7 @@
 --[[
-    A viewer's render distance caps every kind it is sent: at 400 studs an
-    NPC, a sleeper and a body at 350 are sent and each at 450 is not, though
-    npcs.range and sleepers.radius reach farther, as a viewer that sent no
-    distance shows by being sent all six
+    A viewer's render distance caps every kind: at 400 studs an NPC, sleeper
+    and body at 350 are sent and each at 450 is not, though their own ranges
+    reach farther, while a viewer that sent no distance is sent all six
 --]]
 
 --!strict

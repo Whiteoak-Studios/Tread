@@ -13,6 +13,7 @@ local CATCH_UP: number = 2
 
 type Refused = { what: string, stages: { { [string]: any } }, says: string }
 
+-- A stage's run, and its early part, that do nothing
 local function run(_: number) end
 
 -- Each list of stages Tick.start must refuse, what it shows, and the refusal's words

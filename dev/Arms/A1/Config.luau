@@ -25,6 +25,7 @@ local Config: Config = {
 	reportName = "ArmReport",
 	botsName = "ArmBots",
 	floorsName = "ArmFloors",
+	startAttribute = "Start", -- Set on the arm's server script in Studio to a run's "<scenario> <seed>"
 
 	sampleInterval = 1, -- Seconds between Stats samples, on the server and every client
 	clientGraceSeconds = 5, -- How long past the steady window a client keeps waiting for the run to end

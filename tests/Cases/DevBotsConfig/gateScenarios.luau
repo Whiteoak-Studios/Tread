@@ -14,7 +14,11 @@ local RADIUS: number = 500 -- The sleepers' reveal radius, the estimate's densit
 local DENSITY: { number } = { 50, 51 } -- The spread sleepers a map viewer has within it, about 50.5
 local ISLAND: number = 3048 -- Studs from 0 to the island's edge, which every spread sleeper lies inside
 
--- An area as the config holds one, its center's X and Z and its width and depth
+--[[
+    An area as the config holds one, its center's X and Z and its width and
+    depth
+--]]
+
 local function at(x: number, z: number, width: number, depth: number): any
 	return { center = { X = x, Z = z }, size = { X = width, Y = depth } }
 end
@@ -78,7 +82,10 @@ local EXPECTED: { [string]: Expected } = {
 	G5 = { follow = true, groups = { { count = 149, spawn = FIGHT, roam = FIGHT, team = 1 } } },
 }
 
--- An area as one line, nowhere for none
+--[[
+    An area as one line, nowhere for none
+--]]
+
 local function area(value: any): string
 	if value == nil then
 		return "nowhere"
@@ -87,7 +94,10 @@ local function area(value: any): string
 	return `{value.center.X},{value.center.Z} {value.size.X}x{value.size.Y}`
 end
 
--- A group as one line of what its load builds
+--[[
+    A group as one line of what its load builds
+--]]
+
 local function describe(group: any): string
 	local kind: string = `{group.kind or "bot"} {group.count}`
 	local where: string = `at {area(group.spawn)} roaming {area(group.roam)}`
@@ -99,6 +109,7 @@ end
 return function (): (boolean, string | nil)
 	local loaded: Harness.Loaded = Harness.load()
 	local Config: any = loaded.Config
+	local Scenarios: any = loaded.Scenarios
 
 	if table.concat(Config.order, ",") ~= ORDER then
 		return false, `The smoke order is {table.concat(Config.order, ",")}, not {ORDER}`
@@ -107,7 +118,7 @@ return function (): (boolean, string | nil)
 	end
 
 	for name: string, expected: Expected in EXPECTED do
-		local scenario: any = Config.scenarios[name]
+		local scenario: any = Scenarios[name]
 		if scenario == nil then
 			return false, `No scenario is named {name}`
 		elseif scenario.follow ~= expected.follow or #scenario.groups ~= #expected.groups then
@@ -130,7 +141,7 @@ return function (): (boolean, string | nil)
 	end
 
 	-- Every scenario builds its bots before any NPC or sleeper, so a seed's bots walk as its load without them does
-	for name: string, scenario: any in Config.scenarios do
+	for name: string, scenario: any in Scenarios do
 		local bodies: boolean = false
 		for _, group: any in scenario.groups do
 			if group.kind ~= nil then
@@ -144,7 +155,7 @@ return function (): (boolean, string | nil)
 	-- Every load's areas inside the wire's bound across, which positions are stored to
 	local bound: number = loaded.Constants.PLAY_BOUND
 	for _, name: string in Config.gates do
-		for _, group: any in Config.scenarios[name].groups do
+		for _, group: any in Scenarios[name].groups do
 			for _, value: any in { group.spawn, group.roam } do
 				local reach: number =
 					math.max(math.abs(value.center.X) + value.size.X / 2, math.abs(value.center.Z) + value.size.Y / 2)
@@ -156,8 +167,8 @@ return function (): (boolean, string | nil)
 		end
 	end
 
-	local city: any = Config.scenarios.S9.groups[3]
-	local spread: any = Config.scenarios.S9.groups[4]
+	local city: any = Scenarios.S9.groups[3]
+	local spread: any = Scenarios.S9.groups[4]
 	local size: any = spread.spawn.size
 	local near: number = spread.count / (size.X * size.Y) * math.pi * RADIUS ^ 2
 

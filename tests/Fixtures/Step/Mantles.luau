@@ -22,24 +22,25 @@ local EAST: number = Course.east
 local WEST: number = Course.west
 local TICKS: number = Course.ticks
 local RISING_TICKS: number = 1 -- Ticks of a jump's climb before its second press, still well under the past row's top
+local TAKE_OFF: number = Math.quantizeVelocity(SETTINGS.jump - SETTINGS.gravity * Course.delta) -- A jump's first tick's speed
 
 type Collision = State.Collision
 type Command = State.Command
 type Part = Geometry.Part
 type State = State.State
+type Trial = Course.Trial
 type World = State.World
-
-type Trial = {
-	name: string,
-	run: (collision: Collision) -> string?,
-}
 
 local near = Course.near
 local is = Course.is
 
 local Mantles = {}
 
--- A body standing at a row's approach, a skin from its face, and a jump press facing it
+--[[
+    A body standing at a row's approach, a skin from its face, and a jump
+    press facing it
+--]]
+
 local function atRow(row: Part): (State, Command)
 	local state: State = Course.state(vector.create(Course.approach, GROUND, row.center.z), true)
 	local order: Command = Course.command()
@@ -50,16 +51,24 @@ local function atRow(row: Part): (State, Command)
 	return state, order
 end
 
--- The rise a mantle from feet at a height takes to a skin over a top, on the rise's own step and rounded up
+--[[
+    The rise a mantle from feet at a height takes to a skin over a top, on
+    the rise's own step and rounded up
+--]]
+
 local function riseTo(top: number, feet: number): number
 	return math.ceil((top + SKIN - feet) / RISE_QUANTUM) * RISE_QUANTUM
 end
 
--- Why a press that should have jumped started a mantle or did not jump, or nil
+--[[
+    Why a press that should have jumped started a mantle or did not jump,
+    or nil
+--]]
+
 local function jumped(label: string, state: State): string?
 	return is(`{label}'s mode`, state.mode, "Air")
 		or is(`{label}'s jumps`, state.jumps, 1)
-		or is(`{label}'s rise speed`, state.velocity.y, SETTINGS.jump)
+		or is(`{label}'s rise speed`, state.velocity.y, TAKE_OFF)
 end
 
 local TRIALS: { Trial } = {

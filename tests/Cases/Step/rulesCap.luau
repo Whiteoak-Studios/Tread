@@ -1,5 +1,6 @@
 --[[
-    The rules function's speed cap holds a walk under it
+    The rules function's speed cap holds a walk under it: a tick walking
+    forward under a cap of 4 ends moving at the cap
 --]]
 
 --!strict

@@ -1,8 +1,7 @@
 --[[
-    A sleeper moved again while it falls keeps only its newest move, as the
-    server's hit test does: the second fall starts from where the first
-    puts it at the second move's tick, and lies there from the second's
-    arrival until the render time reaches that tick
+    A sleeper moved again mid-fall keeps only its newest move, as the server's
+    hit test does: the second fall starts where the first puts it at that tick,
+    lying there from its arrival until the render time reaches the tick
 --]]
 
 --!strict
@@ -34,6 +33,7 @@ return function (): (boolean, string | nil)
 
 	viewer.announce(SLOT, GENERATION, "A")
 
+	-- Sends the block at a tick, with the move's reveal and record where places names one
 	local function send(tick: number)
 		local place: vector? = places[tick]
 		if place == nil then

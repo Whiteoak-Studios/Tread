@@ -28,6 +28,9 @@ local FIELDS: { [string]: string } = {
 	apex = "number",
 	platform = "number",
 	epoch = "number",
+	sprint = "boolean",
+	jumps = "number",
+	lands = "number",
 }
 
 local BOXES: { string } = { "standingBox", "lyingBox" }

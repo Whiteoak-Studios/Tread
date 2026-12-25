@@ -27,15 +27,18 @@ local EARLIER: { { any } } = {
 	{ "body", "strict", false, false },
 }
 
-local BODY: string = "body lenient 3 (1.50 a viewer-hour), strict 1 (0.50 a viewer-hour); "
-	.. "real players alone body lenient 1 (1.00), strict 0 (0.00) a viewer-hour; "
-	.. "every seed so far body lenient 0.75, strict 0.50 a viewer-hour"
-local HULL: string = "hull lenient 2 (1.00 a viewer-hour), strict 1 (0.50 a viewer-hour); "
-	.. "real players alone hull lenient 0 (0.00), strict 1 (1.00) a viewer-hour; "
-	.. "every seed so far hull lenient 0.50, strict 0.25 a viewer-hour"
-local HULL_ONLY: string = "hull only lenient 1 (0.50 a viewer-hour), strict 1 (0.50 a viewer-hour); "
-	.. "real players alone hull only lenient 0 (0.00), strict 1 (1.00) a viewer-hour; "
-	.. "every seed so far hull only lenient 0.25, strict 0.25 a viewer-hour"
+local BODY_WINDOW: string = "body lenient 3 (1.50 a viewer-hour), strict 1 (0.50 a viewer-hour)"
+local BODY_REAL: string = "real players alone body lenient 1 (1.00), strict 0 (0.00) a viewer-hour"
+local BODY_POOLED: string = "every seed so far body lenient 0.75, strict 0.50 a viewer-hour"
+local BODY: string = `{BODY_WINDOW}; {BODY_REAL}; {BODY_POOLED}`
+local HULL_WINDOW: string = "hull lenient 2 (1.00 a viewer-hour), strict 1 (0.50 a viewer-hour)"
+local HULL_REAL: string = "real players alone hull lenient 0 (0.00), strict 1 (1.00) a viewer-hour"
+local HULL_POOLED: string = "every seed so far hull lenient 0.50, strict 0.25 a viewer-hour"
+local HULL: string = `{HULL_WINDOW}; {HULL_REAL}; {HULL_POOLED}`
+local HULL_ONLY_WINDOW: string = "hull only lenient 1 (0.50 a viewer-hour), strict 1 (0.50 a viewer-hour)"
+local HULL_ONLY_REAL: string = "real players alone hull only lenient 0 (0.00), strict 1 (1.00) a viewer-hour"
+local HULL_ONLY_POOLED: string = "every seed so far hull only lenient 0.25, strict 0.25 a viewer-hour"
+local HULL_ONLY: string = `{HULL_ONLY_WINDOW}; {HULL_ONLY_REAL}; {HULL_ONLY_POOLED}`
 local LINE: string = `{BODY}; {HULL}; {HULL_ONLY}`
 local NONE: string = "body lenient 0 (- a viewer-hour), strict 0 (- a viewer-hour); " -- How an empty window leads
 

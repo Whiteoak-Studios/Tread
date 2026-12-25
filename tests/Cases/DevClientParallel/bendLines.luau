@@ -1,8 +1,7 @@
 --[[
-    P8's arms give their figures step by step: each arm's added time over
-    the off arm's p50, the solves, writes and wall of each step every worker
-    reached summed across them, the writes in their step, the early starts
-    and the foot's lags, as the clause prints them
+    P8's arms print their figures step by step: added time over the off
+    arm's p50, each reached step's solves, writes and wall summed over its
+    workers, the writes in their step, the early starts and the foot's lags
 --]]
 
 --!strict

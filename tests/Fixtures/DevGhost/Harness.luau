@@ -210,6 +210,7 @@ function Harness.load(): Rig
 		[replicated.Shared.Dev.Config] = { rates = { simulation = SIMULATION, relay = RELAY } },
 	}
 
+	-- A stand-in where results holds one, and anything else as the mount requires it
 	local function load(instance: any): any
 		local result: any = results[instance]
 		if result ~= nil then
@@ -221,7 +222,7 @@ function Harness.load(): Rig
 
 	local scope: { [string]: any } = { game = moduleGame, script = server.Ghost, require = load, task = task }
 	for name: string, value: any in roblox do
-		if name:match(DATATYPE) then
+		if string.match(name, DATATYPE) then
 			scope[name] = value
 		end
 	end

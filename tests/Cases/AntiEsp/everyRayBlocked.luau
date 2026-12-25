@@ -1,8 +1,7 @@
 --[[
-    A new enemy pair starts hidden, and its test casts all six rays from
-    the viewer's cleared eye, leaning, to the standing target's six aim
-    points, its sides pushed out and the torso's between the two moved,
-    staying hidden with all blocked
+    A new enemy pair starts hidden, and its test casts six rays from the
+    leaning viewer's cleared eye to the standing target's aim points, its
+    sides pushed out and the torso's moved, staying hidden with all blocked
 --]]
 
 --!strict

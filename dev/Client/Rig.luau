@@ -10,14 +10,16 @@ local Packages = ReplicatedStorage.Packages
 
 local Tread = require(Packages.Tread)
 
+local RigConfig = require(script.Parent.Config).rig
+
+local SATURATION: number = RigConfig.saturation
+local BRIGHTNESS: number = RigConfig.brightness
+local HELD_SIZE: Vector3 = RigConfig.heldSize
+local GRIP: CFrame = RigConfig.grip
 local TEMPLATE: string = "DevRig" -- The model's name in ReplicatedStorage, where the place holds it from the start
 local HAND: string = "RightHand" -- The part a held item is welded to
 local HELD: string = "Held" -- The held item's part, which hold replaces
 local GOLDEN: number = 0.618033988749895 -- The golden ratio's fraction, which spreads each item's hue round the wheel
-local SATURATION: number = 0.65 -- Each item's tint
-local BRIGHTNESS: number = 0.85
-local HELD_SIZE: Vector3 = Vector3.new(0.4, 0.5, 1.8) -- The held item's block, studs, its length along the hand's facing
-local GRIP: CFrame = CFrame.new(0, -0.15, -0.6) -- The held item's place in the hand's space, reaching ahead of it
 
 -- The 15 R15 joints, each an AnimationConstraint in the template named for its joint
 local JOINTS: { string } = {
@@ -83,11 +85,6 @@ for _, name: string in JOINTS do
 	Rig.joints[name] = name
 end
 
--- An item id's tint, the same on every client for the same id
-local function tint(id: number): Color3
-	return Color3.fromHSV(id * GOLDEN % 1, SATURATION, BRIGHTNESS)
-end
-
 --[[
     The template the pool clones: the place's own R15 model, handed over as
     it stands, since Tread prepares a clone of it and never changes it.
@@ -117,6 +114,11 @@ function Rig.animations(): { [string]: Animation }
 	end
 
 	return animations
+end
+
+-- An item id's tint, the same on every client for the same id
+local function tint(id: number): Color3
+	return Color3.fromHSV(id * GOLDEN % 1, SATURATION, BRIGHTNESS)
 end
 
 --[[

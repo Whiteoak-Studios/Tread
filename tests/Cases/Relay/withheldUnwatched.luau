@@ -14,7 +14,11 @@ local VISIBLE: vector = vector.create(0, 0, 20)
 local STRIDE: vector = vector.create(0, 0, 0.5)
 local TICKS: number = 4
 
--- Why a run sent a withheld block or a block to more than the target, or nil when it sent neither
+--[[
+    Why a run sent a withheld block or a block to more than the target, or
+    nil when it sent neither
+--]]
+
 local function alone(harness: any, target: any): string?
 	if #harness.withheldSends ~= 0 then
 		return "A target nobody watches had a withheld block sent"

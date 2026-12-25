@@ -85,6 +85,7 @@ local function run(Reveals: any, check: number, differ: number?): (number, numbe
 		apart = 0,
 	}
 
+	-- A keyframe with no characters, so each watch starts holding none
 	local function keyframe(): { [string]: any }
 		return { characters = {} }
 	end

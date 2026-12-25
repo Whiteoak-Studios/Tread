@@ -1,8 +1,7 @@
 --[[
-    A lag switch holds every Move its window covers and lets them all go
-    at its end as they were made, a relabeling bot sends its newest commands
-    again in their place renumbered ahead, and each hold measures how far
-    the server moved the body while it lasted
+    A lag switch holds each Move its window covers and lets them go at its end
+    as made, a relabeling bot sends its newest commands again in their place
+    renumbered ahead, and each hold measures how far the server moved the body
 --]]
 
 --!strict
@@ -17,7 +16,11 @@ local CLOSE: number = PHASE + LENGTH
 local STEP: number = 0.5 -- Studs the server moves the body each tick of the hold
 local SEED: number = 1
 
--- A bot with one cheat window, ticked past it, with an OwnerState moving its body on along X each tick
+--[[
+    A bot with one cheat window, ticked past it, with an OwnerState moving its
+    body on along X each tick
+--]]
+
 local function hold(harness: Harness.Loaded, kind: string): (Harness.Side, any)
 	local side: Harness.Side = Harness.side()
 	local cheat: any = { kind = kind, every = EVERY, phase = PHASE, lengths = { LENGTH }, ahead = { AHEAD } }

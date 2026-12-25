@@ -62,6 +62,7 @@ local function f32(value: number): number
 	return vector.create(value, 0, 0).x
 end
 
+-- Whether a Vector3 holds a vector's numbers exactly
 local function same(got: any, want: vector): boolean
 	return got.X == want.x and got.Y == want.y and got.Z == want.z
 end

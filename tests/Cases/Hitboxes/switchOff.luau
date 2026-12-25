@@ -1,8 +1,7 @@
 --[[
     A slot's rig put away takes its drawing with it, switching off removes
-    the folder and every drawing and draws nothing on the frames after, and
-    switching on again draws each character still drawn, those spawned while
-    the hitboxes were off included
+    every drawing and draws nothing after, and switching on again draws each
+    character still drawn, those spawned while the hitboxes were off included
 --]]
 
 --!strict
@@ -49,6 +48,7 @@ return function (): (boolean, string | nil)
 		rig.frames(FRAMES)
 	end
 
+	-- The drawing under a key in the hitboxes' folder, or nil
 	local function drawing(key: string): any
 		local drawn: any = workspace:FindFirstChild(DRAWN)
 

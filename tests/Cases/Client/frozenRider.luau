@@ -20,6 +20,8 @@ local GENERATION: number = 1
 local TICK: number = 50
 local SETTLE: number = 6 -- Frames, a relay tick each, that take the render time past a block, with the delay
 local REACH: number = 250 -- Studs the render distance is drawn in to once both are frozen
+local START: number = 0 -- The tick each lift is held at its bottom until
+local RISE: number = 0 -- Studs a tick each lift rises after it, so neither moves
 
 -- Each rider's platform's place, its own place in that platform's space, and so where its rig stands in the world
 local NEAR_COPY: vector = vector.create(-300, 0, 0)
@@ -35,7 +37,7 @@ return function (): (boolean, string | nil)
 
 	-- Two platforms that never move, each a copy this client draws its rider on
 	local function lift(id: number, at: vector): () -> ()
-		return handle:addPlatform(Riders.lift(id, roblox.Vector3.new(at.x, at.y, at.z), 0, 0))
+		return handle:addPlatform(Riders.lift(id, roblox.Vector3.new(at.x, at.y, at.z), START, RISE))
 	end
 
 	local removeNear: () -> () = lift(NEAR_LIFT, NEAR_COPY)

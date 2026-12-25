@@ -1,8 +1,7 @@
 --[[
-    In process, the far rate under load lowers the farthest band's aim and
-    floor by its scale from the run after its third over the budget in a row,
-    holds them through an over among the unders, and gives them back from the
-    run after its third under in a row, the nearer band untouched throughout
+    In process, the far rate under load lowers the farthest band after three
+    runs over the budget, holds it through one over among the unders, and
+    gives it back after three unders, the nearer band untouched throughout
 --]]
 
 --!strict

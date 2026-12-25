@@ -1,8 +1,7 @@
 --[[
-    Between a deferred tick's OwnerStates and its rest: a character created
-    there is a viewer in the tick's run and sent in it with no sample, and
-    gets its first OwnerState a tick later; a spectate started there is told
-    it starts at the tick, while its first feed is the next tick's
+    Between a deferred tick's OwnerStates and its rest, a character created
+    is a viewer sent in the tick's run with no sample and gets an OwnerState
+    a tick later; a spectate started is told the tick, fed from the next
 --]]
 
 --!strict

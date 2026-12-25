@@ -1,8 +1,7 @@
 --[[
-    Record by record, a viewer the relay budget leaves one run in four gets
-    each record of a 10 Hz target, a 5 Hz target and a player held to the
-    out-of-view rate on the run a viewer never left gets it, or one run
-    later, and never misses one
+    A viewer the budget leaves one run in four gets each record of a 10 Hz,
+    a 5 Hz and an out-of-view target on the run a viewer never left gets it,
+    or one run later, and never misses one
 --]]
 
 --!strict
@@ -24,7 +23,10 @@ local TARGETS: { { name: string, at: vector } } = {
 	{ name = "out of view", at = vector.create(0, 0, 100) },
 }
 
--- A viewer with a body at the origin, looking along -Z
+--[[
+    A viewer with a body at the origin, looking along -Z
+--]]
+
 local function seated(harness: any, name: string): any
 	local client: any = harness:viewer(name)
 	client.viewer.slot = harness:spawn("Player", vector.zero)

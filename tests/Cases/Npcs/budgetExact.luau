@@ -19,7 +19,10 @@ local SETTLED: number = 11 -- The tick after which the odd NPC stands still and 
 local WAITED_TENTH: number = 20 -- The tenth tick the odd NPC waits on after the first part moves in
 local ROOMY_TENTH: number = 30 -- The tenth tick that frees it from the second part, every NPC stepping each tick
 
--- Casts over the fixture's parts with one post standing at a spot
+--[[
+    Casts over the fixture's parts with one post standing at a spot
+--]]
+
 local function posted(Casts: any, Geometry: any, at: vector): any
 	local parts: { any } = table.clone(Geometry.parts)
 	table.insert(parts, {

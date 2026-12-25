@@ -19,7 +19,11 @@ local Boxes = {
 	INSET = INSET, -- Which the dev place's box check grazes
 }
 
--- The part a ray met when it is a Part whose Shape is Block, the one shape a box holds exactly, else nil
+--[[
+    The part a ray met when it is a Part whose Shape is Block, the one
+    shape a box holds exactly, else nil
+--]]
+
 function Boxes.blocker(met: Instance): Part?
 	if met:IsA("Part") and (met :: Part).Shape == Enum.PartType.Block then
 		return met :: Part

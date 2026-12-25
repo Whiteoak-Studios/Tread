@@ -28,6 +28,7 @@ local PENDING: Thaw = { from = { x = 1999.5, z = -2030 }, to = { x = 1999.5, z =
 
 local ARRIVAL: number = 2 -- The first of the thawed frames a reveal arrived before, as one did the fourth
 
+-- One held frame, whether a reveal arrived before it, and the thaw heard with it
 local function entry(render: number, drawn: boolean, arrived: boolean, thaw: Thaw?): Held
 	return { frame = { render = render, drawn = drawn }, arrived = arrived, thaw = thaw }
 end

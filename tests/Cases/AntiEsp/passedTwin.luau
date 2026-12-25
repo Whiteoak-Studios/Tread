@@ -1,19 +1,19 @@
 --[[
-    Running whole through starved slices, a viewer left out of three runs
-    and handed to AntiEsp.passed keeps its pairs as a twin asked every run
-    does: the same rays at every slice, both twins failing the same hidden
-    pairs open at the same ask once they go untested past the fail-open
+    Running whole through starved slices, a viewer left out of three runs and
+    handed to AntiEsp.passed keeps its pairs as a twin asked every run does,
+    the same rays every slice and the same fail-opens at the same ask
 --]]
 
 --!strict
 local Environment = require("../../Environment")
+local Twins = require("../../Fixtures/AntiEsp/Twins")
 
 local HARNESS: string = "tests/Fixtures/AntiEsp/Harness.luau"
 local REACH: number = 4 -- Studs across the ground from a body's feet that every ray to it ends within
 local STARVED: number = 2 -- A slice's late read: the deadline, then its first item's, found passed, so it takes none
 
 -- Each body's name, kind and place, whether it is a viewer, and whether rays to it are walled
-local BODIES: { { name: string, kind: string, at: vector, sees: boolean, walled: boolean } } = {
+local BODIES: { Body } = {
 	{ name = "Left", kind = "Player", at = vector.create(0, 0, 0), sees = true, walled = false },
 	{ name = "Other", kind = "Player", at = vector.create(0, 0, 50), sees = true, walled = false },
 	{ name = "Near", kind = "Player", at = vector.create(0, 0, -30), sees = false, walled = true },
@@ -27,7 +27,7 @@ local ASKS: { string } = { "Near", "Far", "Seen", "Sleeper" } -- The left viewer
 -- Each run: whether the left viewer is left out of it, and its slice's time and late read. Every ask in a run that
 -- leaves it out finds its hidden pairs inside the 0.15 s fail-open, and the asked run after the starved slices finds
 -- them past it
-local RUNS: { { left: boolean, at: number, late: number } } = {
+local RUNS: { Run } = {
 	{ left = false, at = 0, late = math.huge },
 	{ left = true, at = 0.05, late = STARVED },
 	{ left = true, at = 0.1, late = STARVED },
@@ -37,6 +37,12 @@ local RUNS: { { left: boolean, at: number, late: number } } = {
 	{ left = false, at = 0.3, late = math.huge },
 }
 
+local sameRays: (rays: { any }, others: { any }) -> boolean = Twins.sameRays
+
+type Body = { name: string, kind: string, at: vector, sees: boolean, walled: boolean }
+type Run = { left: boolean, at: number, late: number }
+
+-- One side: its harness on a stand-in clock, its bodies' slots and its viewers by name
 type Twin = {
 	harness: any,
 	clock: any,
@@ -45,6 +51,11 @@ type Twin = {
 	viewers: { [string]: any },
 }
 
+--[[
+    One side running whole: the bodies, the viewers among them, and a wall
+    that blocks each ray ending at a walled body
+--]]
+
 local function twin(): Twin
 	local Harness: any = Environment.load(HARNESS)
 	local clock: any = Harness.clock()
@@ -52,7 +63,7 @@ local function twin(): Twin
 	Harness.AntiEsp.useWhole(true)
 
 	local built: Twin = { harness = harness, clock = clock, AntiEsp = Harness.AntiEsp, slots = {}, viewers = {} }
-	for _, body in BODIES do
+	for _, body: Body in BODIES do
 		built.slots[body.name] = harness:body(body.kind, body.at)
 		if body.sees then
 			built.viewers[body.name] = harness:viewer(body.name, built.slots[body.name])
@@ -63,7 +74,7 @@ local function twin(): Twin
 	harness.wall = function (origin: vector, direction: vector): boolean
 		local finish: vector = origin + direction
 
-		for _, body in BODIES do
+		for _, body: Body in BODIES do
 			local offset: vector = finish - body.at
 			if body.walled and math.sqrt(offset.x * offset.x + offset.z * offset.z) < REACH then
 				return true
@@ -76,27 +87,11 @@ local function twin(): Twin
 	return built
 end
 
--- Every ray's origin and end the same and in the same order
-local function sameRays(rays: { any }, others: { any }): boolean
-	if #rays ~= #others then
-		return false
-	end
-
-	for index: number, ray: any in rays do
-		local other: any = others[index]
-		if ray.origin ~= other.origin or ray.to ~= other.to then
-			return false
-		end
-	end
-
-	return true
-end
-
 return function (): (boolean, string | nil)
 	local asked: Twin = twin()
 	local passed: Twin = twin()
 
-	for index: number, run in RUNS do
+	for index: number, run: Run in RUNS do
 		local answers: { { boolean } } = {}
 
 		for which: number, side: Twin in { asked, passed } do

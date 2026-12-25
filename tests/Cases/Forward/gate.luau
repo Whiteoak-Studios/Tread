@@ -7,7 +7,11 @@
 --!strict
 local Server = require("../../Fixtures/Exploits/Server")
 
--- Whether a report about the player who joins writes anything for them, in Studio or not, listed or not
+--[[
+    Whether a report about the player who joins writes anything for them, in
+    Studio or not, listed or not
+--]]
+
 local function sent(studio: boolean, listed: boolean): boolean
 	local rig: Server.Rig = Server.load()
 	local loaded: any = rig.loaded

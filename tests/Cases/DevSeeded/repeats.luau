@@ -14,6 +14,10 @@ local MODULUS: number = 2 ^ 31 - 1 -- The generator's prime, which a seed lands 
 local LOW: number = -3
 local HIGH: number = 3
 
+--[[
+    The first DRAWS numbers a generator of that seed gives, in order
+--]]
+
 local function draws(Seeded: any, seed: number): { number }
 	local seeded: any = Seeded.new(seed)
 	local values: { number } = {}

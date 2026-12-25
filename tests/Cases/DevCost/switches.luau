@@ -46,6 +46,7 @@ local COST_VALUES: { [string]: any } = {
 local FIRSTS: string = "first draws 2 track loads, at most 2 a frame, and 2 clones, at most 2 a frame"
 local SWITCHED: string = "track switches a frame p50/p99/max 1/2/2"
 
+-- A new instance of a class, named and parented
 local function create(className: string, name: string, parent: any): any
 	local instance: any = roblox.Instance.new(className)
 	instance.Name = name
@@ -147,9 +148,9 @@ return function (): (boolean, string | nil)
 
 	-- 2) The line totals the first draws with the most in one frame, and spreads the switches
 	local _, line: string = Cost.summary(window, "Mike", "mouse")
-	if not line:find(FIRSTS, 1, true) then
+	if not string.find(line, FIRSTS, 1, true) then
 		return false, `The line "{line}" holds no "{FIRSTS}"`
-	elseif not line:find(SWITCHED, 1, true) then
+	elseif not string.find(line, SWITCHED, 1, true) then
 		return false, `The line "{line}" holds no "{SWITCHED}"`
 	end
 

@@ -22,6 +22,7 @@ return function (): (boolean, string | nil)
 	viewer.announce(SHOWN, GENERATION, "A")
 	viewer.announce(WITHHELD, GENERATION, "A")
 
+	-- A slot's whole record at a place
 	local function record(slot: number, at: vector): buffer
 		return Changes.record({ slot = slot, generation = GENERATION, position = at })
 	end

@@ -28,6 +28,8 @@ return function (): (boolean, string | nil)
 
 	-- The Heartbeat each viewer's sink first heard each tick on, read before the Heartbeat's flags are kept
 	local sunk: { [string]: { [number]: number } } = { near = {}, client = {} }
+
+	-- A viewer's sink, marking the Heartbeat it first heard each tick on
 	local function sinkOf(name: string): (tick: number, data: buffer) -> ()
 		return function (tick: number, _: buffer)
 			if sunk[name][tick] == nil then

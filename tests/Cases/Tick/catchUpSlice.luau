@@ -21,6 +21,8 @@ return function (): (boolean, string | nil)
 	local Tick: any = globals.require(globals.game:GetService("ReplicatedStorage").Packages.Tread.Server.Tick)
 
 	local order: { string } = {}
+
+	-- A stage that logs its name and the tick it is handed in order
 	local function stage(name: string, between: boolean): { name: string, between: boolean, run: (tick: number) -> () }
 		return {
 			name = name,

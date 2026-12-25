@@ -27,7 +27,7 @@ return function (): (boolean, string | nil)
 	local taken: boolean, problem: any = pcall(rigs.ragdoll, rigs, 1, 2, nil)
 	if taken then
 		return false, "A ragdoll into slot 2, which holds a rig, was taken"
-	elseif not tostring(problem):find("already has a rig", 1, true) then
+	elseif not string.find(tostring(problem), "already has a rig", 1, true) then
 		return false, `A ragdoll into a held slot failed with the wrong reason: {problem}`
 	end
 

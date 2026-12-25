@@ -15,7 +15,10 @@ local STRIDE: vector = vector.create(0, 0, 0.5)
 local TICKS: number = 5
 local RECIPIENTS: number = 3 -- The target and its two watchers
 
--- The list's numbers in order, as one string to compare
+--[[
+    The list's numbers in order, as one string to compare
+--]]
+
 local function joined(list: { number }): string
 	return table.concat(list, ",")
 end

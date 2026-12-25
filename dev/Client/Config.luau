@@ -1,7 +1,8 @@
 --[[
     Dev client values: Frontier Zero's remote smoothing, ragdoll, correction,
     draw distance and detail numbers, stand-ins where it sets none, and the dev
-    place's view, keys, prompt, shooter, replay, kit, panels, ghosts and runs
+    place's input, rig, view, keys, prompt, shooter, replay, kit, panels,
+    ghosts and runs
 --]]
 
 --!strict
@@ -68,6 +69,8 @@ return {
 	smoothing = {
 		decay = 15, -- How fast the visual error offset shrinks, per second
 		snap = 2, -- Studs: a correction larger than this snaps
+		idleFeet = 0.10, -- Seconds to ease each idle leg onto or off uneven ground, leaving level feet to the clip
+		turn = 83.2, -- How fast the local player's own drawn turn eases, per second: 0.75 of the gap a frame at 60 FPS
 	},
 
 	drawDistance = {
@@ -86,7 +89,9 @@ return {
 	-- Standing in where Frontier Zero tunes its own with its rig and field of view
 	firstPerson = {
 		back = 1, -- Studs the first-person copy is drawn behind the world rig, so its torso sits behind the camera
-	},
+		swimPitch = 90, -- The dev swim clip leaves the hips upright. Tip the moving copy forward to horizontal
+		headShadow = true, -- Cast a round shadow for the hidden head where the camera clears it
+	} :: index<ClientSettings, "firstPerson">,
 
 	-- The most of each costly kind of rig work a frame starts, so a burst of 40 clears in about 10 frames, standing in
 	-- until ClientCost runs on them
@@ -98,11 +103,46 @@ return {
 	},
 
 	pool = {
+		recycleHidden = true, -- Return a culled player to the pool as soon as its visible stretch ends
 		spare = 40, -- Rigs kept built outside the Workspace, so a burst of 40 reveals clones none at its checkouts
+	},
+
+	-- The dev game's input: the look's turn, the touch controls, and the action each key and mouse button drives
+	input = {
+		mouseTurn = 0.004, -- Radians the look turns for each pixel the mouse moves
+		touchTurn = 0.008, -- Radians it turns for each pixel a look drag moves
+		pitchDegrees = 89, -- The look's pitch either way, short of straight up or down, where the camera has no up
+		stickRadius = 60, -- Pixels the stick's thumb travels from where it was touched to a full input
+		stickSide = 0.5, -- The share of the screen's width, from the left, where a touch drives the stick
+		jumpSize = 96, -- Pixels across the jump button
+		jumpMargin = 32, -- Pixels between the jump button and the screen's bottom right corner
+		wait = 10, -- Seconds the touch controls wait at boot for the player's PlayerGui
+
+		-- The action each key and mouse button drives, by its KeyCode's name or, for a mouse button, its UserInputType's
+		bindings = {
+			W = "forward",
+			S = "back",
+			A = "left",
+			D = "right",
+			Space = "jump",
+			LeftShift = "sprint",
+			C = "crouch",
+			MouseButton2 = "aim",
+		} :: { [string]: string },
+	},
+
+	-- The dev rig's item tints and the held item's block in its right hand
+	rig = {
+		previewTurns = true, -- Register the two temporary 45-degree turns in Studio at startup
+		saturation = 0.65, -- Each item's tint
+		brightness = 0.85,
+		heldSize = Vector3.new(0.4, 0.5, 1.8), -- The held item's block, studs, its length along the hand's facing
+		grip = CFrame.new(0, -0.15, -0.6), -- The held item's place in the hand's space, reaching ahead of it
 	},
 
 	-- The dev place's own shoulder view on V, standing in where Frontier Zero's camera sets none
 	view = {
+		key = Enum.KeyCode.V, -- The dev place's own bind, which no game shares
 		side = 1.6, -- Studs right of the eye, just past the right shoulder of the 2.78-stud hull
 		up = 0.4, -- Studs above the eye
 		back = 6.5, -- Studs behind the eye along the look, about one and a third body heights
@@ -122,6 +162,12 @@ return {
 		distances = { 1000, 500, 250 }, -- Studs
 		text = "Render distance: %g", -- The distance fills it
 		wait = 10, -- Seconds the label waits at boot for the player's PlayerGui
+	},
+
+	-- The local player's Tread traffic, hidden until the key or touch button is pressed
+	networkStats = {
+		key = Enum.KeyCode.N,
+		refresh = 1, -- Seconds between readings while shown
 	},
 
 	-- The test elevator's call button, pressed by a ray from the eye along the look on this key

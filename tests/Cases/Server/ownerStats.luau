@@ -1,8 +1,7 @@
 --[[
-    Stats counts each OwnerState sent in full and as an acknowledgment, and
-    each compare against a real check with its misses, a bot taken as
-    agreeing and a tick with no check in neither, and bytesOut counts 5 B
-    for an acknowledgment
+    Stats counts OwnerStates sent full and as acknowledgments, and compares
+    with real checks and their misses, a bot taken as agreeing or a tick with
+    no check in neither; bytesOut counts 5 B for an acknowledgment
 --]]
 
 --!strict

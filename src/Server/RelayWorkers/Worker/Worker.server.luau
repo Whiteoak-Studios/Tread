@@ -21,7 +21,7 @@ if type(index) ~= "number" then
 end
 
 -- The pool parents each clone's event before the clone, so a worker without one was never the pool's
-local made = found:FindFirstChildOfClass("BindableEvent") :: BindableEvent?
+local made: BindableEvent? = found:FindFirstChildOfClass("BindableEvent")
 if not made then
 	return
 end
@@ -43,7 +43,7 @@ actor:BindToMessage(Layout.SETUP, function (remote: ModuleScript, settings: unkn
 		return warn(`Worker {worker} in {pool} could not require Remote, so it stays unready: {Remote}`)
 	end
 
-	local setUp: boolean, failure: any = pcall(Remote.setup, settings)
+	local setUp: boolean, failure: unknown = pcall(Remote.setup, settings)
 	if not setUp then
 		return warn(`Worker {worker} in {pool} could not run Remote.setup, so it stays unready: {failure}`)
 	end
@@ -83,7 +83,7 @@ actor:BindToMessageParallel(Layout.RUN, function (round: number, shared: buffer,
 
 	-- Whiteoak TODO: the event is the only return path; if G0's numbers pick the SharedTable, this fire becomes each
 	-- worker writing its result into its own keys of one shared table
-	local fired: boolean, thrown: any =
+	local fired: boolean, thrown: unknown =
 		pcall(event.Fire, event, round, result, failure, start, finish, clocks, lastFire)
 	if fired then
 		if clocks then

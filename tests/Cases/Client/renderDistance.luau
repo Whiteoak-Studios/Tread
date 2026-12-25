@@ -1,8 +1,7 @@
 --[[
-    setRenderDistance refuses anything but a finite number above 0. Before
-    the handshake it only keeps the value, which the server hears once the
-    handshake passes; after it each call sends its value rounded up, held
-    to 65,535, and the rig pool draws to each new distance
+    setRenderDistance refuses all but a finite number above 0, keeps one set
+    before the handshake to send after it, then sends each rounded up and
+    held to 65,535, and the rig pool draws to each new distance
 --]]
 
 --!strict

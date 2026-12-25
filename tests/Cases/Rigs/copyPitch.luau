@@ -1,13 +1,11 @@
 --[[
-    A pose of the local player's own slot draws its first-person copy behind
-    its world rig, at full detail, with the same lean and no aim
-    pitch, while the world rig keeps the pitch; the copy raises no marker,
-    and another slot's pose draws no copy
+    A pose of the player's own slot draws its first-person copy behind its
+    world rig at full detail, with its lean and no aim pitch; the copy raises
+    no marker, and another slot's pose draws no copy
 --]]
 
 --!strict
-local roblox: any = require("@lune/roblox") -- Its typedefs leave out implementProperty and implementMethod
-
+local rigServices = require("../../Trials/RigServices")
 local Environment = require("../../Environment")
 
 local RIGS: string = "src/Client/Rigs/init.luau"
@@ -25,22 +23,12 @@ local TOLERANCE: number = 1e-4 -- Studs, since a CFrame holds 32-bit floats
 type Drawn = { pitch: number?, lean: number?, aims: number, full: boolean?, fire: ((string, string) -> ())? }
 
 return function (): (boolean, string | nil)
-	-- Lune's RunService has no PreSimulation and its Workspace no BulkMoveTo, which a drawn rig needs
-	roblox.implementProperty("RunService", "PreSimulation", function (_: any): any
-		return {
-			Connect = function (_: any, _: () -> ()): any
-				return { Disconnect = function (_: any) end }
-			end,
-		}
-	end)
-	roblox.implementMethod("Workspace", "BulkMoveTo", function (_: any, parts: { any }, cframes: { any }, _: any)
-		for index: number, part: any in parts do
-			part.CFrame = cframes[index]
-		end
-	end)
+	rigServices()
 
 	-- Lune loads no animation, so a stand-in for Animate writes down what each drawn rig is given
 	local drawn: { [any]: Drawn } = {}
+
+	-- What an animated rig was given, its entry made on first use
 	local function of(animated: any): Drawn
 		drawn[animated.rig] = drawn[animated.rig] or { aims = 0 }
 		return drawn[animated.rig]

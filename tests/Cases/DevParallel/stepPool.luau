@@ -33,6 +33,8 @@ type Seen = {
 
 local function pooled(Pool: any, Work: any, workers: number, template: any?): ({ Seen }, string?)
 	local seen: { Seen } = {}
+
+	-- The body notes how each clone stands while it runs
 	local stopped: string? = Pool.with(workers, function (actors: { any }): string?
 		for _, actor: any in actors do
 			local parent: any = actor.Parent
@@ -53,7 +55,11 @@ local function pooled(Pool: any, Work: any, workers: number, template: any?): ({
 	return seen, stopped
 end
 
--- Why the clones seen are not that many of the template carrying the mark and the class, or nil when they are
+--[[
+    Why the clones seen are not that many of the template carrying the mark
+    and the class, or nil when they are
+--]]
+
 local function wrong(seen: { Seen }, workers: number, mark: string, class: string): string?
 	if #seen ~= workers then
 		return `the body saw {#seen} clones, not {workers}`

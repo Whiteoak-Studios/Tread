@@ -23,6 +23,15 @@ local EXPECTED: { [string]: number } = {
 	fps = 50,
 	frameP50 = 17,
 	frameP95 = 20,
+	pooledCount = 8,
+	pooledLost = 1,
+	pooledMean = 1.875,
+	pooledMax = 5,
+	pooledOver = 0,
+	pooledLongest = 0,
+	pooledP50 = 1,
+	pooledP95 = 5,
+	pooledP99 = 5,
 	treadP50 = 3,
 	treadP95 = 5,
 	botsP50 = 1,
@@ -71,7 +80,11 @@ local EXPECTED: { [string]: number } = {
 	["clock back p95"] = 2,
 }
 
--- Whether two records hold the same names, each figure within the tolerance, or the first name that differs
+--[[
+    Whether two records hold the same names, each figure within the
+    tolerance, or the first name that differs
+--]]
+
 local function differs(got: { [string]: number }, expected: { [string]: number }): string?
 	for name: string, value: number in expected do
 		local figure: number? = got[name]

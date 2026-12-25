@@ -1,8 +1,7 @@
 --[[
     server:stats gives antiEspLyingTests and antiEspLyingWaiting as
-    AntiEsp.lying gives them at the read: the sleepers' pairs waiting after
-    a slice with no time, then their tests once the ticks' slices have the
-    time, and none on a read straight after
+    AntiEsp.lying has them: sleeper pairs waiting after a slice with no time,
+    then tested once slices have it, and none on a read straight after
 --]]
 
 --!strict

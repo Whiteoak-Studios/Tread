@@ -18,7 +18,10 @@ local SPACING: number = 10 -- Studs between the NPCs along Z
 -- and on the even ticks those three step forced beside the fourth
 local TOTALS: { number } = { 3, 3, 6, 6, 9, 9, 12, 12 }
 
--- The slots that stepped on a tick, in slot order, as one line
+--[[
+    The slots that stepped on a tick, in slot order, as one line
+--]]
+
 local function stepped(npcs: { any }, tick: number): string
 	local slots: { string } = {}
 	for _, npc: any in npcs do

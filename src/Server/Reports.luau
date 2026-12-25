@@ -26,6 +26,7 @@ local KINDS: { [string]: boolean } = {
 	outgoing = true,
 	queue = true,
 	departed = true,
+	budget = true,
 }
 
 export type Kind =
@@ -49,6 +50,7 @@ export type Kind =
 	| "outgoing"
 	| "queue"
 	| "departed"
+	| "budget"
 
 type Bot = { Name: string }
 type Callback = (player: (Player | Bot)?, kind: Kind, measurement: number | string) -> ()
@@ -98,7 +100,7 @@ function Reports.connect(callback: Callback): () -> ()
 end
 
 -- Runs where a callback's error was raised, so its warning keeps the callback's stack
-local function warnFailure(message: any)
+local function warnFailure(message: unknown)
 	warn(`A report callback threw, and the other callbacks still ran: {debug.traceback(tostring(message), 2)}`)
 end
 

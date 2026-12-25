@@ -1,8 +1,7 @@
 --[[
-    A change record is rebuilt against the record its base names and drawn
-    as that record sent whole is: a block of whole records goes on as it
-    did, and a chain of changes, each against the newest acknowledged
-    record, poses its slot frame for frame as the same records sent whole
+    A change record is rebuilt against the record its base names: whole
+    records go on as they did, and a chain of changes, each against the newest
+    acknowledged record, poses its slot frame for frame as sent whole
 --]]
 
 --!strict
@@ -23,6 +22,8 @@ local PITCH_STEP: number = (math.pi / 2) / 127 -- Radians a record's i8 pitch st
 local POSED: { string } =
 	{ "position", "facing", "lean", "velocity", "mode", "posture", "platform", "grounded", "sprint", "aim", "epoch" }
 
+type Step = { tick: number, fields: { [string]: any } }
+
 -- Why two drawn states differ, or nil when every field a pose fills is the same
 local function differs(a: { [string]: any }, b: { [string]: any }): string?
 	for _, name: string in POSED do
@@ -38,13 +39,14 @@ return function (): (boolean, string | nil)
 	local changed = Viewer.new()
 	local whole = Viewer.new()
 
-	for _, viewer in { changed, whole } do
+	for _, viewer: Viewer.Viewer in { changed, whole } do
 		viewer.announce(MOVER, GENERATION, "A")
 		viewer.announce(STILL, GENERATION, "A")
 	end
 
 	local crouched: number = changed.word({ posture = "Crouch", sprint = true })
 
+	-- A slot's record at START, with the fields given over it
 	local function record(slot: number, fields: { [string]: any }): buffer
 		local all: { [string]: any } = { slot = slot, generation = GENERATION, position = START }
 		for name: string, value: any in fields do
@@ -71,6 +73,7 @@ return function (): (boolean, string | nil)
 		return nil
 	end
 
+	-- Draws count frames on both viewers, and why they don't draw alike, or nil when they do
 	local function frames(count: number, when: string): string?
 		for _ = 1, count do
 			changed.Interpolate.frame(FRAME)
@@ -108,7 +111,7 @@ return function (): (boolean, string | nil)
 
 	-- 2) A walk 3 relay ticks on, then Y past an i8 step with a turn and a look up, then a crouched sprint, each against
 	-- the one before it, the newest the server knows this client acknowledged
-	local steps: { { tick: number, fields: { [string]: any } } } = {
+	local steps: { Step } = {
 		{ tick = FIRST + 3, fields = { position = START + vector.create(1.5, 0, -0.75) } },
 		{
 			tick = FIRST + 5,
@@ -126,7 +129,7 @@ return function (): (boolean, string | nil)
 	}
 
 	local previousTick: number = FIRST
-	for index: number, step in steps do
+	for index: number, step: Step in steps do
 		local why: string? = frames(step.tick - previousTick, `Before tick {step.tick}`)
 		if why then
 			return false, why

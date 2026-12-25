@@ -1,8 +1,7 @@
 --[[
-    One Teleported tells each connected teleport callback once, with the
-    facing in radians; one that throws is warned with its stack and the rest
-    still run, a disconnected one is skipped, a callback that is no function
-    is refused, and a client its handshake refused tells none
+    One Teleported tells each teleport callback once, in radians: a thrower
+    is warned with its stack and the rest run, a disconnected one is skipped,
+    a non-function is refused, and a refused handshake's client tells none
 --]]
 
 --!strict
@@ -18,7 +17,10 @@ local WORD: number = 2 ^ 32 -- The values the shared table's hash holds
 local THROWN: string = "This teleport callback throws on purpose, to show the others still run"
 local WARNING: string = "A client callback threw, and the other callbacks still ran"
 
--- Why a callback's facings aren't the one given, or nil when they are
+--[[
+    Why a callback's facings aren't the one given, or nil when they are
+--]]
+
 local function wrong(facings: { number }, facing: number): string?
 	if #facings ~= 1 then
 		return `heard {#facings} Teleported, not one`

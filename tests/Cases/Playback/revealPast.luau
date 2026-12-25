@@ -1,8 +1,7 @@
 --[[
     A clip draws a reveal's past as the live client does: a player anti-ESP
-    hid, its stretch closed, then revealed with a past reaching back before
-    the last stretch's newest record, is drawn from the clip tick the reveal
-    arrived and never before, at the same poses as live within 1e-6
+    hid, then revealed with a past reaching behind its last record, is drawn
+    from the reveal's clip tick on, at the live poses within 1e-6
 --]]
 
 --!strict
@@ -26,7 +25,10 @@ local CLOSE: number = 1e-6
 -- The ticks after the keyframe the two are compared at, half an interval past each
 local COMPARED: { number } = { 3, 5, 7, 8, 9, 10, 11, 12, 15, 20 }
 
--- Where the player stands on a tick after the keyframe
+--[[
+    Where the player stands on a tick after the keyframe
+--]]
+
 local function path(index: number): vector
 	if index <= TURN then
 		return vector.create(index * PACE, 0, 0)
@@ -35,11 +37,19 @@ local function path(index: number): vector
 	return vector.create(TURN * PACE, 0, (index - TURN) * PACE)
 end
 
+--[[
+    The player's record on a tick after the keyframe
+--]]
+
 local function record(index: number): { [string]: any }
 	return { slot = PLAYER, generation = GENERATION, position = path(index) }
 end
 
--- The relay block the target was sent on a tick, the same spec the live client and the clip are both built from
+--[[
+    The relay block the target was sent on a tick, the same spec the live
+    client and the clip are both built from
+--]]
+
 local function blockAt(index: number): { [string]: any }
 	local reveals: { any } = {}
 	local hides: { any } = {}
@@ -65,7 +75,10 @@ local function blockAt(index: number): { [string]: any }
 	return { tick = K + index, reveals = reveals, hides = hides, records = records }
 end
 
--- Why one draw differs from the other, nil when they match
+--[[
+    Why one draw differs from the other, nil when they match
+--]]
+
 local function differs(live: { [number]: any }, played: { [number]: any }): string?
 	for slot: number in played do
 		if slot ~= TARGET and live[slot] == nil then

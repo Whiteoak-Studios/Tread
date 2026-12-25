@@ -1,8 +1,7 @@
 --[[
-    G5's cost times a frame's remote work on stand-in module tables as the
-    frame less the prediction inside it, plus the layers and receives since
-    the frame before, keeps each frame's delta, hands every call on, and
-    puts each member back
+    G5's cost times a frame's remote work on stand-ins as the frame less its
+    prediction, plus the layers and receives since the frame before, keeps
+    each frame's delta, hands every call on and puts each member back
 --]]
 
 --!strict
@@ -36,6 +35,7 @@ local SPEED: number = 0.75 -- The track speed the stand-in play is handed
 local KILOBYTES: number = 64 -- What the stand-in heap reads
 local EVERY_WINDOW: number = 4 -- The members every window wraps, first among the originals, the split's after them
 
+-- A new instance of a class, named and parented
 local function create(className: string, name: string, parent: any): any
 	local instance: any = roblox.Instance.new(className)
 	instance.Name = name
@@ -73,6 +73,7 @@ return function (): (boolean, string | nil)
 	local now: number = 0
 	local calls: { string } = {} -- What each stand-in was handed, in the order called
 
+	-- The stand-in clock the cost times every part by
 	local function clock(): number
 		return now
 	end

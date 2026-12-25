@@ -7,7 +7,10 @@
 --!strict
 local Harness = require("../../Fixtures/Predict/Harness")
 
--- Why a Move's numbers are not the ones listed, or nil
+--[[
+    Why a Move's numbers are not the ones listed, or nil
+--]]
+
 local function numbered(move: any, want: { number }, label: string): string?
 	if #move.numbers ~= #want then
 		return `{label} carried {#move.numbers} commands, not {#want}`

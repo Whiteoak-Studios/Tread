@@ -5,6 +5,7 @@
 --]]
 
 --!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -22,7 +23,7 @@ local TRIALS: number = require(ServerScriptService.Server.Config.Parallel).trial
 local READY_WAIT: number = require(ServerScriptService.Server.Config.Parallel).readyWait
 local BATCH_WAIT: number = require(ServerScriptService.Server.Config.Parallel).batchWait
 local RUN_WAIT: number = require(ServerScriptService.Server.Config.Parallel).runWait
-local MILLISECONDS: number = 1000
+local MILLISECONDS: number = require(ReplicatedStorage.Shared.Dev.Frames).MILLISECONDS
 local HOME: string = "ParallelProbe" -- The clones' folder under ServerScriptService
 
 type Batch = Summary.Batch

@@ -65,11 +65,12 @@ type Fields = {
 	boxRays: number,
 }
 
--- Walls nowhere, and walls everywhere
+-- Walls nowhere
 function Harness.open(_: vector, _: vector): boolean
 	return false
 end
 
+-- Walls everywhere
 function Harness.solid(_: vector, _: vector): boolean
 	return true
 end
@@ -169,13 +170,15 @@ function Harness.new(tweak: ((shared: Shared, server: ServerSettings) -> ())?, c
 	Slots.start(server.slots.reserve)
 	Connections.start(server.rewind.rttSmoothing, server.bots)
 
+	local isServer: boolean = true -- Anti-ESP runs on the server's world
 	local world: World = World.new(
 		shared.step,
 		shared.rates.simulation,
 		Engine.casts(shared.collision),
 		shared.water,
 		shared.rules,
-		true
+		isServer,
+		shared.hitShapes
 	)
 
 	local self: Self = setmetatable({
@@ -190,6 +193,7 @@ function Harness.new(tweak: ((shared: Shared, server: ServerSettings) -> ())?, c
 		boxRays = 0,
 	}, Harness)
 
+	-- Each ray anti-ESP casts, logged, and what the case's wall says it meets
 	local function blocked(origin: vector, direction: vector): any
 		table.insert(self.rays, { origin = origin, direction = direction, to = origin + direction })
 

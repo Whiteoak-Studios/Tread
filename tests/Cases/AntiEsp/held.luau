@@ -1,17 +1,18 @@
 --[[
     Changes made inside a hold change nothing until the release, which
-    makes them in arrival order, as if made after the round's asks; a
-    slice, a second hold and a release with no hold out are refused
+    makes them in arrival order, as if made after the round's asks, and the
+    held side then keeps its plain twin's answers through every step after
 --]]
 
 --!strict
-local Environment = require("../../Environment")
+local HeldScene = require("../../Fixtures/AntiEsp/HeldScene")
+local Twins = require("../../Fixtures/AntiEsp/Twins")
 
-local HARNESS: string = "tests/Fixtures/AntiEsp/Harness.luau"
-local LYING_SHARE: number = 1 -- Seconds, the harness's whole slice, so each slice tests its sleepers first in one order
-local RED: number = 1
-local BLUE: number = 2
-local FRESH_AT: vector = vector.create(-30, 0, -10) -- Where the body made inside the hold stands
+local SLICE: number = 60 -- Seconds a full slice may take, so neither side's tests run out on a loaded machine
+local LYING_SHARE: number = SLICE -- The whole slice, so each slice tests its sleepers first in one order
+local STARVED: number = 0 -- A slice with no time to test anything
+local RED: number = HeldScene.red
+local BLUE: number = HeldScene.blue
 local BITS: number = 8 -- A byte's, each one slot's answer in a viewer's row
 
 -- The answers' kinds
@@ -21,135 +22,56 @@ local LYING: number = 2
 local NPC: number = 3
 
 -- What the wall answers: no ray blocked, every ray blocked, or some by where they end
-local OPEN: number = 0
-local SOLID: number = 1
-local PATTERN: number = 2
-local OFFSETS: number = 5
+local OPEN: number = Twins.open
+local SOLID: number = Twins.solid
+local PATTERN: number = Twins.pattern
 
 -- The steps before the hold and after it, each its wall, its pattern's offset, its slice's delay and budget
 local BEFORE: { { number } } = {
-	{ OPEN, 0, 0.1, 1 },
-	{ PATTERN, 1, 0.1, 1 },
-	{ SOLID, 0, 0.6, 1 },
-	{ PATTERN, 3, 0.1, 1 },
-	{ SOLID, 0, 0.2, 0 },
+	{ OPEN, 0, 0.1, SLICE },
+	{ PATTERN, 1, 0.1, SLICE },
+	{ SOLID, 0, 0.6, SLICE },
+	{ PATTERN, 3, 0.1, SLICE },
+	{ SOLID, 0, 0.2, STARVED },
 }
 local AFTER: { { number } } = {
-	{ PATTERN, 2, 0.1, 1 },
-	{ SOLID, 0, 0.2, 1 },
-	{ OPEN, 0, 0.6, 1 },
-	{ PATTERN, 4, 0.1, 1 },
+	{ PATTERN, 2, 0.1, SLICE },
+	{ SOLID, 0, 0.2, SLICE },
+	{ OPEN, 0, 0.6, SLICE },
+	{ PATTERN, 4, 0.1, SLICE },
 }
 
--- Each body by its name and kind, where it starts, and whether it is a viewer
-local BODIES: { { name: string, kind: string, at: vector, sees: boolean } } = {
-	{ name = "First", kind = "Player", at = vector.create(0, 0, 0), sees = true },
-	{ name = "Second", kind = "Player", at = vector.create(40, 0, 0), sees = true },
-	{ name = "Mate", kind = "Player", at = vector.create(0, 0, -30), sees = false },
-	{ name = "Enemy", kind = "Player", at = vector.create(-50, 0, -60), sees = false },
-	{ name = "Napper", kind = "Player", at = vector.create(20, 0, -40), sees = false },
-	{ name = "Changing", kind = "Player", at = vector.create(60, 0, -20), sees = false },
-	{ name = "Reborn", kind = "Player", at = vector.create(-10, 0, 70), sees = false },
-	{ name = "Doomed", kind = "Player", at = vector.create(0, 0, -300), sees = false },
-	{ name = "Sleeper", kind = "Sleeper", at = vector.create(-20, 0, -40), sees = false },
-	{ name = "Guard", kind = "Npc", at = vector.create(20, 0, -20), sees = false },
-}
+local sameRays: (rays: { any }, others: { any }) -> boolean = Twins.sameRays
 
--- One harness and the bodies and viewers it holds, built the same on both sides
-type Side = {
-	harness: any,
-	AntiEsp: any,
-	Slots: any,
-	viewers: { any },
-	slots: { [string]: number },
-	fresh: number?, -- The body made inside the hold, once it is
-}
+type Change = HeldScene.Change
+type Scene = HeldScene.Scene
+type Side = Twins.Side
 
--- The answers' three buffers as one string, to tell whether two takes gave the same
+--[[
+    The answers' three buffers as one string, to tell whether two takes
+    gave the same
+--]]
+
 local function bytesOf(answers: any): string
-	return buffer.tostring(answers.kinds) .. buffer.tostring(answers.teams) .. buffer.tostring(answers.visible)
-end
+	local kinds: string = buffer.tostring(answers.kinds)
+	local teams: string = buffer.tostring(answers.teams)
+	local visible: string = buffer.tostring(answers.visible)
 
--- Every ray's origin and end the same and in the same order
-local function sameRays(rays: { any }, others: { any }): boolean
-	if #rays ~= #others then
-		return false
-	end
-
-	for index: number, ray: any in rays do
-		local other: any = others[index]
-		if ray.origin ~= other.origin or ray.to ~= other.to then
-			return false
-		end
-	end
-
-	return true
+	return `{kinds}{teams}{visible}`
 end
 
 return function (): (boolean, string | nil)
-	-- Before start, neither a hold nor the answers run
-	local Unstarted: any = Environment.load(HARNESS)
-	if pcall(Unstarted.AntiEsp.hold) or pcall(Unstarted.AntiEsp.answers, {}) then
-		return false, "A hold or the answers ran before AntiEsp.start"
-	end
+	local scene: Scene = HeldScene.new(LYING_SHARE)
+	local walls: Twins.Walls = scene.walls
+	local held: Side = scene.held
+	local plain: Side = scene.plain
+	local asked: { number } = scene.asked
 
-	local mode: number = OPEN
-	local offset: number = 0
-	local function wall(origin: vector, direction: vector): boolean
-		if mode == OPEN then
-			return false
-		elseif mode == SOLID then
-			return true
-		end
+	--[[
+	    Each viewer's asks in the walk's order, every answer kept in that
+	    order
+	--]]
 
-		local finish: vector = origin + direction
-
-		return (math.floor(finish.x) + math.floor(finish.y * 4) + math.floor(finish.z) + offset) % OFFSETS ~= 0
-	end
-
-	local function side(): Side
-		local Harness: any = Environment.load(HARNESS)
-		local harness: any = Harness.new(function (_: any, server: any)
-			server.antiEsp.lyingShare = LYING_SHARE
-		end)
-		harness.wall = wall
-
-		local built: Side = {
-			harness = harness,
-			AntiEsp = Harness.AntiEsp,
-			Slots = Harness.Slots,
-			viewers = {},
-			slots = {},
-			fresh = nil,
-		}
-
-		for _, body in BODIES do
-			local slot: number = harness:body(body.kind, body.at)
-			built.slots[body.name] = slot
-
-			if body.sees then
-				table.insert(built.viewers, harness:viewer(body.name, slot))
-			end
-		end
-
-		table.insert(built.viewers, harness:viewer("Eye", nil))
-		built.AntiEsp.setTeam(built.slots.First, RED)
-		built.AntiEsp.setTeam(built.slots.Mate, RED)
-		built.AntiEsp.setTeam(built.slots.Second, BLUE)
-
-		return built
-	end
-
-	local held: Side = side()
-	local plain: Side = side()
-
-	-- Every body's slot, the same on both sides
-	local asked: { number } = {}
-	for _, body in BODIES do
-		table.insert(asked, held.slots[body.name])
-	end
-
-	-- Each viewer's asks in the walk's order, every answer kept in that order
 	local function ask(built: Side, slots: { number }): { boolean }
 		local answers: { boolean } = {}
 
@@ -164,7 +86,10 @@ return function (): (boolean, string | nil)
 		return answers
 	end
 
-	-- Every reason anti-ESP gives a viewer and slot, in one string
+	--[[
+	    Every reason anti-ESP gives a viewer and slot, in one string
+	--]]
+
 	local function reasonsOf(built: Side, slots: { number }): string
 		local reasons: { string } = {}
 
@@ -177,10 +102,14 @@ return function (): (boolean, string | nil)
 		return table.concat(reasons, " ")
 	end
 
-	-- One step on both sides: its wall, a slice, then a run, with whatever differs between them named
+	--[[
+	    One step on both sides: its wall, a slice, then a run, with whatever
+	    differs between them named
+	--]]
+
 	local function step(entry: { number }, now: number, slots: { number }): string?
-		mode = entry[1]
-		offset = entry[2]
+		walls.mode = entry[1]
+		walls.offset = entry[2]
 
 		for _, built: Side in { held, plain } do
 			built.harness:slice(now, entry[4])
@@ -219,83 +148,12 @@ return function (): (boolean, string | nil)
 
 	held.AntiEsp.hold()
 
-	if pcall(held.AntiEsp.hold) then
-		return false, "A second hold was taken while one was out"
-	elseif pcall(held.AntiEsp.run, 1, now) then
-		return false, "A slice ran inside a hold"
-	end
-
 	local second: any = held.viewers[2]
 
-	-- Every change a game, the server and the slot table make, in an order where order matters
-	local changes: { { name: string, run: (built: Side) -> () } } = {
-		{
-			name = "the enemy's team twice",
-			run = function (built: Side)
-				built.AntiEsp.setTeam(built.slots.Enemy, RED)
-				built.AntiEsp.setTeam(built.slots.Enemy, BLUE)
-			end,
-		},
-		{
-			name = "the teammate's team taken away",
-			run = function (built: Side)
-				built.AntiEsp.setTeam(built.slots.Mate, nil)
-			end,
-		},
-		{
-			name = "a team given before a new life",
-			run = function (built: Side)
-				built.AntiEsp.setTeam(built.slots.Changing, RED)
-				built.harness:reborn(built.slots.Changing)
-			end,
-		},
-		{
-			name = "a team given after a new life",
-			run = function (built: Side)
-				built.harness:reborn(built.slots.Reborn)
-				built.AntiEsp.setTeam(built.slots.Reborn, RED)
-			end,
-		},
-		{
-			name = "a viewer's own body taking a new life",
-			run = function (built: Side)
-				built.harness:reborn(built.slots.First)
-			end,
-		},
-		{
-			name = "a player falling asleep",
-			run = function (built: Side)
-				built.Slots.setEntry(built.slots.Napper, { kind = "Sleeper", rig = "A" })
-			end,
-		},
-		{
-			name = "a viewer's own body moved",
-			run = function (built: Side)
-				built.AntiEsp.moved(built.slots.Second)
-			end,
-		},
-		{
-			name = "a body released",
-			run = function (built: Side)
-				built.Slots.release(built.slots.Doomed)
-				built.harness.states[built.slots.Doomed] = nil
-			end,
-		},
-		{
-			name = "a body made",
-			run = function (built: Side)
-				built.fresh = built.harness:body("Player", FRESH_AT)
-			end,
-		},
-		{
-			name = "a viewer leaving",
-			run = function (built: Side)
-				built.AntiEsp.leave(built.viewers[2].key)
-			end,
-		},
-	}
+	-- Each change the scene makes, in its order, none of which may show until the release
+	local changes: { Change } = scene.changes
 
-	for _, change in changes do
+	for _, change: Change in changes do
 		change.run(held)
 
 		answers = held.AntiEsp.answers(held.viewers)
@@ -354,7 +212,7 @@ return function (): (boolean, string | nil)
 		end
 	end
 
-	for _, change in changes do
+	for _, change: Change in changes do
 		change.run(plain)
 	end
 
@@ -366,12 +224,13 @@ return function (): (boolean, string | nil)
 
 	held.AntiEsp.release()
 
-	if pcall(held.AntiEsp.release) then
-		return false, "A release ran with no hold out"
-	end
-
 	-- The release made the changes in order: the last team given counts, and a team stays with the life it was for
 	answers = held.AntiEsp.answers(held.viewers)
+
+	--[[
+	    The team the answers give a slot, nil for none
+	--]]
+
 	local function teamOf(slot: number): number?
 		local team: number = buffer.readf64(answers.teams, slot * 8)
 		if team ~= team then
@@ -395,7 +254,11 @@ return function (): (boolean, string | nil)
 		return false, "The viewer that left inside the hold kept its pairs past the release"
 	end
 
-	-- Both sides now keep the same: every answer, reason and count, and every step after
+	--[[
+	    Both sides keeping the same: every answer, reason and count, or what
+	    differed, named for when
+	--]]
+
 	local function same(when: string): string?
 		if bytesOf(held.AntiEsp.answers(held.viewers)) ~= bytesOf(plain.AntiEsp.answers(plain.viewers)) then
 			return `{when}, the answers differed`

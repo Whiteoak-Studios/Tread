@@ -27,7 +27,7 @@ local function finish(name: string, success: boolean, report: string): (boolean,
 		return success, report
 	end
 
-	-- A Play session, or a test Mike started, has no such args and keeps running
+	-- A Play session, or a test started by hand, has no such args and keeps running
 	local hasArgs: boolean, args: any = pcall(studioTestService.GetTestArgs, studioTestService)
 	if hasArgs and type(args) == "table" and args.scenario == name then
 		local ended: boolean, reason: any = pcall(studioTestService.EndTest, studioTestService, {

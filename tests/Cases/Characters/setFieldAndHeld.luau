@@ -1,9 +1,7 @@
 --[[
-    character:setField sets a server-set field and character:setHeld the
-    held-item fields, each read by the rules function from the next step,
-    the held item a copy of the game's table and nil emptying the hands;
-    an unknown field, a value outside its declaration and a non-table held
-    item are refused
+    character:setField and setHeld set a server-set field and a copy of the
+    held item, nil emptying the hands, read by the rules from the next step;
+    an unknown field, a value off its declaration or a non-table is refused
 --]]
 
 --!strict
@@ -76,7 +74,7 @@ return function (): (boolean, string | nil)
 		},
 	}
 
-	for _, refusal in refusals do
+	for _, refusal: { name: string, run: () -> () } in refusals do
 		if pcall(refusal.run) then
 			return false, `The character took {refusal.name}`
 		end

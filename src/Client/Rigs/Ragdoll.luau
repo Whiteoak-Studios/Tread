@@ -7,8 +7,10 @@
 --!strict
 local Workspace = game:GetService("Workspace")
 
+local Constants = require(script.Parent.Parent.Parent.Constants)
+
 local ROOT: string = "Root" -- The joint to the anchored root, which a ragdoll lets go of and never limits
-local GROUP: string = "TreadRagdoll" -- The collision group every ragdoll's parts share, which never collides with itself
+local GROUP: string = Constants.RAGDOLL_GROUP -- Every ragdoll's parts share it, and the server sets it up
 
 -- A joint's limits, degrees: the cone it may tilt in and the twist about its axis
 export type Limit = {
@@ -37,8 +39,7 @@ export type Body = {
 	frozen: boolean,
 }
 
--- Whether GROUP is set up in this world, nil before the first ragdoll asks
-local Grouped: boolean? = nil
+local Warned: boolean = false -- Whether a ragdoll has warned that GROUP isn't registered
 
 local Ragdoll = {}
 
@@ -75,27 +76,25 @@ function Ragdoll.push(direction: vector?, bodies: Bodies): vector
 	return raised / length * bodies.pushSpeed
 end
 
--- Sets GROUP up the first time a ragdoll needs it, and says whether it could be
+--[[
+    Whether the server has registered GROUP, which only it may do, warning
+    the first time a ragdoll finds it hasn't
+--]]
+
 local function grouped(): boolean
-	if Grouped == nil then
-		local made: boolean, problem: any = pcall(function ()
-			if not Workspace:IsCollisionGroupRegistered(GROUP) then
-				Workspace:RegisterCollisionGroup(GROUP)
-			end
-
-			Workspace:CollisionGroupSetCollidable(GROUP, GROUP, false)
-		end)
-
-		if not made then
-			warn(`Ragdolls collide with themselves, since the {GROUP} collision group could not be set up: {problem}`)
-		end
-
-		Grouped = made
+	if Workspace:IsCollisionGroupRegistered(GROUP) then
+		return true
 	end
 
-	return Grouped == true
+	if not Warned then
+		Warned = true
+		warn(`Ragdolls collide with themselves, since the server has not registered the {GROUP} collision group`)
+	end
+
+	return false
 end
 
+-- Whether every part moves slower than speed, so the ragdoll may freeze
 local function settled(parts: { BasePart }, speed: number): boolean
 	for _, part: BasePart in parts do
 		if part.AssemblyLinearVelocity.Magnitude >= speed then
@@ -189,7 +188,8 @@ function Ragdoll.start(
 	-- 3) Root lets go last, so the body falls only once it is all limp
 	joints[ROOT].Enabled = false
 
-	local controller: AnimationController? = rig:FindFirstChildOfClass("AnimationController")
+	local controller: Instance? = rig:FindFirstChildOfClass("AnimationController")
+		or rig:FindFirstChildOfClass("Humanoid")
 	if controller then
 		table.insert(body.machinery, controller)
 	end

@@ -90,6 +90,10 @@ local CASES: { Case } = {
 	},
 }
 
+--[[
+    Whether a placed part's value is a vector's, within a float32's slack
+--]]
+
 local function near(a: any, b: vector): boolean
 	return math.abs(a.X - b.x) < CLOSE and math.abs(a.Y - b.y) < CLOSE and math.abs(a.Z - b.z) < CLOSE
 end

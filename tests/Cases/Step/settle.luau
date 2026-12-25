@@ -60,10 +60,12 @@ local LAYOUTS: { Layout } = {
 	{ name = "turned", seed = 2, walks = 40, ticks = 60 },
 }
 
+-- The dot product of two vectors
 local function dot(a: vector, b: vector): number
 	return a.x * b.x + a.y * b.y + a.z * b.z
 end
 
+-- A part about a center with a half size, turned by a yaw about Y
 local function turned(center: vector, half: vector, yaw: number): Part
 	local across: vector = vector.create(math.cos(yaw), 0, -math.sin(yaw))
 	local along: vector = vector.create(math.sin(yaw), 0, math.cos(yaw))
@@ -71,6 +73,7 @@ local function turned(center: vector, half: vector, yaw: number): Part
 	return { center = center, half = half, axes = { across, Y_AXIS, along } }
 end
 
+-- An unturned part between its low and high corners
 local function block(low: vector, high: vector): Part
 	return turned((low + high) / 2, (high - low) / 2, 0)
 end
@@ -140,6 +143,7 @@ local function casts(parts: { Part }, skins: number, found: { number }): { [stri
 		instance = nil,
 	}
 
+	-- The nearest part a box of half size half meets moving along direction, as the hit the casts reuse, or nil
 	local function cast(center: vector, half: vector, direction: vector): { [string]: any }?
 		local best: number, bestNormal: vector = math.huge, vector.zero
 
@@ -255,6 +259,7 @@ return function (): (boolean, string | nil)
 	local found: { number } = { 0 }
 	local world: any = Scene.world(casts(parts, skin + skin, found), bodies)
 
+	-- A number rounded to the nearest quantum
 	local function quantized(value: number): number
 		return math.round(value / quantum) * quantum
 	end
@@ -270,6 +275,8 @@ return function (): (boolean, string | nil)
 	-- Why one layout's walks broke the rule, or nil
 	local function run(layout: Layout): string?
 		local drawn: number = layout.seed
+
+		-- The layout's next Lehmer draw, spread between low and high
 		local function random(low: number, high: number): number
 			drawn = drawn * MULTIPLIER % MODULUS
 			return low + (high - low) * (drawn - 1) / (MODULUS - 1)

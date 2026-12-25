@@ -1,8 +1,7 @@
 --[[
-    Block.read refuses bytes that aren't a relay block: shorter than its
-    header, past 896 B, a section past the end, records that aren't whole,
-    a kind code, look flag or hide reason no value has, a part past its
-    bound, and a footstep entry naming no kind or material
+    Block.read refuses bytes that aren't a relay block: a bad length, a section
+    or record past the end, a code, flag or reason no value has, a part past
+    its bound, and a footstep naming no kind or material
 --]]
 
 --!strict

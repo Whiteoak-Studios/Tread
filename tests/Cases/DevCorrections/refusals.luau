@@ -26,6 +26,7 @@ return function (): (boolean, string | nil)
 	local client: any = loaded.require(shared.Network.Client)
 	local player: any = loaded.mock.players[1]
 
+	-- Fires one replay of a size and steps the mock until it reaches the server
 	local function send(size: number)
 		client.corrected.fire(size, false)
 

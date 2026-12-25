@@ -1,8 +1,7 @@
 --[[
-    An NPC built over the floor falls, lands through onLanded with its handle,
-    speed, material and apex, stands, and is found by npcsNear and getAll;
-    its getState is the public State, its command moves it, an idle one
-    takes no step, and destroyed it is found by neither and refuses calls
+    An NPC built over the floor falls, lands through onLanded, stands, is
+    found by npcsNear and getAll, reads its State and walks on a command;
+    idle it takes no step; destroyed, it is found by neither and refuses calls
 --]]
 
 --!strict
@@ -28,7 +27,7 @@ return function (): (boolean, string | nil)
 
 	rig:tick(FALL_TICKS)
 
-	local landing = landings[1]
+	local landing: { target: any, speed: number, material: any, apex: number } = landings[1]
 	if #landings ~= 1 or landing.target ~= npc or not (landing.speed > 0) then
 		return false, `The NPC's fall gave {#landings} landings, not one with its handle and a speed`
 	elseif landing.material ~= roblox.Enum.Material.Plastic or math.abs(landing.apex - (floor + DROP)) > 0.01 then

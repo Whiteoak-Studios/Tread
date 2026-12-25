@@ -10,6 +10,7 @@ local Environment = require("../../Environment")
 local HARNESS: string = "tests/Fixtures/AntiEsp/Harness.luau"
 local TEAM: number = 4
 local STARVED: number = 0 -- A slice budget with no time to test anything
+local ASKS: number = 10 -- Reasons asked in a row, none of which may change a count
 
 -- Each slice's time, whether its walls block, and what the player pair's reason is after it, from the example's 1 s
 -- hold, its 2 Hz and 10 Hz rechecks and its 0.15 s fail-open, the last two slices starved
@@ -42,6 +43,10 @@ return function (): (boolean, string | nil)
 	elseif AntiEsp.reason(viewer.key, npc) ~= "Npc" then
 		return false, "An NPC's reason was not Npc before anyone asked"
 	end
+
+	--[[
+	    The relay's ask about each slot
+	--]]
 
 	local function ask()
 		for _, slot: number in { target, npc, mate, sleeper } do
@@ -90,7 +95,7 @@ return function (): (boolean, string | nil)
 
 	-- Asking changes nothing anti-ESP counts
 	local tests: number, hidden: number, failOpens: number = AntiEsp.counts()
-	for _ = 1, 10 do
+	for _ = 1, ASKS do
 		AntiEsp.reason(viewer.key, target)
 	end
 

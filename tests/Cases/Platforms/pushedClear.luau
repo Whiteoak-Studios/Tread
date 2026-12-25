@@ -1,8 +1,7 @@
 --[[
     A platform's box coming down into a standing body makes that tick's
-    depenetration exact, off every tenth command too: one over the body's
-    edge pushes it to the first clear spot beside it, and one too wide to
-    leave any clear spot leaves it where it stood, stuck
+    depenetration exact on any command: one over its edge pushes it to the
+    first clear spot, and one too wide for any leaves it where it stood, stuck
 --]]
 
 --!strict

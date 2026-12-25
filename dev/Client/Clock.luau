@@ -99,6 +99,7 @@ function Clock.speed(self: Self): number
 	return self._speeds[self._speed]
 end
 
+-- Whether the clock stands paused, its time held until it plays again
 function Clock.paused(self: Self): boolean
 	return self._paused
 end
@@ -108,6 +109,7 @@ function Clock.ended(self: Self): boolean
 	return self._time >= self._length
 end
 
+-- Moves the time by so many seconds, back for a negative, held inside the clip
 function Clock._move(self: Self, seconds: number)
 	self._time = math.clamp(self._time + seconds, 0, self._length)
 end

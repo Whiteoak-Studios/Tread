@@ -17,7 +17,11 @@ local CLOSE: number = 1e-9 -- How near a reported gap in seconds must be
 local HELD: { string } = { "crouch", "aim", "yaw", "pitch", "lean", "headYaw", "headPitch" }
 local MOVING: { string } = { "forward", "right", "sprint" }
 
--- Names the first of keys whose value differs between a stand-in and the command it stands in for, or nil
+--[[
+    Names the first of keys whose value differs between a stand-in and the
+    command it stands in for, or nil
+--]]
+
 local function differs(standIn: any, real: any, keys: { string }): string?
 	for _, key: string in keys do
 		if standIn[key] ~= real[key] then

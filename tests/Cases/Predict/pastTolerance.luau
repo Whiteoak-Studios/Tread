@@ -1,8 +1,7 @@
 --[[
-    A server's state past the tolerance replays and raises one correction
-    with its size in studs: 3 quanta off is small with no flag flipped, a
-    velocity a quantum off is a correction of no size, and a posture or
-    grounded that differs flips a flag
+    A state past the tolerance replays and raises one correction sized in
+    studs: 3 quanta off is small and unflagged, a velocity a quantum off has
+    no size, and a posture or grounded that differs flips the flag
 --]]
 
 --!strict
@@ -10,6 +9,8 @@ local Harness = require("../../Fixtures/Predict/Harness")
 
 local QUANTUM: number = 1 / 512
 local VELOCITY_QUANTUM: number = 1 / 64
+local FRAMES: number = 4 -- Commands predicted before the server's state arrives
+local DEPTH: number = 2
 
 type Row = {
 	label: string,
@@ -66,11 +67,11 @@ return function (): (boolean, string | nil)
 	for _, row: Row in ROWS do
 		local rig: any = Harness.new()
 		rig.spawn()
-		rig.frames(4)
+		rig.frames(FRAMES)
 
 		local server: any = rig.twin(2)
 		row.change(server)
-		rig.Predict.receive(rig.owner(server, 2))
+		rig.Predict.receive(rig.owner(server, DEPTH))
 
 		local corrections: { any } = rig.corrections
 		if #corrections ~= 1 then

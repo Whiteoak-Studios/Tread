@@ -1,8 +1,7 @@
 --[[
-    The owners' part run early for each relay tick, before the relay stage,
-    gives each owner one Owner message, one ping sample, one feed and one
-    tap, and every byte the owners, the moderator and the taps get is the
-    relay alone's, where the relay runs that part itself
+    The owners' part run early, before each relay stage, gives each owner one
+    Owner message, ping sample, feed and tap, every byte the same as when the
+    relay stage runs that part itself
 --]]
 
 --!strict
@@ -35,6 +34,10 @@ type Beat = {
 	tapped: { [string]: number }, -- And to the taps
 	before: number, -- The ping samples taken before the relay stage began
 }
+
+--[[
+    A beat with nothing heard and nothing counted for either key
+--]]
 
 local function fresh(): Beat
 	local beat: Beat = { owners = {}, feeds = {}, taps = {}, samples = {}, fed = {}, tapped = {}, before = 0 }
@@ -225,7 +228,10 @@ local function once(beat: Beat, tick: number, early: boolean): string?
 	return nil
 end
 
--- Why an early beat's bytes differ from the relay alone's, or nil
+--[[
+    Why an early beat's bytes differ from the relay alone's, or nil
+--]]
+
 local function same(early: Beat, alone: Beat, tick: number): string?
 	if early.feeds[1] ~= alone.feeds[1] then
 		return `tick {tick}'s feed differed from the relay alone's`

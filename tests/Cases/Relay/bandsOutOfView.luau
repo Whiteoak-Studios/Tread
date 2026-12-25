@@ -31,6 +31,11 @@ return function (): (boolean, string | nil)
 	end
 
 	local run: number = 0
+
+	--[[
+	    Moves every target a stride, back and forth, and takes a run
+	--]]
+
 	local function step()
 		run += 1
 
@@ -46,7 +51,10 @@ return function (): (boolean, string | nil)
 		harness:run()
 	end
 
-	-- Whether every target got a record on the run just taken
+	--[[
+	    Whether every target got a record on the run just taken
+	--]]
+
 	local function allSent(): boolean
 		for _, slot: number in targets do
 			if Harness.count(client.seen.records, slot) == 0 then

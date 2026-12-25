@@ -18,7 +18,7 @@ local State = require(ReplicatedStorage.Packages.Tread.Step.State)
 local Step = require(ReplicatedStorage.Packages.Tread.Step)
 local World = require(ReplicatedStorage.Packages.Tread.Step.World)
 
-local EXPECTED: number = 1291920442 -- The hash Lune's own run gives, which every realm's run must match
+local EXPECTED: number = 626810121 -- The hash Lune's own run gives, which every realm's run must match
 local SIMULATION_RATE: number = 20 -- Frontier Zero's rates.simulation, in Hz
 local START: vector = vector.create(-20, Geometry.floor + Constants.SKIN, -12)
 local F64_BYTES: number = 8
@@ -152,7 +152,11 @@ local Parity = {}
 
 Parity.expected = EXPECTED
 
--- A rules function that caps a sprint at a speed between the walk's and the sprint's
+--[[
+    A rules function that caps a sprint at a speed between the walk's and
+    the sprint's
+--]]
+
 local function rules(step: RuleStep, _: Allow): number
 	if step.command.sprint then
 		return Scene.settings.sprint - Scene.settings.walk / 3
@@ -161,7 +165,10 @@ local function rules(step: RuleStep, _: Allow): number
 	return math.huge
 end
 
--- Folds one number's 8 bytes into the hash
+--[[
+    Folds one number's 8 bytes into the hash
+--]]
+
 local function fold(hash: number, bytes: buffer, value: number): number
 	buffer.writef64(bytes, 0, value)
 
@@ -173,6 +180,10 @@ local function fold(hash: number, bytes: buffer, value: number): number
 	return hash
 end
 
+--[[
+    A number with the lowest bit of its 8 bytes flipped
+--]]
+
 local function flipLowestBit(value: number): number
 	local bytes: buffer = buffer.create(F64_BYTES)
 	buffer.writef64(bytes, 0, value)
@@ -181,7 +192,10 @@ local function flipLowestBit(value: number): number
 	return buffer.readf64(bytes, 0)
 end
 
--- A flag as a number, so it folds like every other value
+--[[
+    A flag as a number, so it folds like every other value
+--]]
+
 local function flag(value: boolean): number
 	if value then
 		return 1
@@ -197,7 +211,8 @@ end
 --]]
 
 function Parity.run(flip: boolean): number
-	local world: World = World.new(Scene.settings, SIMULATION_RATE, Casts(Ceiling.parts), nil, rules, true)
+	local world: World =
+		World.new(Scene.settings, SIMULATION_RATE, Casts(Ceiling.parts), nil, rules, true, Scene.hitShapes)
 	local state: State = Scene.state(START, true)
 	local bytes: buffer = buffer.create(F64_BYTES)
 	local hash: number = OFFSET_BASIS

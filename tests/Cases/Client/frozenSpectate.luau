@@ -54,6 +54,7 @@ return function (): (boolean, string | nil)
 		now += frames
 	end
 
+	-- Reveals the player at a place in the server's next block
 	local function reveal(at: vector)
 		rig.relay({
 			tick = now,

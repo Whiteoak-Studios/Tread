@@ -58,7 +58,7 @@ return function (): (boolean, string | nil)
 		return false, `The broken stage gave {#reports} reports over {TICKS} ticks`
 	end
 
-	for _, report in reports do
+	for _, report: { player: any, kind: string, measurement: any } in reports do
 		if report.kind ~= "stage" or report.measurement ~= "broken" or report.player ~= nil then
 			return false, `The broken stage was reported as {report.kind} {report.measurement}`
 		end

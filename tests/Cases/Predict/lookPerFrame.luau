@@ -24,7 +24,7 @@ return function (): (boolean, string | nil)
 		return false, `A level look ahead published {ahead}, not along -Z`
 	end
 
-	-- A quarter turn and a look up a sixth of a turn, a third of the way to the next tick
+	-- A quarter turn and a look up 30°, a third of the way to the next tick
 	rig.view.yaw = QUARTER
 	rig.view.pitch = math.pi / 6
 	local samples: number = rig.samples

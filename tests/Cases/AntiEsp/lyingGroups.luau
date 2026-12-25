@@ -1,8 +1,7 @@
 --[[
     Sleeper pairs tested at different times keep their own walks and rates:
-    a walk retests only those the rate allows, the others once it does,
-    and a viewer back inside the retest distance before the rate passes is
-    not retested
+    a walk retests those the rate allows, the rest once it does, and none
+    for a viewer back inside the retest distance before the rate passes
 --]]
 
 --!strict
@@ -41,6 +40,10 @@ return function (): (boolean, string | nil)
 		sleepers[index] = harness:body("Sleeper", vector.create(0, 0, z))
 		heads[index] = vector.create(0, box.lift, z - box.length / 2)
 	end
+
+	--[[
+	    The relay's ask about the first count sleepers
+	--]]
 
 	local function ask(count: number)
 		for index: number = 1, count do

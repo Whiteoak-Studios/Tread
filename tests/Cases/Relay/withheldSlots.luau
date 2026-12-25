@@ -1,8 +1,7 @@
 --[[
-    A watched target's withheld block goes to its watchers alone and holds
-    its culled players only, never an NPC or an Invisible or Parked one,
-    each every tier tick at the target's aim rate, changed or not, outside
-    the target's budget, and carrying the sequence of the run's last copy
+    A watched target's withheld block goes to its watchers alone with its
+    culled players only, at their aim rate and outside the target's budget,
+    never an NPC, Invisible or Parked one, carrying the last copy's sequence
 --]]
 
 --!strict

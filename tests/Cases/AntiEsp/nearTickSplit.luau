@@ -30,7 +30,11 @@ local PATHS: { Path } = {
 	{ name = "without the split", ask = ASK },
 }
 
--- The tick at whose ask a path first finds the pair visible, nil for none, and whether a test found it so
+--[[
+    The tick at whose ask a path first finds the pair visible, nil for
+    none, and whether a test found it so
+--]]
+
 local function firstVisible(path: Path): (number?, boolean)
 	local Harness: any = Environment.load(HARNESS)
 	local clock: any = Harness.clock()

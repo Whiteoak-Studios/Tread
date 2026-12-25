@@ -24,10 +24,12 @@ local A0: { [string]: { Expected } } = {
 }
 
 return function (): (boolean, string | nil)
-	local Config: any = Harness.load().Config
+	local harness: Harness.Loaded = Harness.load()
+	local Config: any = harness.Config
+	local Scenarios: any = harness.Scenarios
 
 	for name: string, groups: { Expected } in A0 do
-		local scenario: any = Config.scenarios[name]
+		local scenario: any = Scenarios[name]
 
 		for index: number, expected: Expected in groups do
 			local group: any = scenario.groups[index]
@@ -49,7 +51,7 @@ return function (): (boolean, string | nil)
 	end
 
 	for _, name: string in Config.order do
-		local scenario: any = Config.scenarios[name]
+		local scenario: any = Scenarios[name]
 		local total: number = 0
 		local names: { [string]: boolean } = {}
 
@@ -73,7 +75,7 @@ return function (): (boolean, string | nil)
 	end
 
 	local cheats: { [string]: boolean } = {}
-	for _, group: any in Config.scenarios.S7.groups do
+	for _, group: any in Scenarios.S7.groups do
 		if group.cheat then
 			cheats[group.cheat] = true
 		end

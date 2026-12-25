@@ -27,6 +27,11 @@ return function (): (boolean, string | nil)
 	local bystander: number = harness:spawn("Player", vector.create(-500, 0, 0))
 	harness:run()
 
+	--[[
+	    Each slot's records over a second, each moving every tick so each is
+	    due on its tier ticks
+	--]]
+
 	local function second(slots: { number }): { [number]: number }
 		local counts: { [number]: number } = {}
 

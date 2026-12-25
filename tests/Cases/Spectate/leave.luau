@@ -28,6 +28,7 @@ return function (): (boolean, string | nil)
 		end,
 	})
 
+	-- Whether the message at index went to key with target and tick
 	local function was(index: number, key: any, target: number?, tick: number): boolean
 		local message: { any }? = sent[index]
 		return message ~= nil and message[1] == key and message[2] == target and message[3] == tick

@@ -61,6 +61,7 @@ local FIELDS: { string } =
 local function standIn(first: any, second: any, outsider: any): any
 	local hit: any = { distance = 0, position = vector.zero, normal = vector.zero, material = nil, instance = nil }
 
+	-- Writes a cast's answer into the one hit table and hands that table back
 	local function fill(distance: number, position: vector, normal: vector, material: any, instance: any): any
 		hit.distance = distance
 		hit.position = position

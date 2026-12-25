@@ -5,11 +5,13 @@
 --]]
 
 --!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ServerScriptService.Server.Bots.Config)
+local Frames = require(ReplicatedStorage.Shared.Dev.Frames)
 local Work = require(ServerScriptService.Server.Parallel.Work)
 
 local SETTINGS: Config.Calibration = require(ServerScriptService.Server.Bots.Config).calibration
@@ -31,17 +33,7 @@ export type Measured = {
 
 local Calibration = {}
 
--- The value a share of the samples are at or under, by nearest rank, 0 for none. It sorts the list in place
-local function rank(samples: { number }, share: number): number
-	if #samples == 0 then
-		return 0
-	end
-
-	table.sort(samples)
-
-	return samples[math.max(1, math.ceil(#samples * share))]
-end
-
+-- A time to the places the line prints it with
 local function figure(value: number): string
 	return string.format(FIGURE, value)
 end
@@ -137,8 +129,10 @@ end
 
 function Calibration.line(measured: Measured): string
 	local rate: number = measured.seconds > 0 and measured.frames / measured.seconds or 0
-	local loop: string = `{figure(rank(measured.loop, P50))}/{figure(rank(measured.loop, P95))}`
-	local casts: string = `{figure(rank(measured.casts, P50))}/{figure(rank(measured.casts, P95))}`
+	local loopLow: string = figure(Frames.percentile(measured.loop, P50))
+	local loop: string = `{loopLow}/{figure(Frames.percentile(measured.loop, P95))}`
+	local castsLow: string = figure(Frames.percentile(measured.casts, P50))
+	local casts: string = `{castsLow}/{figure(Frames.percentile(measured.casts, P95))}`
 	local spread: string = `{#measured.loop} samples each over {figure(measured.seconds)} s`
 
 	local looped: string = `native loop µs a pass of {measured.bytes} B p50/p95 {loop}`

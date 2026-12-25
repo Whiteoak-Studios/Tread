@@ -16,7 +16,10 @@ local DEPTH: number = 2
 
 local TOLERANCES: { [string]: number } = { Ground = 2, Air = 0, Swim = 0, Ladder = 0, Rider = 0, Mantle = 0 }
 
--- How many corrections a server's sliding state some quanta off raises
+--[[
+    How many corrections a server's sliding state some quanta off raises
+--]]
+
 local function corrections(Slides: any, quanta: number): (number, string)
 	local rig: any = Harness.new({
 		step = Slides.settings(),

@@ -7,7 +7,6 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
-local Workspace = game:GetService("Workspace")
 
 local Tread = require(ReplicatedStorage.Packages.Tread)
 
@@ -15,22 +14,15 @@ local Engine = require(ReplicatedStorage.Packages.Tread.Step.Engine)
 
 local BenchStep = require(ServerScriptService.Server.Scenarios.BenchStep)
 local Cells = require(ServerScriptService.Server.Bots.Cells)
+local CityOccluders = require(ServerScriptService.Server.Functions.CityOccluders)
 local Config = require(ServerScriptService.Server.Bots.Config)
 local Game = require(ServerScriptService.Server.Game)
 
 local LOAD: string = require(ServerScriptService.Server.Bots.Config).step.memory.scenario
-local ROOMS: Config.Group = require(ServerScriptService.Server.Bots.Config).scenarios[LOAD].groups[1]
+local ROOMS: Config.Group = require(ServerScriptService.Server.Bots.Config.Scenarios)[LOAD].groups[1]
 local TITLE: string = "Step benchmark verdict memory run"
 local FOLDER: string = "BenchStepMemory" -- The walls' folder, named for the run that builds it
 local WALL: string = "Wall"
-
--- The city block's occluder folder, on anti-ESP's include list in the dev place, nil while the place has none
-local function occludersOf(): Instance?
-	local testContent: Instance? = Workspace:FindFirstChild("TestContent")
-	local cityBlock: Instance? = testContent and testContent:FindFirstChild("CityBlock")
-
-	return cityBlock and cityBlock:FindFirstChild("Occluders")
-end
 
 -- The walls on the rooms' lines in a folder of their own, each a Block part only anti-ESP's rays meet
 local function built(): Folder
@@ -62,7 +54,7 @@ end
 --]]
 
 return function (): (boolean, string | nil)
-	local occluders: Instance? = occludersOf()
+	local occluders: Instance? = CityOccluders()
 	if not occluders then
 		return false, `{TITLE}: Workspace.TestContent.CityBlock.Occluders is missing, so walls there would block no ray`
 	end

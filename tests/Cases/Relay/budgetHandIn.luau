@@ -1,8 +1,7 @@
 --[[
-    On stand-in workers the worker turns a run hands in are worked out from
-    those the run before handed in, not from every worker viewer, and a run
-    that handed none in tells the next nothing, so the next hands every one
-    in
+    On stand-in workers a run's worker turns are worked out from those the
+    run before handed in, not from every worker viewer, and after a run that
+    handed none in the next hands every one in
 --]]
 
 --!strict
@@ -27,10 +26,18 @@ local SCRIPT: { { step: number, handed: number } } = {
 	{ step = 0, handed = 12 },
 }
 
--- A stand-in pool whose sends count each round's turn viewers handed in, the counts kept in rounds by round
+--[[
+    A stand-in pool whose sends count each round's turn viewers handed in,
+    the counts kept in rounds by round
+--]]
+
 local function counting(rounds: { [number]: number }): any
 	local Wire: any = Environment.load(WIRE)
 	local pool: any = {}
+
+	--[[
+	    A stand-in pool whose send counts the turns each round hands in
+	--]]
 
 	function pool.new(count: number, name: string, remote: any, settings: any): any
 		local built: any = StandIn.new(count, name, remote, settings)
@@ -54,7 +61,11 @@ local function counting(rounds: { [number]: number }): any
 	return pool
 end
 
--- Why the hand-ins followed the measure otherwise than worked out above, or nil
+--[[
+    Why the hand-ins followed the measure otherwise than worked out above,
+    or nil
+--]]
+
 local function measured(): string?
 	local rounds: { [number]: number } = {}
 	local Harness: any = Layouts.harness(counting(rounds))
@@ -77,7 +88,11 @@ local function measured(): string?
 	return nil
 end
 
--- Why the run after one that handed no worker turn in held a turn back, or nil
+--[[
+    Why the run after one that handed no worker turn in held a turn back,
+    or nil
+--]]
+
 local function none(): string?
 	local Harness: any = Layouts.harness()
 	local harness: any = Harness.new(nil, nil, 1)

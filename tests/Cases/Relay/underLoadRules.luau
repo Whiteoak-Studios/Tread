@@ -1,9 +1,7 @@
 --[[
-    While the far rate under load holds the farthest band lowered, every
-    record there is lowered alike: a player in view as the crowd cap's rest,
-    one held to the out-of-view rate and an enemy a moderator is sent
-    withheld; a shooter's raise, a zoomed viewer's rates, a nearer band and
-    an NPC's rate are not
+    With the farthest band lowered, the crowd's rest, an out-of-view player
+    and a moderator's withheld enemy there are lowered alike, while a
+    shooter's raise, a zoomed viewer, a nearer band and an NPC are not
 --]]
 
 --!strict
@@ -39,12 +37,20 @@ local PLACES: { [string]: vector } = {
 local LOWERED: { [string]: number } = { ahead = 5, behind = 5, withheld = 5, shooter = 20, zoomed = 40, member = 40 }
 local PLAIN: { [string]: number } = { ahead = 10, behind = 10, withheld = 10, shooter = 20, zoomed = 40, member = 40 }
 
+--[[
+    The fixture's three bands with the crowd cap on
+--]]
+
 local function tweak(shared: any, server: any)
 	Bands.three(shared, server)
 	server.tiers.crowd = table.clone(CROWD)
 end
 
--- Each body's records over the counted runs, with or without the far rate under load
+--[[
+    Each body's records over the counted runs, with or without the far rate
+    under load
+--]]
+
 local function drive(underLoad: { runs: number, scale: number }?): { [string]: number }
 	local Harness: any = Environment.load(HARNESS)
 	local harness: any = Harness.new(nil, tweak)

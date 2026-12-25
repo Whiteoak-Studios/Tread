@@ -54,6 +54,7 @@ local PAST_MEDIAN: string =
 local PAST_HITCH: string =
 	"of the 2 past 33.3 ms, 1 had a relay block, 1 followed a heap drop, 1 had a first draw and 1 more than 0 track switches"
 
+-- A new instance of a class, named and parented
 local function create(className: string, name: string, parent: any): any
 	local instance: any = roblox.Instance.new(className)
 	instance.Name = name
@@ -154,11 +155,11 @@ return function (): (boolean, string | nil)
 
 	-- 2) Each set of slow frames counts what lay in their deltas
 	local _, line: string = Cost.summary(window, "Mike", "mouse")
-	if not line:find(HITCHES, 1, true) then
+	if not string.find(line, HITCHES, 1, true) then
 		return false, `The line "{line}" holds no "{HITCHES}"`
-	elseif not line:find(PAST_MEDIAN, 1, true) then
+	elseif not string.find(line, PAST_MEDIAN, 1, true) then
 		return false, `The line "{line}" holds no "{PAST_MEDIAN}"`
-	elseif not line:find(PAST_HITCH, 1, true) then
+	elseif not string.find(line, PAST_HITCH, 1, true) then
 		return false, `The line "{line}" holds no "{PAST_HITCH}"`
 	end
 

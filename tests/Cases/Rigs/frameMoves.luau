@@ -29,6 +29,7 @@ local NEWER: { position: vector, facing: number } = { position = vector.create(-
 -- One plant the pool asked for: the rig, the frame it was handed and where the rig's root stood then
 type Plant = { rig: any, frame: any, root: any }
 
+-- How far apart two CFrames stand and face, summed
 local function apart(a: any, b: any): number
 	return (a.Position - b.Position).Magnitude + (a.LookVector - b.LookVector).Magnitude
 end
@@ -97,7 +98,7 @@ return function (): (boolean, string | nil)
 	-- The root's height above the soles, which stand at 0 on the template every rig is cloned from
 	local height: number = before[1].Position.Y
 
-	-- Today's per-rig move: the state's feet raised by the root's height, turned to its facing
+	-- The per-rig move: the state's feet raised by the root's height, turned to its facing
 	local function target(place: { position: vector, facing: number }): any
 		local at: vector = place.position
 		return roblox.CFrame.new(at.x, at.y + height, at.z) * roblox.CFrame.Angles(0, place.facing, 0)

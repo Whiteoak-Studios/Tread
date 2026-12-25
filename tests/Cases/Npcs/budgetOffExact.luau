@@ -22,7 +22,10 @@ local ROOMY_TENTH: number = 40 -- The tenth tick that frees it from the second p
 local WAITED_TENTH: number = 50 -- A tenth tick every NPC waits on under a spent budget, which is then cleared
 local CLEARED_TENTH: number = 60 -- The tenth tick that frees it from the third part
 
--- Casts over the fixture's parts with one post standing at a spot
+--[[
+    Casts over the fixture's parts with one post standing at a spot
+--]]
+
 local function posted(Casts: any, Geometry: any, at: vector): any
 	local parts: { any } = table.clone(Geometry.parts)
 	table.insert(parts, {

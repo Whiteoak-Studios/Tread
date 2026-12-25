@@ -20,7 +20,7 @@ return function (): (boolean, string | nil)
 	local unstarted = Environment.load(SLOTS)
 
 	local early: boolean, problem: any = pcall(unstarted.take, "Player")
-	if early or not tostring(problem):find("Slots.take", 1, true) then
+	if early or not string.find(tostring(problem), "Slots.take", 1, true) then
 		return false, `A take before start was not refused by Slots.take: {problem}`
 	end
 
@@ -29,7 +29,7 @@ return function (): (boolean, string | nil)
 	for _, reserve: any in reserves do
 		local fresh = Environment.load(SLOTS)
 		local started: boolean, refusal: any = pcall(fresh.start, reserve)
-		if started or not tostring(refusal):find("Slots.start", 1, true) then
+		if started or not string.find(tostring(refusal), "Slots.start", 1, true) then
 			return false, `Slots.start took the reserve {reserve}`
 		end
 	end
@@ -175,7 +175,7 @@ return function (): (boolean, string | nil)
 		local ran: boolean, failure: any = pcall(refusal.call)
 		if ran then
 			return false, `{refusal.by} took {refusal.label}`
-		elseif not tostring(failure):find(refusal.by, 1, true) then
+		elseif not string.find(tostring(failure), refusal.by, 1, true) then
 			return false, `{refusal.label} failed with "{failure}", not {refusal.by}'s refusal`
 		end
 	end

@@ -1,8 +1,7 @@
 --[[
-    A lift that carries its rider into a roof stops the carry a skin under
-    the roof and drops the rider off it, and the lift rising on into its
-    feet leaves it pressed between the two with no clear spot, which the
-    step gives back as stuck
+    A lift carrying its rider into a roof stops the carry a skin under it and
+    drops the rider, and rising on into its feet presses it with no clear
+    spot between the two, which the step gives back as stuck
 --]]
 
 --!strict

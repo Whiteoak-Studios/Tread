@@ -7,6 +7,9 @@
 --!strict
 local Harness = require("../../Fixtures/Predict/Harness")
 
+local FRAMES: number = 4 -- Commands predicted before the server's states arrive
+local EMPTY_QUEUE: number = 0
+
 return function (): (boolean, string | nil)
 	local rig: any = Harness.new({ tolerances = { Ground = 0, Air = 0 } })
 	rig.input = function (command: any, _: number)
@@ -19,10 +22,10 @@ return function (): (boolean, string | nil)
 	end
 
 	rig.spawn()
-	rig.frames(4)
+	rig.frames(FRAMES)
 
 	for _, through: number in { 2, 4 } do
-		rig.Predict.receive(rig.owner(rig.twin(through), 0))
+		rig.Predict.receive(rig.owner(rig.twin(through), EMPTY_QUEUE))
 	end
 
 	if #rig.corrections ~= 0 then

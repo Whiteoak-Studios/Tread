@@ -31,19 +31,36 @@ type Side = {
 local Corrupting = { corrupt = false, inner = nil :: any }
 Corrupting.__index = Corrupting
 
+--[[
+    Makes the StandIn pool it wraps, which every member hands on to
+--]]
+
 function Corrupting.new(count: number, name: string, remote: any, settings: any): any
 	Corrupting.inner = StandIn.new(count, name, remote, settings)
 
 	return setmetatable({}, Corrupting)
 end
 
+--[[
+    The workers ready, as the StandIn pool counts them
+--]]
+
 function Corrupting.ready(_: any): number
 	return Corrupting.inner:ready()
 end
 
+--[[
+    Whether a worker is ready, as the StandIn pool says
+--]]
+
 function Corrupting.isReady(_: any, worker: number): boolean
 	return Corrupting.inner:isReady(worker)
 end
+
+--[[
+    Hands a worker its round, with an empty own hand-in for the throwing
+    worker while corrupt is on
+--]]
 
 function Corrupting.send(_: any, worker: number, round: number, shared: buffer, own: buffer)
 	if Corrupting.corrupt and worker == THROWING then
@@ -53,21 +70,42 @@ function Corrupting.send(_: any, worker: number, round: number, shared: buffer, 
 	Corrupting.inner:send(worker, round, shared, own)
 end
 
+--[[
+    A worker's result for a round, or its failure, as the StandIn pool gives it
+--]]
+
 function Corrupting.landed(_: any, worker: number, round: number): (buffer?, string?)
 	return Corrupting.inner:landed(worker, round)
 end
+
+--[[
+    A worker's clock parts, as the StandIn pool gives them
+--]]
 
 function Corrupting.times(_: any, worker: number): (number, number)
 	return Corrupting.inner:times(worker)
 end
 
+--[[
+    Runs the round handed out, through the StandIn pool
+--]]
+
 function Corrupting.deliver(_: any)
 	Corrupting.inner:deliver()
 end
 
+--[[
+    Tears down the StandIn pool
+--]]
+
 function Corrupting.destroy(_: any)
 	Corrupting.inner:destroy()
 end
+
+--[[
+    One side of the comparison, in process or on the corrupting pool's
+    workers, whose blocks are logged under its keys' names
+--]]
 
 local function side(workers: number?): Side
 	local Harness: any
@@ -79,6 +117,10 @@ local function side(workers: number?): Side
 
 	local built: Side =
 		{ Harness = Harness, harness = Harness.new(nil, nil, workers), names = {}, clients = {}, log = {} }
+
+	--[[
+	    The names of a send's keys, in its order
+	--]]
 
 	local function label(keys: { any }): string
 		local names: { string } = {}
@@ -97,7 +139,11 @@ local function side(workers: number?): Side
 	return built
 end
 
--- Each client's acknowledgment of everything it read, as the harness takes them at the end of a run that didn't throw
+--[[
+    Each client's acknowledgment of everything it read, as the harness takes
+    them at the end of a run that didn't throw
+--]]
+
 local function acknowledge(built: Side)
 	for _, client: any in built.clients do
 		local mask: number = 0
@@ -167,8 +213,8 @@ return function (): (boolean, string | nil)
 
 		for index: number = 1, math.max(#serial.log, #workers.log) do
 			if serial.log[index] ~= workers.log[index] then
-				local expected: string = (serial.log[index] or "nothing"):sub(1, 60)
-				local got: string = (workers.log[index] or "nothing"):sub(1, 60)
+				local expected: string = string.sub(serial.log[index] or "nothing", 1, 60)
+				local got: string = string.sub(workers.log[index] or "nothing", 1, 60)
 
 				return false, `Run {run}'s send {index} was "{expected}" serially and "{got}" on the workers`
 			end

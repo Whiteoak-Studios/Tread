@@ -1,8 +1,7 @@
 --[[
-    The dev view sits at the eye until a press blends it out over the right
-    shoulder, eased over the blend time, and back, turning round from where
-    a press finds it, swaps the owner's world rig and copy at the midpoint
-    each way, and stops where the cast meets the world
+    A press blends the dev view from the eye out over the right shoulder and
+    back, eased and turned round where a press finds it, swapping the owner's
+    world rig and copy at each midpoint, stopping where the cast meets the world
 --]]
 
 --!strict
@@ -39,6 +38,8 @@ return function (): (boolean, string | nil)
 	-- Each cast's origin and direction, and the distance the next one gives back, nil for no wall
 	local casts: { { any } } = {}
 	local wall: number? = nil
+
+	-- A stub cast that keeps its origin and direction and gives back the wall's distance
 	local function cast(origin: any, direction: any): number?
 		table.insert(casts, { origin, direction })
 

@@ -24,7 +24,7 @@ local ROWS: { Row } = {
 	{ key = "groundTicks", value = 256, text = "ground ticks holds" },
 	{ key = "airTicks", value = 1.5, text = "air ticks holds" },
 	{ key = "mantleTicks", value = 256, text = "mantle ticks holds" },
-	{ key = "slideCooldown", value = 256, text = "slide cooldown holds" },
+	{ key = "strideTicks", value = 256, text = "stride ticks holds" },
 	{ key = "ladder", value = 65536, text = "ladder holds" },
 	{ key = "eyeHeight", value = 8, text = "eye height holds" }, -- 256 steps of 1/32, past the u8
 	{ key = "mantleRise", value = -1 / 32, text = "mantle rise holds" },

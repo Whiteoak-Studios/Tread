@@ -1,8 +1,7 @@
 --[[
-    When the soft budget leaves room for one record a tick past the floors,
-    the queue sends the higher weight first: a shooter whose bullet passed
-    near the viewer before another, and a character in the viewer's view
-    cone before one behind it
+    With room for one record a tick past the floors, the queue sends a shooter
+    whose bullet passed near the viewer before another, and a character in
+    the viewer's view cone before one behind it
 --]]
 
 --!strict
@@ -25,7 +24,11 @@ return function (): (boolean, string | nil)
 	local own: number = harness:spawn("Player", vector.zero)
 	client.viewer.slot = own
 
-	-- Each character moves every tick, so each is due on its tier ticks
+	--[[
+	    Each slot's records over a second, each character moving every tick so
+	    each is due on its tier ticks
+	--]]
+
 	local function second(slots: { number }): { [number]: number }
 		local counts: { [number]: number } = {}
 

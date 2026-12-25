@@ -1,8 +1,7 @@
 --[[
     A callback that disconnects itself and a later one, connects another and
-    fires a report of its own runs that inner report on every callback still
-    connected, the new one among them, while the outer report skips both it
-    disconnected, and each later report runs the rest in the order they came
+    fires a report of its own runs it on every callback still connected, the
+    new one too, the outer report skips both, and later reports run the rest
 --]]
 
 --!strict

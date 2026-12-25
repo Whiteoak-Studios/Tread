@@ -127,14 +127,16 @@ function Report.half(run: string, clocks: { string }?): { string }
 
 	-- At the size the line gives the figures below their most: a quarter of the viewers left every relay run, the far
 	-- band halved on every one, upstream in four digits and stuck reports in all 49 reads
+	local cut: string = "0 records cut over the window, floors and fills together"
+	local realPlayers: string = "real players 1234.567/1345.678/1456.789"
+	local largestBot: string = "the largest bot each read 1567.890/1678.901/1789.012"
+	local reported: string = "real players and NPCs too, where a group line counts its bots' alone"
+	local stuckWindow: string = "1000 over the window in 49 seconds, the first second 1 and the last 49"
 	local floors: { string } = {
-		`{label} floors, upstream and stuck: 0 records cut over the window, floors and fills together, so at most 0`
-			.. " floor violations",
+		`{label} floors, upstream and stuck: {cut}, so at most 0 floor violations`,
 		"37000 viewer turns the relay left, 0 relay ticks skipped, 1000 far halvings, 0 rounds dropped",
-		"upstream B a second p50/p95/largest, real players 1234.567/1345.678/1456.789, the largest bot each read"
-			.. " 1567.890/1678.901/1789.012",
-		"stuck reports of every body, real players and NPCs too, where a group line counts its bots' alone: 1000 over"
-			.. " the window in 49 seconds, the first second 1 and the last 49",
+		`upstream B a second p50/p95/largest, {realPlayers}, {largestBot}`,
+		`stuck reports of every body, {reported}: {stuckWindow}`,
 	}
 
 	local group: { string } = {

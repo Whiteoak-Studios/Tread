@@ -56,6 +56,10 @@ type Side = {
 	frames: { [string]: { string } },
 }
 
+--[[
+    A seeded Park and Miller generator, so both sides draw the same scene
+--]]
+
 local function generator(seed: number): Generator
 	local value: number = seed
 
@@ -65,6 +69,10 @@ local function generator(seed: number): Generator
 		return value / MODULUS
 	end
 end
+
+--[[
+    One side, in process or on the workers, logging its sends by key names
+--]]
 
 local function side(workers: number?): Side
 	local Harness: any
@@ -106,7 +114,10 @@ local function side(workers: number?): Side
 	return built
 end
 
--- Every answer a side's queries give now: each key's keyframe and isSent for every slot, and each slot's viewersOf
+--[[
+    Every answer a side's queries give now: keyframe, isSent and viewersOf
+--]]
+
 local function queries(built: Side, top: number): { string }
 	local Relay: any = built.Harness.Relay
 	local answers: { string } = {}
@@ -139,12 +150,15 @@ local function queries(built: Side, top: number): { string }
 	return answers
 end
 
--- Why two lists of lines differ, or nil when they match
+--[[
+    Why two lists of lines differ, or nil when they match
+--]]
+
 local function compare(what: string, serial: { string }, workers: { string }): string?
 	for index: number = 1, math.max(#serial, #workers) do
 		if serial[index] ~= workers[index] then
-			local expected: string = (serial[index] or "nothing"):sub(1, 60)
-			local got: string = (workers[index] or "nothing"):sub(1, 60)
+			local expected: string = string.sub(serial[index] or "nothing", 1, 60)
+			local got: string = string.sub(workers[index] or "nothing", 1, 60)
 
 			return `{what} {index} was "{expected}" serially and "{got}" on the workers`
 		end

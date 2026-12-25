@@ -1,8 +1,7 @@
 --[[
-    The point marked lead is cast from the viewer's eye moved over the
-    look-ahead to its end moved by the target's velocity, and every other
-    point from the eye to its own end, wherever in the list lead sits, each
-    side pushed out by the target's speed over the look-ahead
+    The lead point, wherever it sits in the list, is cast from the eye moved
+    over the look-ahead to its end moved by the target's velocity, the rest
+    to their own ends, every side pushed out by the target's speed over it
 --]]
 
 --!strict

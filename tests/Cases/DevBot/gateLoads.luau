@@ -35,7 +35,11 @@ pcall(roblox.implementMethod, "Players", "GetPlayers", function (players: any): 
 	return found
 end)
 
--- A stand-in whose every member is a function giving the values it was made with
+--[[
+    A stand-in whose every member is a function giving the values it was made
+    with
+--]]
+
 local function answering(...: any): any
 	local given: { any } = table.pack(...)
 
@@ -110,7 +114,7 @@ return function (): (boolean, string | nil)
 		local path: string = `{SCENARIOS}/{each.name}.luau`
 		local scope: { [string]: any } = {}
 		for name: string, value: any in roblox do
-			if name:match(DATATYPE) then
+			if string.match(name, DATATYPE) then
 				scope[name] = value
 			end
 		end

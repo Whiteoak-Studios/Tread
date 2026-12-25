@@ -19,7 +19,7 @@ local CASTS: string = "tests/Fixtures/Step/Collision.luau"
 local GEOMETRY: string = "tests/Fixtures/Step/Geometry.luau"
 local ENGINE_PATH: string = "ReplicatedStorage.Packages.Tread.Step.Engine"
 local BOT_RTT: number = 0.1 -- Seconds every bot's connection reports
-local MOCK_STEPS: number = 3 -- Mock frames that carry a flush across, as manualFlush.luau finds
+local MOCK_STEPS: number = 3 -- Mock frames that carry a flush across both ways
 local LIFT: number = 0.5 -- Studs above the fixture floor a body is built at, so it lands on its first ticks
 
 -- Seconds of os.clock() anti-ESP's slice may take, more than any case's ticks run, so every pair due is tested in the

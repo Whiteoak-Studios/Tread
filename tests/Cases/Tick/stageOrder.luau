@@ -1,8 +1,7 @@
 --[[
-    The tick runs its stages in the order given, a stage added after one
-    runs straight after it and before whatever followed, one added after the
-    last runs last; addStage before the start, after a stage that is none,
-    with a name taken or with no function is refused, and so is a second start
+    The tick runs its stages in order, one added after a stage straight after
+    it and one after the last at the end; addStage before the start, after
+    no stage, with a name taken or no function is refused, as is a second start
 --]]
 
 --!strict
@@ -19,6 +18,8 @@ return function (): (boolean, string | nil)
 	local Tick: any = globals.require(globals.game:GetService("ReplicatedStorage").Packages.Tread.Server.Tick)
 
 	local order: { string } = {}
+
+	-- A stage that logs its name each run
 	local function stage(name: string): { name: string, run: (tick: number) -> () }
 		return {
 			name = name,
@@ -51,7 +52,7 @@ return function (): (boolean, string | nil)
 		{ name = "an empty name", args = { "", "a", stage("").run } },
 	}
 
-	for _, refusal in refusals do
+	for _, refusal: { name: string, args: { any } } in refusals do
 		if pcall(Tick.addStage, table.unpack(refusal.args)) then
 			return false, `addStage took {refusal.name}`
 		end

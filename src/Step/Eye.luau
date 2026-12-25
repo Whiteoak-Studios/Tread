@@ -15,6 +15,7 @@ local SKIN: number = Constants.SKIN
 
 type Collision = State.Collision
 type Hit = State.Hit
+type Posture = State.Posture
 type Settings = State.Settings
 type State = State.State
 type World = State.World
@@ -53,7 +54,8 @@ end
 
 --[[
     The cleared eye: the feet plus the eased eye height, moved by the lean's
-    share of the game's eye shift, which a sphere a skin inside the hull then
+    share of the shift a full lean gives it, tilted about the posture's
+    waist as the hit shapes are, which a sphere a skin inside the hull then
     holds the clearance below any ceiling over the hull's axis and short of
     any wall toward the lean, and four level rays push away from any wall
     nearer than the clearance. Six queries, which allocate nothing
@@ -66,21 +68,29 @@ function Eye.clear(state: State, world: World): vector
 	local radius: number = settings.radius - SKIN
 	local feet: vector = state.position
 
-	-- 1) The wanted eye: sideways by the lean's share of the shift, and down and back by the share's size
+	-- 1) The wanted eye: across by the lean's share of the full shift, and down by the share's size
 	local share: number = 0
 	if settings.lean > 0 then
 		share = state.lean / settings.lean
 	end
 
-	local shift: vector = world.leanShift
-	local amount: number = math.abs(share)
-	local sideways: number = Math.lerp(0, shift.x, share)
-	local down: number = Math.lerp(0, shift.y, amount)
-	local back: number = Math.lerp(0, shift.z, amount)
-	local sine: number = Math.sin(state.facing)
-	local cosine: number = Math.cos(state.facing)
-	local shiftX: number = cosine * sideways + sine * back
-	local shiftZ: number = cosine * back - sine * sideways
+	-- The posture the body is hit through, as the history picks it: Crouch while it swims
+	local posture: Posture = state.posture
+	if state.mode == "Swim" then
+		posture = "Crouch"
+	end
+
+	local sideways: number = 0
+	local down: number = 0
+	local waist: number? = world.waists[posture]
+	if waist then
+		local up: number = math.max(state.eyeHeight - waist, 0)
+		sideways = Math.lerp(0, up * world.leanSine, share)
+		down = Math.lerp(0, up * (world.leanCosine - 1), math.abs(share))
+	end
+
+	local shiftX: number = Math.cos(state.facing) * sideways
+	local shiftZ: number = -Math.sin(state.facing) * sideways
 
 	local wanted: number = feet.y + state.eyeHeight + down
 	local start: number = feet.y + Hulls.height(state, settings) - settings.clearanceStart

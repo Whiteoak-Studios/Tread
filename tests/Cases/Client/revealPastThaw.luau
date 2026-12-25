@@ -1,8 +1,7 @@
 --[[
-    A frozen body's reveal carrying the player's past at the 100 ms floor
-    thaws it on the first frame after the block arrives, moving the kept
-    rig to where the slot is drawn and telling its spawn that frame, while
-    the same reveal with no past waits for the render time to reach its tick
+    A frozen body's reveal with a past at the 100 ms floor thaws it the
+    first frame after it arrives, moving the kept rig and telling its spawn,
+    while one with no past waits for the render time to reach its tick
 --]]
 
 --!strict

@@ -11,7 +11,11 @@ local HARNESS: string = "tests/Fixtures/AntiEsp/Harness.luau"
 local TOLERANCE: number = 1e-6 -- Studs an end may sit from where it should
 local CROUCHED: number = 4 -- The crouched points the cut list keeps
 
--- Why two lists of ends differ, or nil when they hold the same count of the same ends
+--[[
+    Why two lists of ends differ, or nil when they hold the same count of
+    the same ends
+--]]
+
 local function differ(got: { vector }, count: number, wanted: { vector }): string?
 	if count ~= #wanted then
 		return `it gave {count} ends, not {#wanted}`

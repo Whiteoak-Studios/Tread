@@ -11,8 +11,10 @@ local Packages = ReplicatedStorage.Packages
 
 local Tread = require(Packages.Tread)
 
+local Across = require(ServerScriptService.Server.Functions.Across)
 local Game = require(ServerScriptService.Server.Game)
 local Testbed = require(ServerScriptService.Server.Scenarios.Staff.Testbed)
+local Types = require(ServerScriptService.Server.Scenarios.Staff.Config.Types.Testbed)
 
 local CENTER: Vector3 = require(ServerScriptService.Server.Config.Staff).modes.center
 local LANE: number = require(ServerScriptService.Server.Config.Staff).modes.lane
@@ -33,19 +35,19 @@ local TOWARD_X: number = -math.pi / 2 -- The step's yaw that looks along +X, the
 local MIDDLE_LANE: number = 3 -- The lane at the floor's center, of the five
 local BLOCK_LANE: number = 5 -- The lane the block and the flyer it takes in share
 local REFUSED: { any } = { "Fly", "walk", 1 } -- What setMode must refuse: no such mode, a wrong case, no string
-local SEPARATOR: string = "; " -- Between the parts of a report
+local RISE_TICKS: number = 1 -- Back in Walk, the flyer is out of the block on its first step
 
 -- A mover headed at an obstacle in its lane, and whether it must pass through it
 type Run = {
 	name: string,
 	mover: Tread.Character,
-	inputs: Testbed.Inputs,
+	inputs: Types.Inputs,
 	obstacle: Tread.Character,
 	passed: boolean,
 }
 
 -- A mover's inputs, at rest and facing along +X
-local function still(): Testbed.Inputs
+local function still(): Types.Inputs
 	return { forward = 0, right = 0, yaw = TOWARD_X, sprint = false, crouch = false }
 end
 
@@ -55,13 +57,8 @@ local function laneZ(lane: number): number
 end
 
 -- Where a body stands in a lane, along X from the center, facing along +X
-local function spot(testbed: Testbed.Testbed, x: number, lane: number): CFrame
+local function spot(testbed: Types.Testbed, x: number, lane: number): CFrame
 	return testbed:place(Vector3.new(x, 0, laneZ(lane)), TOWARD_X)
-end
-
--- How far apart two points are across the ground
-local function across(from: Vector3, to: Vector3): number
-	return Vector3.new(to.X - from.X, 0, to.Z - from.Z).Magnitude
 end
 
 --[[
@@ -71,13 +68,14 @@ end
     refusals, each check's figures added as it runs
 --]]
 
-local function drive(testbed: Testbed.Testbed, problems: { string }, figures: { string })
+local function drive(testbed: Types.Testbed, problems: { string }, figures: { string })
 	local server: Tread.Server, shared: Tread.Shared = Game.get()
 	local touching: number = shared.step.radius + shared.step.radius -- Studs along X between two hulls that touch
 	local blockCenter: Vector3 = CENTER + Vector3.new(OBSTACLE, BLOCK.Y / 2, laneZ(BLOCK_LANE))
 	local blockTop: number = CENTER.Y + BLOCK.Y
+	local collides: boolean = true -- The block takes the flyer in, and Walk lifts it onto the top
 
-	testbed:part("Block", BLOCK, CFrame.new(blockCenter), true)
+	testbed:part("Block", BLOCK, CFrame.new(blockCenter), collides)
 
 	local beat: boolean, beatFailure: any = testbed:heartbeat():await()
 	if not beat then
@@ -88,11 +86,11 @@ local function drive(testbed: Testbed.Testbed, problems: { string }, figures: { 
 
 	-- 1) The five lanes: a walker held by a walking control, walkers into a Parked and a Noclip body, a Noclip
 	-- flyer into a walking body, and a Noclip flyer the block takes in
-	local heldInputs: Testbed.Inputs = still()
-	local parkedInputs: Testbed.Inputs = still()
-	local noclipInputs: Testbed.Inputs = still()
-	local flyerInputs: Testbed.Inputs = still()
-	local buriedInputs: Testbed.Inputs = still()
+	local heldInputs: Types.Inputs = still()
+	local parkedInputs: Types.Inputs = still()
+	local noclipInputs: Types.Inputs = still()
+	local flyerInputs: Types.Inputs = still()
+	local buriedInputs: Types.Inputs = still()
 
 	local held: Tread.Character = testbed:bot("HeldWalker", spot(testbed, START, 1), heldInputs)
 	local control: Tread.Character = testbed:bot("Control", spot(testbed, OBSTACLE, 1), nil)
@@ -301,7 +299,7 @@ local function drive(testbed: Testbed.Testbed, problems: { string }, figures: { 
 
 	buried:setMode("Walk")
 
-	local stepped: boolean, stepFailure: any = testbed:ticks(1):await()
+	local stepped: boolean, stepFailure: any = testbed:ticks(RISE_TICKS):await()
 	if not stepped then
 		table.insert(problems, tostring(stepFailure))
 
@@ -310,7 +308,7 @@ local function drive(testbed: Testbed.Testbed, problems: { string }, figures: { 
 
 	local out: Vector3 = buried:getState().root
 	local rise: number = out.Y - blockTop
-	local aside: number = across(inside, out)
+	local aside: number = Across(inside, out)
 
 	if rise < 0 or rise > REST then
 		table.insert(problems, `back in Walk the flyer's feet stood {rise} studs above the block's top, not on it`)
@@ -343,31 +341,5 @@ local function drive(testbed: Testbed.Testbed, problems: { string }, figures: { 
 end
 
 return function (): (boolean, string | nil)
-	local built: boolean, made: any = pcall(Testbed.new, NAME, CENTER)
-	if not built then
-		return false, `its floor could not be laid: {made}`
-	end
-
-	local testbed: Testbed.Testbed = made
-	local problems: { string } = {}
-	local figures: { string } = {}
-
-	local ran: boolean, failure: any = pcall(drive, testbed, problems, figures)
-	if not ran then
-		table.insert(problems, `the checks threw: {failure}`)
-	end
-
-	-- Everything it made goes, whatever the checks found
-	for _, problem: string in testbed:clean() do
-		table.insert(problems, problem)
-	end
-
-	local line: string = table.concat(figures, SEPARATOR)
-	print(`{NAME}: {line}`)
-
-	if #problems > 0 then
-		return false, table.concat(problems, SEPARATOR)
-	end
-
-	return true, line
+	return Testbed.run(NAME, CENTER, drive)
 end

@@ -1,8 +1,7 @@
 --[[
-    A jump before a mantle adds nothing to its reach: halfway up a jump, a
-    top past the reach of the ground last stood on is still refused though
-    it lies in reach of the feet, while the same press at a top in reach
-    starts the mantle in the air
+    A jump adds nothing to a mantle's reach: halfway up one, a top past reach
+    of the ground last stood on is refused though in reach of the feet, while
+    a top in reach starts the mantle in the air
 --]]
 
 --!strict

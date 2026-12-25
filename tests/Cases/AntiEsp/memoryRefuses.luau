@@ -17,6 +17,10 @@ local NOT_FUNCTIONS: { any } = { "boxes", true, false, 0, {} } -- Occluders that
 local NOT_BOOLEANS: { any } = { "on", 1, 0, {} } -- Switches that are neither true nor false, nil aside
 local ON: boolean = true -- Verdict memory's switch
 
+--[[
+    A ray check that meets nothing, for the refused starts
+--]]
+
 local function blocked(_: vector, _: vector): boolean
 	return false
 end

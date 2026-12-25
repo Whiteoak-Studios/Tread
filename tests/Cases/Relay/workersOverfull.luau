@@ -21,7 +21,11 @@ type Side = {
 	extras: { any },
 }
 
--- The overfull error's text without where it was raised from, or what else a run gave
+--[[
+    The overfull error's text without where it was raised from, or what else
+    a run gave
+--]]
+
 local function named(ran: boolean, failure: any): string
 	if ran then
 		return "nothing"
@@ -39,6 +43,10 @@ return function (): (boolean, string | nil)
 		{ Harness = MixedHarness, harness = MixedHarness.new(nil, nil, WORKERS), clients = {}, extras = {} }
 	local sides: { Side } = { serial, mixed }
 
+	--[[
+	    A viewer on both sides, with a body of its own when owned
+	--]]
+
 	local function join(name: string, at: vector, owned: boolean)
 		for _, built: Side in sides do
 			local client: any = built.harness:viewer(name)
@@ -50,7 +58,11 @@ return function (): (boolean, string | nil)
 		end
 	end
 
-	-- More watchers than the target takes join it, each homed by whether the workers are on
+	--[[
+	    More watchers than the target takes join it, each homed by whether the
+	    workers are on
+	--]]
+
 	local function crowd(target: string)
 		for index: number = 1, EXTRA_WATCHERS do
 			for _, built: Side in sides do
@@ -60,6 +72,10 @@ return function (): (boolean, string | nil)
 			end
 		end
 	end
+
+	--[[
+	    The extra watchers leave both sides
+	--]]
 
 	local function clear()
 		for _, built: Side in sides do
@@ -72,7 +88,11 @@ return function (): (boolean, string | nil)
 		end
 	end
 
-	-- Both relays' runs, the mixed one's round brought in or dropped, and the error each raised
+	--[[
+	    Both relays' runs, the mixed one's round brought in or dropped, and the
+	    error each raised
+	--]]
+
 	local function both(drop: boolean): (string, string)
 		local serialRan: boolean, serialFailure: any = pcall(serial.harness.run, serial.harness)
 
@@ -108,7 +128,7 @@ return function (): (boolean, string | nil)
 		{ what = "the in-process target at a drop", drop = true },
 	}
 
-	for _, check in checks do
+	for _, check: { what: string, drop: boolean } in checks do
 		local serialFailure: string, mixedFailure: string = both(check.drop)
 		if serialFailure ~= mixedFailure or not string.find(serialFailure, "Near has more", 1, true) then
 			return false, `For {check.what}, serial raised "{serialFailure}" and the workers "{mixedFailure}"`

@@ -1,9 +1,7 @@
 --[[
-    With pool.spare the frame's end builds the pool toward its spare rigs,
-    perFrame.builds a frame or all at once with none, each outside the
-    Workspace, and a checkout takes one with no build of its own, while a
-    checkout from an empty pool still builds at once; with no pool.spare
-    the frame's end builds none
+    With pool.spare each frame's end builds spare rigs outside the Workspace,
+    perFrame.builds at a time or all at once, which checkouts take with no
+    build of their own; an empty pool builds at once, and no spare builds none
 --]]
 
 --!strict
@@ -38,6 +36,7 @@ return function (): (boolean, string | nil)
 		return build(self)
 	end
 
+	-- A pool from the fixture's settings with the spare rigs and per-frame builds given, nil for none
 	local function poolOf(spare: number?, builds: number?): any
 		local settings: any = Rig.settings({})
 		settings.pool = spare and { spare = spare }

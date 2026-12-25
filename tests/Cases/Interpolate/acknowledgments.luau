@@ -7,8 +7,10 @@
 --!strict
 local Viewer = require("../../Fixtures/Interpolate/Viewer")
 
+type Step = { sequence: number, newest: number, mask: number }
+
 -- Each block's sequence, and the acknowledgment it leaves
-local STEPS: { { sequence: number, newest: number, mask: number } } = {
+local STEPS: { Step } = {
 	{ sequence = 65534, newest = 65534, mask = 0 },
 	{ sequence = 65535, newest = 65535, mask = 0b1 },
 	{ sequence = 0, newest = 0, mask = 0b11 }, -- Across the wrap
@@ -32,7 +34,7 @@ return function (): (boolean, string | nil)
 		return false, `Before any block the acknowledgment was {newest} and {mask}, not 0 and 0`
 	end
 
-	for index: number, step in STEPS do
+	for index: number, step: Step in STEPS do
 		viewer.send({ tick = index, sequence = step.sequence })
 		newest, mask = Interpolate.received()
 

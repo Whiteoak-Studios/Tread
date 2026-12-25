@@ -12,7 +12,11 @@ local USES: number = 3 -- The fixture game's carried counter's index, which pack
 local USES_BITS: number = 0xF0 -- Those four bits all set, 15, past the counter's max of 9
 local LAST: number = 11 -- The fixture game's last command field's index
 
--- The wire's game fields as a buffer of its own with every bit of mask set in its first byte
+--[[
+    The wire's game fields as a buffer of its own with every bit of mask
+    set in its first byte
+--]]
+
 local function overflow(fields: buffer, mask: number): buffer
 	local bytes: buffer = buffer.create(buffer.len(fields))
 	buffer.copy(bytes, 0, fields)
@@ -21,7 +25,10 @@ local function overflow(fields: buffer, mask: number): buffer
 	return bytes
 end
 
--- The wire's game fields with one byte of 0 behind them
+--[[
+    The wire's game fields with one byte of 0 behind them
+--]]
+
 local function lengthened(fields: buffer): buffer
 	local bytes: buffer = buffer.create(buffer.len(fields) + 1)
 	buffer.copy(bytes, 0, fields)

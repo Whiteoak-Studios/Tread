@@ -1,8 +1,7 @@
 --[[
-    The riders' parity run hashes to the constant its fixture holds, which
-    the Riders scenario checks a Studio server's run against, again in a
-    fresh environment, and a run with one input's lowest bit flipped
-    hashes to another
+    The riders' parity run hashes to its fixture's constant, which the Riders
+    scenario checks a Studio server against, again in a fresh environment,
+    and to another with one input's lowest bit flipped
 --]]
 
 --!strict

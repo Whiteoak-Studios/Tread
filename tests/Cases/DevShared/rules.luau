@@ -1,6 +1,6 @@
 --[[
     The dev game's rules are Frontier Zero's: the jump cooldown from a new
-    character, coyote time and the landing lock, forward-only sprint and its
+    character, coyote time and the landing lock, forward diagonals and the
     post-shot lock, the aim speed, and the downed crawl that a revive stops
 --]]
 
@@ -104,7 +104,7 @@ return function (): (boolean, string | nil)
 		end
 	end
 
-	-- Sprint forward only, and never while aiming, which caps the speed instead
+	-- Ground and air leave the heading to Tread. The other modes keep their straight-ahead rule
 	local forward: { [string]: any } = newStep()
 	local cap: number, allow: { [string]: boolean } = run(rules, forward)
 	if not allow.sprint or cap ~= math.huge then
@@ -113,9 +113,12 @@ return function (): (boolean, string | nil)
 
 	local strafe: { [string]: any } = newStep()
 	strafe.command.right = 1
-	local _, strafed: { [string]: boolean } = run(rules, strafe)
-	if strafed.sprint then
-		return false, "A sprint with a side direction held was allowed"
+	for _, mode: string in { "Ground", "Air", "Swim", "Ladder", "Mantle" } do
+		strafe.mode = mode
+		local _, strafed: { [string]: boolean } = run(rules, strafe)
+		if strafed.sprint ~= (mode == "Ground" or mode == "Air") then
+			return false, `A forward diagonal in {mode} gave sprint {strafed.sprint}`
+		end
 	end
 
 	local aiming: { [string]: any } = newStep()

@@ -16,6 +16,7 @@ local WAIT: number = 0.1 -- Seconds the stop waits for the missing player's line
 local RATE: { perSecond: number, burst: number } = { perSecond = 1, burst = 2 }
 local STALE: string = "Case 0" -- A label no window of this run opens
 
+-- A new instance of a class, named and parented
 local function create(className: string, name: string, parent: any): any
 	local instance: any = roblox.Instance.new(className)
 	instance.Name = name

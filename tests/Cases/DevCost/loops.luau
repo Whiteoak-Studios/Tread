@@ -47,6 +47,7 @@ local COST_VALUES: { [string]: any } = {
 	loop = { samples = SAMPLES, passes = PASSES, bytes = BYTES },
 }
 
+-- A new instance of a class, named and parented
 local function create(className: string, name: string, parent: any): any
 	local instance: any = roblox.Instance.new(className)
 	instance.Name = name
@@ -58,17 +59,17 @@ end
 -- A file's text from its loop body's first line to its last, nil when it holds none
 local function bodyOf(path: string): string?
 	local source: string = fs.readFile(path)
-	local first: number? = source:find(BODY_START, 1, true)
+	local first: number? = string.find(source, BODY_START, 1, true)
 	if not first then
 		return nil
 	end
 
-	local _, last: number? = source:find(BODY_END, first, true)
+	local _, last: number? = string.find(source, BODY_END, first, true)
 	if not last then
 		return nil
 	end
 
-	return source:sub(first, last)
+	return string.sub(source, first, last)
 end
 
 return function (): (boolean, string | nil)
@@ -95,10 +96,12 @@ return function (): (boolean, string | nil)
 	local now: number = 0
 	local calls: { string } = {}
 
+	-- The stand-in clock the cost times the loops by
 	local function clock(): number
 		return now
 	end
 
+	-- The stand-in native loop, slow on its first sample alone, noting each call
 	local function native(data: buffer, passes: number): number
 		table.insert(calls, `native {buffer.len(data)} {passes}`)
 		now += (#calls == 1 and SLOW_STEPS or NATIVE_STEPS) * UNIT
@@ -106,6 +109,7 @@ return function (): (boolean, string | nil)
 		return 0
 	end
 
+	-- The stand-in interpreted loop, noting each call
 	local function interpreted(data: buffer, passes: number): number
 		table.insert(calls, `interpreted {buffer.len(data)} {passes}`)
 		now += INTERPRETED_STEPS * UNIT
@@ -149,8 +153,8 @@ return function (): (boolean, string | nil)
 	end
 
 	local body: string? = bodyOf(WORK)
-	local nativeDirective: boolean = fs.readFile(NATIVE_LOOP):find(NATIVE, 1, true) ~= nil
-	local interpretedDirective: boolean = fs.readFile(INTERPRETED_LOOP):find(NATIVE, 1, true) ~= nil
+	local nativeDirective: boolean = string.find(fs.readFile(NATIVE_LOOP), NATIVE, 1, true) ~= nil
+	local interpretedDirective: boolean = string.find(fs.readFile(INTERPRETED_LOOP), NATIVE, 1, true) ~= nil
 	if body == nil or bodyOf(NATIVE_LOOP) ~= body or bodyOf(INTERPRETED_LOOP) ~= body then
 		return false, "A client loop's body differs from the server calibration's"
 	elseif not nativeDirective or interpretedDirective then

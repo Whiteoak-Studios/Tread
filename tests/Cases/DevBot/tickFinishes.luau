@@ -31,7 +31,11 @@ local WITH_FINISHES: { number } = { 11111, 222222, 33333, 444444, 55555 }
 local STAGES_ALONE: { number } = { 11111, 22222, 33333, 44444, 55555, 66666 }
 local NEWEST_TWO: { number } = { 444444, 55555 } -- Two ticks counted back from tick 5
 
--- One stage as the tick loop keeps it, every tick from 1 run into its ring from index 1
+--[[
+    One stage as the tick loop keeps it, every tick from 1 run into its ring
+    from index 1
+--]]
+
 local function stage(name: string): any
 	local place: number = PLACES[name] or OTHER
 	local times: { number } = table.create(CAPACITY, 0)

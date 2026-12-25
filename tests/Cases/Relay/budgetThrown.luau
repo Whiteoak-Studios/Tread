@@ -23,7 +23,10 @@ local REFUSED: string = "queued call is of kind" -- What the worker's refusal sa
 local PLACES: { vector } = { vector.create(-5, 0, 0), vector.create(0, 0, 5), vector.create(0, 0, -5) }
 local WATCHED_AT: vector = vector.create(5, 0, 0)
 
--- Each footstep a client read this run, as one line
+--[[
+    Each footstep a client read this run, as one line
+--]]
+
 local function heard(client: any): string
 	local lines: { string } = {}
 	for index: number, step: any in client.seen.footsteps do
@@ -42,6 +45,11 @@ end
 local function spoiling(state: { spoil: boolean, handed: { vector } }): any
 	local Wire: any = Environment.load(WIRE)
 	local pool: any = {}
+
+	--[[
+	    A stand-in pool whose send keeps the handed-in places and spoils the
+	    own hand-in while spoil is set
+	--]]
 
 	function pool.new(count: number, name: string, remote: any, settings: any): any
 		local built: any = StandIn.new(count, name, remote, settings)
@@ -96,6 +104,10 @@ return function (): (boolean, string | nil)
 	for _, client: any in clients do
 		harness:hide(client, enemy, true)
 	end
+
+	--[[
+	    Walks the enemy a pace, one way on odd runs and back on even ones
+	--]]
 
 	local function walk(run: number)
 		harness.states[enemy].position += vector.create(run % 2 == 0 and -PACE or PACE, 0, 0)

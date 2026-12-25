@@ -10,6 +10,7 @@ local ENGINE: string = "src/Step/Engine.luau"
 
 type Row = { name: string, functions: any, refusal: string }
 
+-- A cast that meets nothing
 local function cast(): nil
 	return nil
 end

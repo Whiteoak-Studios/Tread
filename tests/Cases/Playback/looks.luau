@@ -1,8 +1,7 @@
 --[[
-    A clip rig wears the look and holds the item its life's newest parts by
-    the clip tick give: the keyframe's before a later look entry and that
-    one after it, a held part of 0 B clearing the hands, and a seek back
-    putting the earlier ones back
+    A clip rig wears the look and item its life's newest parts give by the
+    clip tick: the keyframe's, then a later look entry's, a held part of
+    0 B clearing the hands, and a seek back restoring the earlier ones
 --]]
 
 --!strict

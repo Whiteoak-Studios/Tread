@@ -32,6 +32,7 @@ return function (): (boolean, string | nil)
 		return got
 	end
 
+	-- A stage with the latest given, logging and counting each run and holding on the ticks holds names it for
 	local function stage(name: string, latest: ((tick: number) -> boolean)?): { [string]: any }
 		return {
 			name = name,
@@ -47,6 +48,7 @@ return function (): (boolean, string | nil)
 		}
 	end
 
+	-- Takes every tick, or the even ones alone while evenOnly is set
 	local function latest(tick: number): boolean
 		return not evenOnly or tick % 2 == 0
 	end

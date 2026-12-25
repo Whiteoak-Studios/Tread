@@ -11,30 +11,15 @@ local Workspace = game:GetService("Workspace")
 
 local Ceiling = require(ServerScriptService.Fixtures.Step.Ceiling)
 local Engine = require(ReplicatedStorage.Packages.Tread.Step.Engine)
-local Geometry = require(ServerScriptService.Fixtures.Step.Geometry)
+local FixtureParts = require(ServerScriptService.Server.Functions.FixtureParts)
 local Parity = require(ServerScriptService.Fixtures.Step.Parity)
+local ProbeCameras = require(ServerScriptService.Server.Functions.ProbeCameras)
 local State = require(ReplicatedStorage.Packages.Tread.Step.State)
 local Ticks = require(ServerScriptService.Fixtures.Step.Ticks)
 
 local SEPARATOR: string = "; " -- Between the problems in one report
 
 type Collision = State.Collision
-type Piece = Geometry.Part
-
--- Builds every fixture part, anchored and collidable, into the folder
-local function build(folder: Folder)
-	for _, piece: Piece in Ceiling.parts do
-		local part: Part = Instance.new("Part")
-		part.Name = piece.name
-		part.Anchored = true
-		part.CanCollide = true
-		part.CanQuery = true
-		part.CanTouch = false
-		part.Size = Engine.toVector3(piece.size)
-		part.CFrame = CFrame.new(Engine.toVector3(piece.center)) * CFrame.Angles(0, 0, math.rad(piece.tilt))
-		part.Parent = folder
-	end
-end
 
 --[[
     The parity run here against Lune's hash, and a run with one bit flipped
@@ -55,21 +40,9 @@ local function parity(problems: { string })
 	print(`Step parity: this server's hash {hash}, Lune's {Parity.expected}, flipped {flipped}`)
 end
 
--- How many overlap probe cameras Workspace holds, the running world's own among them
-local function probes(): number
-	local count: number = 0
-	for _, child: Instance in Workspace:GetChildren() do
-		if child.Name == "TreadProbe" then
-			count += 1
-		end
-	end
-
-	return count
-end
-
 return function (): (boolean, string | nil)
 	local problems: { string } = {}
-	local before: number = probes()
+	local before: number = ProbeCameras()
 
 	local root: Instance? = Workspace:FindFirstChild("SpikeFixtures")
 	local madeRoot: boolean = root == nil
@@ -82,7 +55,7 @@ return function (): (boolean, string | nil)
 
 	local folder: Folder = Instance.new("Folder")
 	folder.Name = "StepTicks"
-	build(folder)
+	FixtureParts(Ceiling.parts, folder)
 	folder.Parent = root
 
 	local made: { Collision } = {}
@@ -115,7 +88,7 @@ return function (): (boolean, string | nil)
 	end
 
 	-- The running world keeps a probe of its own for the server's life, so only a rise over the trials is a leak
-	local after: number = probes()
+	local after: number = ProbeCameras()
 	if after > before then
 		table.insert(problems, `overlap probe cameras in Workspace went from {before} to {after} over the trials`)
 	end

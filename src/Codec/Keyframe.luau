@@ -7,12 +7,13 @@
 --!strict
 local Block = require(script.Parent.Block)
 local Constants = require(script.Parent.Parent.Constants)
+local Math = require(script.Parent.Parent.Step.Math)
 
 local WITHHELD_AT: number = 7 -- The kind byte's top bit, marking a character withheld from a spectated target
 local GRAVITY_BYTES: number = 8 -- The gravity in force at its tick, an f64
 local ID_BYTES: number = 2 -- The own character's slot and generation, 0 for none
 local OWN_BYTES: number = ID_BYTES + 2 * Constants.PREFIX_BYTES -- Its id and the lengths of its look and held item
-local WRAP: number = 2 ^ 16
+local WRAP: number = Constants.U16_VALUES -- The own character's id is a u16
 
 type Kind = Block.Kind
 
@@ -49,10 +50,9 @@ export type Keyframe = {
 local Keyframe = {}
 
 -- Whether a gravity is a finite number above 0, the one a fall can be drawn under
-local function isGravity(gravity: number): boolean
-	return type(gravity) == "number" and gravity > 0 and gravity < math.huge
-end
+local isGravity: (value: unknown) -> boolean = Math.positive
 
+-- Writes part behind its u8 length at offset, and gives the offset after it
 local function writePart(data: buffer, offset: number, part: buffer): number
 	buffer.writeu8(data, offset, buffer.len(part))
 	buffer.copy(data, offset + Constants.PREFIX_BYTES, part)

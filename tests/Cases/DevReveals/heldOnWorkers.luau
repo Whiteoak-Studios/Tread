@@ -46,7 +46,7 @@ type Probe = {
 local function dispatches(driven: Driven): number
 	local count: number = 0
 	for _, arrival: string in driven.side.arrivals do
-		if arrival:find(DISPATCH) then
+		if string.find(arrival, DISPATCH) then
 			count += 1
 		end
 	end
@@ -78,6 +78,7 @@ local function tick(driven: Driven, probe: Probe, after: () -> ())
 	end
 end
 
+-- A Heartbeat's after that does nothing
 local function nothing() end
 
 --[[
@@ -195,6 +196,7 @@ local function drive(workers: boolean, at: number, Reveals: any, Tread: any): st
 	local slot: number = probe.watched
 	local generation: number = side.characters[TARGET]._generation
 
+	-- The viewer's keyframe from the server, decoded
 	local function keyframe(): { [string]: any }
 		return Tread.decode(Tread.CODEC_VERSION, "keyframe", server:keyframe(key))
 	end
@@ -207,6 +209,7 @@ local function drive(workers: boolean, at: number, Reveals: any, Tread: any): st
 	local sentSinks: number, unsentSinks: number = 0, 0
 	local failure: string? = nil
 
+	-- Starts the watcher, the hold seeded at connect and the sink that compares both with the relay
 	local function connect()
 		watch = Reveals.watcher(key, "Probe", false, function (): any
 			return nil
@@ -248,6 +251,8 @@ local function drive(workers: boolean, at: number, Reveals: any, Tread: any): st
 	end
 
 	local beat: number = 0
+
+	-- Counts each Heartbeat, connecting on the one given
 	local function after()
 		beat += 1
 		if beat == at then

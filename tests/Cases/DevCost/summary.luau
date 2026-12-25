@@ -99,6 +99,7 @@ local UNSPLIT_PAST: string = "of the 2 past 33.3 ms, 1 had a relay block and 1 f
 local UNSPLIT: string = "split off, so no pose, draw, first draw or track switch was wrapped"
 local UNSPLIT_LINE: string = `{LINE}, {STEPPED}, {BLOCKED}, {LOOPS}, {UNSPLIT_SPIKES}, {UNSPLIT_PAST}, {UNSPLIT}`
 
+-- A new instance of a class, named and parented
 local function create(className: string, name: string, parent: any): any
 	local instance: any = roblox.Instance.new(className)
 	instance.Name = name
@@ -239,7 +240,7 @@ return function (): (boolean, string | nil)
 
 	-- 4) A window that timed no frame is refused
 	local timed: boolean, refusal: string = Cost.summary(windowOf({}, {}, {}, {}, true), PLAYER, INPUT)
-	if timed or not refusal:find(`{PLAYER} on {INPUT}: refused`, 1, true) then
+	if timed or not string.find(refusal, `{PLAYER} on {INPUT}: refused`, 1, true) then
 		return false, `A window with no frame gave {timed} with "{refusal}", not a refusal`
 	end
 

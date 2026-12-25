@@ -1,8 +1,7 @@
 --[[
     A viewer's client for the interpolation cases: Interpolate started in a
-    fresh game with Frontier Zero's settings on a client world, logs of what
-    its signals tell, and the server's part, announcing slots and sending
-    relay blocks
+    fresh game with Frontier Zero's settings, logs of what its signals tell,
+    and the server's part, announcing slots and sending relay blocks
 --]]
 
 --!strict
@@ -70,7 +69,8 @@ function Viewer.new(overrides: { [string]: any }?, delay: number?): Viewer
 	local layout: any = Fields.compile(Game.fields)
 
 	-- The client's world as Client.start builds it, whose clock and gravity a case sets as the handle would
-	local world: any = World.new(Scene.settings, RATES.simulation, Casts({}), nil, rules, false)
+	local isServer: boolean = false
+	local world: any = World.new(Scene.settings, RATES.simulation, Casts({}), nil, rules, isServer)
 
 	local viewer: Viewer = {
 		Interpolate = Interpolate,

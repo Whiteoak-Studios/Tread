@@ -5,6 +5,8 @@
 --]]
 
 --!strict
+local roblox: any = require("@lune/roblox") -- Its typedefs leave out the datatypes
+
 local Environment = require("../../Environment")
 
 local CONFIG: string = "src/Config.luau"
@@ -32,7 +34,7 @@ local REFUSALS: { Refusal } = {
 	{ path = "step.gravity", value = math.huge },
 	{ path = "step.walkable", value = 1.2 },
 	{ path = "step.waterEntry", value = -0.1 },
-	{ path = "step.leanShift", value = 0.57 },
+	{ path = "step.leanShift", value = roblox.Vector3.new(0.57, -0.1, 0) },
 	{ path = "step.lyingBox.lift", value = -1 },
 	{ path = "step.lyingBox.depth", value = 1 },
 	{ path = "tolerances.Ground", value = 1.5 },

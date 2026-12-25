@@ -26,18 +26,21 @@ local Gap = require(script.Gap)
 local Ghost = require(script.Ghost)
 local Input = require(script.Input)
 local Live = require(script.Live)
+local NetworkStats = require(script.NetworkStats)
 local Probe = require(script.Parallel.Probe)
 local Receive = require(script.Receive)
 local Replay = require(script.Replay)
 local RevealTiming = require(script.RevealTiming)
 local Rig = require(script.Rig)
 local Shots = require(script.Shots)
+local TurnClips = require(script.TurnClips)
 local View = require(script.View)
 local Shared = require(ReplicatedStorage.Shared.Dev.Config)
 
 local Camera = Workspace.CurrentCamera
 
-local VIEW_KEY: Enum.KeyCode = Enum.KeyCode.V -- The dev place's own bind, which no game shares
+local VIEW_PRIORITY: number = Enum.RenderPriority.Camera.Value + 1 -- After Tread and the camera, before the head shadow
+local VIEW_KEY: Enum.KeyCode = Config.view.key
 local PRESS_KEY: Enum.KeyCode = Config.elevator.key
 local PROMPT_WAIT: number = Config.prompt.wait
 local RENDER_KEY: Enum.KeyCode = Config.render.key
@@ -50,7 +53,7 @@ local function panelOpen(): boolean
 	return Live.open() or BotPanel.open()
 end
 
-local input = Input.new(panelOpen)
+local input: Input.Input = Input.new(panelOpen)
 
 -- The shoulder view's cast meets the same parts the dev game's collision does
 local include: { Instance }? = Shared.collision.include
@@ -209,6 +212,7 @@ local clientSettings: Tread.ClientSettings = {
 	rig = Rig.template(),
 	joints = Rig.joints,
 	animations = Rig.animations(),
+	turnSteps = TurnClips.register(Config.rig.previewTurns),
 	dress = Rig.dress,
 	undress = Rig.undress,
 	hold = Rig.hold,
@@ -264,7 +268,7 @@ pressParams.FilterDescendantsInstances = reached
 Camera.CameraType = Enum.CameraType.Scriptable
 
 -- Every connection below lives for the client session
-RunService.PreRender:Connect(function (dt: number)
+RunService:BindToRenderStep("TreadDevView", VIEW_PRIORITY, function (dt: number)
 	-- A clip playing draws first, so the camera reads the clip's eye this frame
 	local playing: Replay.Replay? = replay
 	if playing then
@@ -273,7 +277,9 @@ RunService.PreRender:Connect(function (dt: number)
 
 	local eye: Vector3, look: Vector3 = client:getEye()
 	Camera.CFrame = CFrame.lookAlong(view:frame(dt, eye, look), look)
+end)
 
+RunService.PreRender:Connect(function ()
 	-- Set every frame rather than once, so a lock anything else lets go of comes back, and free while a panel shows,
 	-- so its buttons, boxes and report can be clicked
 	if UserInputService.MouseEnabled then
@@ -297,6 +303,8 @@ UserInputService.InputBegan:Connect(function (pressed: InputObject, processed: b
 		view:toggle()
 	elseif pressed.KeyCode == RENDER_KEY then
 		cycle()
+	elseif pressed.KeyCode == Config.networkStats.key then
+		NetworkStats.toggle()
 	elseif pressed.KeyCode == PRESS_KEY then
 		local eye: Vector3, look: Vector3 = client:getEye()
 		local hit: RaycastResult? = Workspace:Raycast(eye, look * Elevator.reach, pressParams)
@@ -334,3 +342,4 @@ replay = Replay.new(client, Shared)
 Live.start()
 BotPanel.start()
 Ghost.start(client)
+NetworkStats.start(client)

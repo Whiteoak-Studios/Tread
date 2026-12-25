@@ -1,7 +1,7 @@
 --[[
-    The step's own arithmetic: the one hand-written lerp every interpolation
-    in Tread calls, OwnerState's quantizers, the fall a moved sleeper draws
-    and is hit along, and the sine and cosine in plain arithmetic
+    Tread's shared arithmetic: the one hand-written lerp, the quantizers, a
+    moved sleeper's fall, plain sine and cosine, a turn and a degree in
+    radians, a second in milliseconds, and the finite, whole and positive checks
 --]]
 
 --!strict
@@ -11,6 +11,9 @@ local Constants = require(script.Parent.Parent.Constants)
 local POSITION_STEPS: number = 1 / Constants.POSITION_QUANTUM -- Quanta a stud, so a quantized value is a whole count
 local VELOCITY_STEPS: number = 1 / Constants.VELOCITY_QUANTUM
 local EYE_STEPS: number = 1 / Constants.EYE_QUANTUM
+local TURN: number = 2 * math.pi -- Radians a turn, which a u16 angle counts in ANGLE_STEPS
+local DEGREES: number = math.pi / 180 -- Radians a degree, the unit a game gives its angles in
+local MILLISECONDS: number = 1000 -- Milliseconds a second, the unit a view lag and a Move's delay count in
 
 -- The trig's series, each run on an angle reduced to within an eighth of a turn of a quarter turn's multiple
 local QUARTER_TURN: number = math.pi / 2
@@ -18,7 +21,11 @@ local QUARTERS: number = 4 -- A turn's quarters, which pick the series and its s
 local SINE_TERMS: number = 7 -- Through x^15, whose next term stays under 5e-17 inside an eighth of a turn
 local COSINE_TERMS: number = 8 -- Through x^16, the same reach
 
-local Math = {}
+local Math = {
+	TURN = TURN,
+	DEGREES = DEGREES,
+	MILLISECONDS = MILLISECONDS,
+}
 
 --[[
     Interpolates from a to b by t in plain arithmetic. Native code fuses
@@ -156,6 +163,34 @@ function Math.cos(angle: number): number
 	end
 
 	return sineNear(left)
+end
+
+--[[
+    Whether a value is a number that is neither infinite nor NaN. A number
+    less itself is 0 only when it is finite, and a value that isn't a
+    number is never finite, though Luau's arithmetic would take a string
+--]]
+
+function Math.finite(value: unknown): boolean
+	return type(value) == "number" and value - value == 0
+end
+
+--[[
+    Whether a value is a whole number of 0 or more, as a tick, a count or a
+    slot is. A fraction, a negative, NaN and either infinity aren't
+--]]
+
+function Math.whole(value: unknown): boolean
+	return type(value) == "number" and value >= 0 and value % 1 == 0
+end
+
+--[[
+    Whether a value is a number above 0 and short of infinity, which NaN
+    never is, as a rate, a gravity or a limit must be
+--]]
+
+function Math.positive(value: unknown): boolean
+	return type(value) == "number" and value > 0 and value < math.huge
 end
 
 return Math

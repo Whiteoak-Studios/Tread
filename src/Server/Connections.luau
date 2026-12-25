@@ -28,7 +28,7 @@ local Started: boolean = false
 local Connections = {}
 
 -- Names a key in a refusal: a player or bot by its Name, anything else by its type
-local function describe(key: any): string
+local function describe(key: unknown): string
 	if (typeof(key) == "Instance" or type(key) == "table") and type(key.Name) == "string" then
 		return key.Name
 	end
@@ -37,7 +37,7 @@ local function describe(key: any): string
 end
 
 -- Whether a value is a number above 0 and short of infinity, which NaN never is
-local function positive(value: any): boolean
+local function positive(value: unknown): boolean
 	return type(value) == "number" and value > 0 and value < math.huge
 end
 

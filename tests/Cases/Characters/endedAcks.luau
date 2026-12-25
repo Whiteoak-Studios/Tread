@@ -1,8 +1,7 @@
 --[[
-    An acknowledgment queued for a character that then ends, and one whose
-    player then leaves, is passed over when the stage's fire or the next
-    tick's drain comes, the next owner's still goes, and the character woken
-    into the ended one's slot is never sent the ended one's bytes
+    An acknowledgment queued for a character that ends, or whose player
+    leaves, is passed over at the stage's fire or the next drain while the
+    next owner's goes, and the character woken into its slot never gets them
 --]]
 
 --!strict
@@ -46,6 +45,10 @@ type Beat = {
 	heard: { [string]: { string } },
 	acks: number,
 }
+
+--[[
+    A beat with nothing heard and no acknowledgments counted
+--]]
 
 local function fresh(): Beat
 	local beat: Beat = { heard = {}, acks = 0 }
@@ -213,7 +216,10 @@ local function due(mode: Mode, tick: number, name: string): { number }
 	return { tick }
 end
 
--- Why one bot's messages in a beat are not the ones due, or nil
+--[[
+    Why one bot's messages in a beat are not the ones due, or nil
+--]]
+
 local function check(heard: { string }, expected: { number }, name: string, tick: number): string?
 	if #heard ~= #expected then
 		return `tick {tick} sent the {name} bot {#heard} Owner messages, not {#expected}`

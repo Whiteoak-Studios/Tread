@@ -1,8 +1,7 @@
 --[[
-    A jump in a steadily rising lift leaves it with the lift's velocity on
-    top of its own, follows the same path in the lift's space as a jump on
-    a still lift, and lands where it left, boarding the lift again with
-    its velocity its own once more
+    A jump from a rising lift leaves with the lift's velocity on top of its
+    own, keeps a still lift's path in the lift's space, and lands where it
+    left, boarding again with its velocity its own once more
 --]]
 
 --!strict
@@ -13,6 +12,7 @@ local Environment = require("../../Environment")
 local RIDERS: string = "tests/Fixtures/Step/RiderParity.luau"
 local PLATFORMS: string = "src/Step/Platforms.luau"
 local SCENE: string = "tests/Fixtures/Step/Scene.luau"
+local MATH: string = "src/Step/Math.luau"
 
 local LIFT: number = 4
 local START: number = 900
@@ -51,13 +51,16 @@ return function (): (boolean, string | nil)
 	local Riders: any = Environment.load(RIDERS)
 	local Platforms: any = Environment.load(PLATFORMS)
 	local Scene: any = Environment.load(SCENE)
+	local Math: any = Environment.load(MATH)
 
 	local _, still: { { [string]: any } } = jump(Riders, Platforms, 0)
 	local from: vector, rising: { { [string]: any } } = jump(Riders, Platforms, RISE)
 
-	-- The jump's tick leaves the lift carrying its velocity on top of the jump's own
+	-- The jump's tick leaves the lift carrying its velocity on top of the jump's own, after the tick's gravity
 	local first: { [string]: any } = rising[1]
-	local leaving: vector = vector.create(0, Scene.settings.jump + LIFT_SPEED, 0)
+	local settings: any = Scene.settings
+	local own: number = settings.jump - settings.gravity * RISE / LIFT_SPEED
+	local leaving: vector = vector.create(0, Math.quantizeVelocity(own + LIFT_SPEED), 0)
 	if first.platform ~= 0 then
 		return false, `The jump's tick left the body on platform {first.platform}`
 	elseif first.velocity ~= leaving then

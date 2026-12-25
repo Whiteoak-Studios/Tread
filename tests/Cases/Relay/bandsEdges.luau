@@ -26,7 +26,11 @@ return function (): (boolean, string | nil)
 	client.viewer.slot = harness:spawn("Player", vector.zero)
 	local target: number = harness:spawn("Player", vector.create(0, 0, -WALK[1]))
 
-	-- One run with the target a distance ahead, stepped to one side or the other of the line
+	--[[
+	    One run with the target a distance ahead, stepped to one side or the
+	    other of the line
+	--]]
+
 	local function stand(distance: number, run: number)
 		local sway: number = SWAY
 		if run % 2 == 0 then

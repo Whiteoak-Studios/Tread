@@ -13,7 +13,10 @@ local BUDGET: number = 0 -- Spent at the first read, so every NPC that may wait 
 local COUNT: number = 3
 local SPACING: number = 10 -- Studs between the NPCs along Z
 
--- How many steps each NPC has taken, in slot order, as one line
+--[[
+    How many steps each NPC has taken, in slot order, as one line
+--]]
+
 local function steps(npcs: { any }): string
 	local counts: { string } = {}
 	for _, npc: any in npcs do

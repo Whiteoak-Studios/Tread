@@ -1,9 +1,7 @@
 --[[
-    Anti-ESP refuses what it can't take: any member before start, starting
-    twice, without its tables or blocked, or with more rays than a test
-    has in any posture's aim or the sleepers', a budget or clock that is no
-    finite number, a value that is no slot, a team that is no number, and
-    leaving with no key
+    Anti-ESP refuses what it can't take: a member before start, a second start
+    or one short of its tables or with too many rays, a budget or clock that
+    isn't finite, a value that is no slot, a team no number, a leave of nil
 --]]
 
 --!strict
@@ -16,6 +14,10 @@ local HARNESS: string = "tests/Fixtures/AntiEsp/Harness.luau"
 local NOT_SLOTS: { number } = { -1, 4096, 1.5 }
 local NOT_NUMBERS: { any } = { -1, 0 / 0, math.huge, "soon" }
 local POSTURES: { string } = { "Stand", "Crouch", "Downed" }
+
+--[[
+    A ray check that meets nothing, for the starts refused on another ground
+--]]
 
 local function blocked(_: vector, _: vector): boolean
 	return false

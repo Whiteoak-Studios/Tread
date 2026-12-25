@@ -1,8 +1,7 @@
 --[[
-    A Bow shot's bullet tests each tick of its flight at the present less
-    the render offset it kept from its fire: aimed where a sprinting NPC
-    stood at its third tick's time, it strikes there, where both the fire's
-    render time and the present would have missed
+    A Bow shot's bullet tests each tick of its flight at the present less its
+    fire's render offset: aimed where a sprinting NPC stood at its third tick,
+    it strikes there, where the fire's render time and the present both miss
 --]]
 
 --!strict

@@ -1,8 +1,7 @@
 --[[
-    The mantle's path arches over the top, at Frontier Zero's values and with
-    the arc at 0: no move ahead below the rise, a peak at the rise and the
-    arc, the end on the last tick, each tick's velocity its move over a tick,
-    and no turn of a right angle or more between two ticks' moves
+    The mantle's path, at Frontier Zero's arc and at 0, moves ahead only past
+    the rise, peaks at the rise and the arc, ends on the last tick, moves at
+    its velocity each tick and turns under a right angle between two ticks
 --]]
 
 --!strict

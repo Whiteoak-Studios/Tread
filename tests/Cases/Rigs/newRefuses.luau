@@ -73,7 +73,7 @@ return function (): (boolean, string | nil)
 		local made: boolean, problem: any = pcall(Rigs.new, settings, Rig.drawDistance, Rig.collision())
 		if made then
 			return false, `Rigs.new took {trial.name}`
-		elseif not tostring(problem):find(trial.says, 1, true) then
+		elseif not string.find(tostring(problem), trial.says, 1, true) then
 			return false, `Rigs.new refused {trial.name} without naming {trial.says}: {problem}`
 		end
 	end

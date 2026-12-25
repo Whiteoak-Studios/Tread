@@ -24,12 +24,14 @@ return function (): (boolean, string | nil)
 	local seen: { string } = {}
 	local keeps: boolean = false
 
+	-- The first stage, which keeps each Move while keeps is set
 	local function first(_: any): boolean
 		table.insert(seen, "first")
 
 		return not keeps
 	end
 
+	-- The second stage, which passes every Move on
 	local function second(_: any): boolean
 		table.insert(seen, "second")
 

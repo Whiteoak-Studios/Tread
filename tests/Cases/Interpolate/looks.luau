@@ -19,6 +19,7 @@ return function (): (boolean, string | nil)
 	viewer.announce(SLOT, GENERATION, "A")
 	viewer.announce(OWN, GENERATION, "A")
 
+	-- Sends a block at a tick holding one look entry, for SLOT unless the entry names its slot
 	local function look(tick: number, entry: { [string]: any })
 		entry.slot = entry.slot or SLOT
 		entry.generation = GENERATION

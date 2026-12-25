@@ -26,6 +26,10 @@ return function (): (boolean, string | nil)
 		heads[index] = vector.create(0, top, z)
 	end
 
+	--[[
+	    The relay's ask about each target by its place in the list
+	--]]
+
 	local function ask(...: number)
 		for _, index: number in { ... } do
 			AntiEsp.isHidden(viewer, targets[index])

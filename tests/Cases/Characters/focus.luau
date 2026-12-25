@@ -1,8 +1,7 @@
 --[[
-    Each Player gets one anchored focus part under the server-only Camera,
-    as their ReplicationFocus, placed at their body and moved there at about
-    5 Hz, staggered across relay ticks, to the spectated target's body while
-    they spectate; a bot gets none, and a leave takes the part away
+    Each Player's ReplicationFocus is an anchored part under the server-only
+    Camera that follows their body, or a spectated target's, at about 5 Hz
+    staggered across relay ticks; a bot gets none, and a leave removes it
 --]]
 
 --!strict
@@ -15,12 +14,19 @@ local PING: number = 0.05 -- Seconds each Lune player's engine ping reports
 local GROUPS: number = 4 -- Relay ticks a full pass takes, the example's 20 Hz relay over a 5 Hz move
 local CLOSE: number = 0.1 -- Studs a part may sit from the body it follows
 
--- Whether a part sits at a point
+--[[
+    Whether a part sits at a point
+--]]
+
 local function at(part: any, point: any): boolean
 	return (part.Position - point).Magnitude <= CLOSE
 end
 
--- The relay ticks after which a part first sits at a point, from the tick after now, nil within the ticks given
+--[[
+    The relay ticks after which a part first sits at a point, from the tick
+    after now, nil within the ticks given
+--]]
+
 local function arrives(rig: Rig.Rig, part: any, point: any, ticks: number): number?
 	for tick: number = 1, ticks do
 		rig:tick(1)

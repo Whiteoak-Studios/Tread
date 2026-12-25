@@ -43,6 +43,7 @@ local COST_VALUES: { [string]: any } = {
 	loop = { samples = 100, passes = 4, bytes = 1024 },
 }
 
+-- A new instance of a class, named and parented
 local function create(className: string, name: string, parent: any): any
 	local instance: any = roblox.Instance.new(className)
 	instance.Name = name
@@ -99,6 +100,7 @@ return function (): (boolean, string | nil)
 	local now: number = 0
 	local rigsDrawn: number = 0 -- The rigs the stand-in frame poses and draws
 
+	-- The stand-in clock the cost times every part by
 	local function clock(): number
 		return now
 	end
@@ -158,10 +160,12 @@ return function (): (boolean, string | nil)
 	local modules: { [string]: any } =
 		{ client = client, predict = predict, rigs = rigs, interpolate = interpolate, animate = animate }
 
+	-- The rigs drawn, as the cost counts them each frame
 	local function count(): number
 		return rigsDrawn
 	end
 
+	-- The stand-in heap's kilobytes
 	local function memory(): number
 		return KILOBYTES
 	end
@@ -202,7 +206,7 @@ return function (): (boolean, string | nil)
 	local _, line: string = Cost.summary(window, "Mike", "mouse")
 	local split: string =
 		"remote parts ms p50/p95/p99 pose 62.500/125.000/125.000, draw 78.125/156.250/156.250, receive 0.000/109.375/109.375, layer 93.750/187.500/187.500, rest 46.875/46.875/46.875"
-	if not line:find(split, 1, true) then
+	if not string.find(line, split, 1, true) then
 		return false, `The line "{line}" holds no "{split}"`
 	end
 
@@ -224,7 +228,9 @@ return function (): (boolean, string | nil)
 	local _, unsplitLine: string = Unsplit.summary(plain, "Mike", "mouse")
 	if not holds(plain.remote, { rest + POSE + DRAW }) or #plain.parts.pose ~= 0 or #plain.loads ~= 0 then
 		return false, `Unsplit, a frame drawing one rig timed {plain.remote[1]} ms and kept {#plain.parts.pose} poses`
-	elseif unsplitLine:find("remote parts", 1, true) or not unsplitLine:find("split off, so", 1, true) then
+	elseif
+		string.find(unsplitLine, "remote parts", 1, true) or not string.find(unsplitLine, "split off, so", 1, true)
+	then
 		return false, `Unsplit, the line "{unsplitLine}" splits the parts or never says the split was off`
 	end
 

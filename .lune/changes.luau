@@ -27,10 +27,15 @@ local RECEIVED: number = 2 ^ 16 - 1 -- Every one of the 16 sequences before the 
 local MILLISECONDS: number = 1000
 local KIB: number = 1024 -- Bytes, and the heap's count in KiB
 local RELAY_RATE: number = 20 -- The example's relay rate, Hz
+local PERCENT: number = 100
 
 type Arm = { milliseconds: number, bytes: number, heap: number }
 
--- One arm's runs: the relay started on the example with relay.changes as given, every acknowledgment arriving at once
+--[[
+    One arm's runs: the relay started on the example with relay.changes as
+    given, every acknowledgment arriving at once
+--]]
+
 local function arm(changes: boolean): Arm
 	local Slots: any = Environment.load(SLOTS_PATH)
 	local Relay: any = Environment.load(RELAY_PATH, { [SLOTS_MODULE] = Slots })
@@ -134,6 +139,11 @@ local function arm(changes: boolean): Arm
 	}
 end
 
+--[[
+    One arm's printed line: its relay run time, the bytes it sent a run and
+    a viewer's share of them a second, and its heap growth a run
+--]]
+
 local function line(label: string, result: Arm): string
 	local perViewer: number = result.bytes / PLAYERS * RELAY_RATE / KIB
 	local run: string = string.format("%.2f ms a relay run", result.milliseconds)
@@ -152,6 +162,6 @@ print(
 	string.format(
 		"changes: %+.2f ms a run, %.0f%% of the bytes",
 		changed.milliseconds - whole.milliseconds,
-		changed.bytes / whole.bytes * 100
+		changed.bytes / whole.bytes * PERCENT
 	)
 )

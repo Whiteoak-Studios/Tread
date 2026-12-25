@@ -25,7 +25,11 @@ local FLAGS: { { boolean } } = {
 	{ true, true },
 }
 
--- The picks' problem: a part with a flag off, one picked twice, or one of the wrong count
+--[[
+    The picks' problem: a part with a flag off, one picked twice, or one of
+    the wrong count
+--]]
+
 local function check(picked: { any }, count: number): string?
 	if #picked ~= count then
 		return `{count} slots gave {#picked} parts`
@@ -85,7 +89,7 @@ return function (): (boolean, string | nil)
 	end
 
 	local said: string = tostring(refusal)
-	if not said:find("6 slots", 1, true) or not said:find("5 of 8 parts", 1, true) then
+	if not string.find(said, "6 slots", 1, true) or not string.find(said, "5 of 8 parts", 1, true) then
 		return false, `The refusal of 6 slots from 5 qualifying parts of 8 said "{said}"`
 	end
 

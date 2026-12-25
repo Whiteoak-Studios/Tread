@@ -6,10 +6,11 @@
 
 --!strict
 --!native
+local Constants = require(script.Parent.Parent.Constants)
 
-local BYTE_BITS: number = 8
+local BYTE_BITS: number = Constants.BYTE_BITS
 local WIDEST: number = 32 -- The widest value one write or read takes, what bit32 holds
-local U16: number = 2 ^ 16 -- A u24's low two bytes hold this many values
+local U16: number = Constants.U16_VALUES -- A u24's low two bytes hold this many values
 
 -- A stretch of a buffer being written or read, which its owner aims again for each layout it packs
 export type Cursor = {
@@ -151,6 +152,10 @@ function Bits.writeu24(data: buffer, offset: number, value: number)
 	buffer.writeu16(data, offset, value % U16)
 	buffer.writeu8(data, offset + 2, value // U16)
 end
+
+--[[
+    Reads the u24 Bits.writeu24 wrote at offset
+--]]
 
 function Bits.readu24(data: buffer, offset: number): number
 	return buffer.readu16(data, offset) + buffer.readu8(data, offset + 2) * U16

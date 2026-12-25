@@ -25,7 +25,11 @@ return function (): (boolean, string | nil)
 	local still: number = harness:spawn("Player", vector.create(100, 0, 0))
 	local far: number = harness:spawn("Player", vector.create(500, 0, 0))
 
-	-- One run SKIP relay ticks after the last, with the relay ticks before it skipped
+	--[[
+	    One run SKIP relay ticks after the last, with the relay ticks before it
+	    skipped
+	--]]
+
 	local function skipped()
 		harness.states[far].position += vector.create(0, 0, STRIDE)
 		harness.tick += SKIP - 1
