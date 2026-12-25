@@ -1,7 +1,6 @@
 --[[
-    Crouch held through a landing at speed starts a slide on the first
-    ground tick after the air, with no press, while held on any later
-    ground tick it starts none
+    Holding crouch through a landing at speed cannot start a slide on the
+    first ground tick or any later one without a fresh sprint and press
 --]]
 
 --!strict
@@ -36,10 +35,10 @@ return function (): (boolean, string | nil)
 	end
 
 	Slides.advance(state, world, order, 1)
-	local slid: string? = Slides.is("the mode on the first ground tick", state.mode, "Slide")
+	local crouched: string? = Slides.is("the mode on the first ground tick", state.mode, "Ground")
 		or Slides.is("the posture", state.posture, "Crouch")
-	if slid then
-		return false, slid
+	if crouched then
+		return false, crouched
 	end
 
 	-- On the ground for a while, crouch held at a sprint's speed starts nothing

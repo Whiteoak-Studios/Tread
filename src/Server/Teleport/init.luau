@@ -7,11 +7,11 @@
 --!strict
 local Workspace = game:GetService("Workspace")
 
+local Bounds = require(script.Parent.Parent.Step.Bounds)
 local Config = require(script.Parent.Parent.Config)
 local Connections = require(script.Parent.Connections)
 local Constants = require(script.Parent.Parent.Constants)
 local Engine = require(script.Parent.Parent.Step.Engine)
-local Math = require(script.Parent.Parent.Step.Math)
 local Prestream = require(script.Prestream)
 local Reports = require(script.Parent.Reports)
 local SetDown = require(script.SetDown)
@@ -20,7 +20,6 @@ local State = require(script.Parent.Parent.Step.State)
 local Types = require(script.Parent.Parent.Types)
 
 local SLOTS: number = Constants.SLOTS
-local PLAY_BOUND: number = Constants.PLAY_BOUND
 local DECODE: string = "decode" -- The stage a landing runs at the end of, which a failed one is reported under
 
 type Bot = Types.Bot
@@ -128,11 +127,8 @@ function Teleport.schedule(character: Character, at: CFrame, state: StepState, c
 	end
 
 	local position: vector = Engine.toVector(at.Position)
-	if not (math.abs(position.x) <= PLAY_BOUND and math.abs(position.z) <= PLAY_BOUND and Math.finite(position.y)) then
-		error(
-			`character:teleport takes a finite position inside the {PLAY_BOUND}-stud play bound, not {at.Position}`,
-			3
-		)
+	if not Bounds.inside(position) then
+		error(Bounds.refusal("character:teleport", position), 3)
 	end
 
 	local look: Vector3 = at.LookVector

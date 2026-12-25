@@ -13,13 +13,14 @@ local Workers = require("./Layouts/Workers")
 
 -- The digests each layout gives, which change only with what a viewer is sent. They rest on the order Luau walks
 -- the states table in, which the relay's own order follows
+-- Codec 2 changed only the leading version in each keyframe. The digest includes the full bytes as sent.
 local EXPECTED: { [string]: string } = {
-	idle = "9400a6ccbeffa3ce7176de662afd16a5d8e8e7b05a1186ac2e5530fb98874f3b",
-	fight = "107e38256f5db7fdf1841bcb131a1c7239276e3cb0ec24ea589ff6a392805c3e",
-	field = "ab4a520fa0bc7ceb9a932c774717317b8fabc8600a45915b59f94844a529ff2c",
-	taps = "b0e1d6d53c986c91861d424a959c8c44c6089f003a9fe91843dd7dc6d6a77cd4",
-	bands = "fc7db808a30343c3eecb44922569fa0f307f095f0493dc133056becf3d0608ff",
-	crowd = "5bfda4222940fbc96191c003a541995c98f20688d01475b76f46ef826ef43674",
+	idle = "644ad0aca8a138862115138d0e8329089dc18bef28d7771215b6ee41cdf4e842",
+	fight = "c2534e14a5d5cdf1c7020c5359c420006c7e52be56058e2a219e467503e7794a",
+	field = "17867b87862924a58dd7b151425a02f230049ab3b5a41ee0732e8ed5e0ea9dfe",
+	taps = "38a6f46405e242d51ccb33bb05896cf39a2cf726436f56b791ce25d60864722b",
+	bands = "62a6ee17a04fd5130e7b39865598a336d33b3086e6b100a040c4eebaddc2dccc",
+	crowd = "293dc16d233a4db5912c983a03d34f4b7d9574afe8bf17f99214fca16a985ae1",
 }
 local NEAR: number = 250 -- A phone's render distance, which some viewers set
 local FULL: number = Scene.FULL

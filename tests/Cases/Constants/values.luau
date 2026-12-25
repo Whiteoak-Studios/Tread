@@ -11,11 +11,12 @@ local CONSTANTS: string = "src/Constants.luau"
 
 -- Each constant's value, as the layout it bounds gives it
 local EXPECTED: { [string]: number } = {
-	CODEC_VERSION = 1,
+	CODEC_VERSION = 2,
 	PREFIX_BYTES = 1,
 	BYTE_BITS = 8,
 	U16_VALUES = 65536,
 	POSITION_QUANTUM = 1 / 512,
+	POSITION_LIMIT = 16384,
 	VELOCITY_QUANTUM = 1 / 64,
 	VELOCITY_LIMIT = 512,
 	EYE_QUANTUM = 1 / 32,

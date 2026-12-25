@@ -6,6 +6,7 @@
 
 --!strict
 --!native
+local Authorization = require(script.Parent.Authorization)
 local Budget = require(script.Parent.Budget)
 local Clocks = require(script.Parent.Clocks)
 local Constants = require(script.Parent.Parent.Parent.Constants)
@@ -180,6 +181,7 @@ function Run.run(
 	local pool: Pool? = Store.workers
 	if pool then
 		freeze()
+		Authorization.capture(states, viewers)
 	end
 
 	Store.run += 1

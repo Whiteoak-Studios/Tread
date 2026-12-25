@@ -6,11 +6,17 @@
 
 --!strict
 --!native
+local Constants = require(script.Parent.Parent.Parent.Parent.Constants)
 local State = require(script.Parent.Parent.Parent.Parent.Step.State)
 local Types = require(script.Parent.Parent.Parent.Config.Types.Animate)
 
+-- A resting hull can stand two skins above its ground. A remote height rounds by half a wire step too
+local LEVEL: number = Constants.SKINS + Constants.RECORD_HEIGHT_QUANTUM / 2
+local PARALLEL: number = Constants.MIN_CREASE * Constants.MIN_CREASE -- Squared cross with the up axis
+
 type Animated = Types.Animated
 type Collision = State.Collision
+type Hit = State.Hit
 type Leg = Types.Leg
 type Place = Types.Place
 
@@ -33,6 +39,10 @@ function Stance.legs(joints: { [string]: AnimationConstraint }, places: { Place 
 			ankle = joints[place.ankle],
 			target = place.rest,
 			planted = false,
+			weight = 0,
+			from = place.rest.y,
+			goal = place.rest.y,
+			travel = 1,
 		})
 	end
 
@@ -78,6 +88,28 @@ function Stance.aim(animated: Animated, pitch: number, lean: number, yaw: number
 	end
 end
 
+-- Keep each flat foot in the clip. The normal catches an incline even with both feet on the same contour
+local function contact(leg: Leg, hit: Hit, feet: number)
+	local normal: vector = hit.normal
+	local rise: number = hit.position.y - feet
+	leg.planted = math.abs(rise) > LEVEL or normal.x * normal.x + normal.z * normal.z > PARALLEL
+	if not leg.planted then
+		return
+	end
+
+	-- A new contact fades in at its height. A planted foot eases between ledges from its current height
+	local rest: vector = leg.place.rest
+	local goal: number = rest.y + rise
+	if leg.weight == 0 then
+		leg.target = vector.create(rest.x, goal, rest.z)
+		leg.travel = 1
+	elseif leg.goal ~= goal then
+		leg.from = leg.target.y
+		leg.travel = 0
+	end
+	leg.goal = goal
+end
+
 --[[
     Plants each foot on the ground under where it stands on the template,
     found with the step's own ray, for the layer to bend its leg to, or
@@ -106,7 +138,9 @@ function Stance.plant(
 		return
 	end
 
+	local first: boolean = not animated.planted
 	animated.planted = true
+	animated.level = true
 
 	local top: number = feet + reach
 	local down: vector = vector.create(0, -2 * reach, 0)
@@ -116,10 +150,20 @@ function Stance.plant(
 		local at: Vector3 = frame:PointToWorldSpace(place.foot)
 		local hit: State.Hit? = collision.ray(vector.create(at.X, top, at.Z), down)
 
-		-- The ankle rises or drops from its rest by the ground's height above the feet
+		-- A turn, a missed ray or a previous life of the rig leaves no correction to blend from
+		if first or not hit then
+			leg.weight = 0
+		end
 		leg.planted = hit ~= nil
 		if hit then
-			leg.target = place.rest + vector.create(0, hit.position.y - feet, 0)
+			if animated.idleFeet ~= nil then
+				contact(leg, hit, feet)
+			else
+				leg.target = place.rest + vector.create(0, hit.position.y - feet, 0)
+			end
+		end
+		if leg.planted or leg.weight > 0 then
+			animated.level = false
 		end
 	end
 end

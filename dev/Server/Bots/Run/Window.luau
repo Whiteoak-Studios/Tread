@@ -18,6 +18,8 @@ local Volt = require(Packages.Volt)
 
 local AntiEsp = require(Packages.Tread.Server.AntiEsp)
 local Commands = require(Packages.Tread.Server.Commands)
+local Diagnostics = require(Packages.Tread.Server.Diagnostics)
+local Stages = require(Packages.Tread.Server.Stages)
 local Tick = require(Packages.Tread.Server.Tick)
 
 local Common = require(script.Parent.Common)
@@ -30,9 +32,11 @@ local Game = require(ServerScriptService.Server.Game)
 local Lines = require(script.Parent.Lines)
 local Lists = require(script.Parent.Lists)
 local Reads = require(script.Parent.Reads)
+local Report = require(script.Parent.Report)
 local Rings = require(script.Parent.Rings)
 local Setup = require(script.Parent.Setup)
 local Types = require(ServerScriptService.Server.Bots.Config.Types.Run)
+local Viewers = require(script.Parent.Viewers)
 
 local BOTS_STAGE: string = require(ServerScriptService.Server.Bots.Config).stage
 local MILLISECONDS: number = Frames.MILLISECONDS -- A second's, which stage times print in
@@ -69,10 +73,12 @@ local function rootOf(character: Tread.Character?): Vector3?
 end
 
 -- Each figure's percentiles over the window, in one line
-local function summary(samples: Samples): string
+local function summary(samples: Samples, smoke: boolean): string
 	local names: { string } = {}
 	for name: string in samples do
-		table.insert(names, name)
+		if Report.panel(name, smoke) then
+			table.insert(names, name)
+		end
 	end
 
 	table.sort(names)
@@ -118,9 +124,10 @@ function Window.window(
 	timing: Timing,
 	made: Made,
 	asked: boolean,
-	point: Vector3?
+	point: Vector3?,
+	previous: Stages.Counts
 ): (string, Samples, Figures)
-	local server: Tread.Server = Game.get()
+	local server: Tread.Server, shared: Tread.Shared, settings: Tread.ServerSettings = Game.get()
 	local Network = require(Packages.Tread.Network.Server) -- Tread's own scope, which each viewer's bytes are counted on
 	local samples: Samples = {}
 	local rates: Samples = {}
@@ -135,7 +142,15 @@ function Window.window(
 	local character: Tread.Character? = nil
 	local walked: Walked? = nil
 
-	print(Setup.mode(label, asked))
+	local mode: string = Setup.mode(label, asked)
+	local detailed: boolean = ServerScriptService.Server:GetAttribute("Wave1Diagnostics") == true
+	local ratesLine: string = `{shared.rates.simulation} Hz simulation, {shared.rates.relay} Hz relay`
+	print(`{mode}{SEPARATOR}{ratesLine}{SEPARATOR}diagnostics {Common.onOff(detailed)}`)
+
+	if detailed then
+		Diagnostics.start()
+		made.stopDiagnostics = Diagnostics.stop
+	end
 
 	local started: number = os.clock()
 	local deadline: number = started + timing.window
@@ -156,9 +171,15 @@ function Window.window(
 		table.insert(bots, bot)
 	end
 
-	-- A key's bytes in on Tread's scope, as Volt counts them
+	-- Reuse the upstream read of the same scope. Volt bots have table keys, never Player instances
+	local launched: Viewers.Window = Viewers.new()
 	local function bytesIn(key: any): number
-		return Network.stats(key).bytesIn
+		local counters: Volt.Stats = Network.stats(key)
+		if typeof(key) == "Instance" then
+			Viewers.take(launched, key, os.clock(), second, counters)
+		end
+
+		return counters.bytesIn
 	end
 
 	Reads.upstream(seen, Players:GetPlayers(), bots, bytesIn, nil, samples)
@@ -200,9 +221,17 @@ function Window.window(
 		second += 1
 
 		local stats: { [string]: any } = server:stats()
+		local current: Stages.Counts = Stages.counts()
+		Reads.counts(stats, rates, previous, current)
+		previous = current
+		if detailed then
+			Diagnostics.sample()
+		end
+
 		local viewers: { [string]: number } = {}
 		local real: { Player } = Players:GetPlayers()
 
+		Lists.push(samples, "realPlayers", #real)
 		for _, player: Player in real do
 			local sent: number = Network.traffic(player)
 			viewers[player.Name] = sent
@@ -229,7 +258,6 @@ function Window.window(
 			Lists.push(samples, `{name}P95Ms`, times.p95 * MILLISECONDS)
 		end
 
-		Reads.counts(stats, rates)
 		Reads.clocks(stats, samples)
 		Reads.upstream(seen, real, bots, bytesIn, stats, samples)
 		Reads.stuck(stuck, stats.reports)
@@ -272,9 +300,20 @@ function Window.window(
 	end
 
 	local elapsed: number = os.clock() - started
+	local diagnostics: { [string]: number }? = nil
+	if detailed then
+		diagnostics = Diagnostics.finish()
+		made.stopDiagnostics = nil
+	end
 	local skipped: number = Commands.skipped() - skippedBefore
 	beats:Disconnect()
 	made.beats = nil
+
+	local stopRates: (() -> ())? = made.stopRates
+	if stopRates then
+		stopRates()
+		made.stopRates = nil
+	end
 
 	local steps: RBXScriptConnection? = made.steps
 	if steps then
@@ -296,11 +335,16 @@ function Window.window(
 		stuck = stuck,
 	}
 
+	local figures: Figures = Figures.figures(taken)
+	local controls = Report.settings(shared, settings, timing, #bots, mode)
+	Report.save(label, controls, taken, figures, launched, diagnostics)
+
 	for _, line: string in Lines.lines(label, taken) do
 		print(line)
 	end
 
-	return `{label} summary over {second} reads, p50/p95/p99: {summary(samples)}`, samples, Figures.figures(taken)
+	local line: string = summary(samples, timing == Config.smoke)
+	return `{label} summary over {second} reads, p50/p95/p99: {line}`, samples, figures
 end
 
 return Window

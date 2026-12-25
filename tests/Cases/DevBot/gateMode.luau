@@ -6,6 +6,7 @@
 
 --!strict
 local roblox: any = require("@lune/roblox") -- Its typedefs leave out implementMethod and the datatypes
+local serde = require("@lune/serde")
 
 local Harness = require("../../Fixtures/DevServer/Harness")
 local Kit = require("../../Fixtures/Exploits/Kit")
@@ -54,6 +55,7 @@ type Drive = {
 local GATE_HEAD: string = `{LABEL} mode: 4 relay workers started, on for this load`
 local SERIAL_HEAD: string = `{LABEL} mode: 4 relay workers started, off for this load`
 local UNBOOTED_HEAD: string = `{LABEL} mode: no relay workers started, so this load, which asked for them, runs serial`
+local CLOCKS: string = "; 60 Hz simulation, 20 Hz relay; diagnostics off"
 local SPLIT_ON: string = "split on, relay clocks off"
 
 local GATE_MODE: string = `{GATE_HEAD}; views 1 in process, 0/0/0/0 on the workers; {SPLIT_ON}`
@@ -115,6 +117,11 @@ local DRIVES: { Drive } = {
 		said = DROVE,
 	},
 }
+
+-- Encode the window's real server-only report with Lune's JSON writer
+pcall(roblox.implementMethod, "HttpService", "JSONEncode", function (_: any, value: any): string
+	return serde.encode("json", value)
+end)
 
 -- Lune's Players has no GetPlayers, so it answers with the Players parented to it, as the engine's does
 pcall(roblox.implementMethod, "Players", "GetPlayers", function (players: any): { any }
@@ -178,7 +185,8 @@ return function (): (boolean, string | nil)
 	local results: { [any]: any } = {
 		[server.Game] = {
 			get = function (): (any, any, any)
-				return handle, { step = { radius = 1, standing = 5, walk = 16, crouch = 8, sprint = 24 } }, settings
+				local step: any = { radius = 1, standing = 5, walk = 16, crouch = 8, sprint = 24 }
+				return handle, { step = step, rates = { simulation = 60, relay = 20 } }, settings
 			end,
 		},
 
@@ -247,7 +255,7 @@ return function (): (boolean, string | nil)
 	end
 
 	-- 2) A run of the load each way, through the real Run.run
-	for _, drive: Drive in DRIVES do
+	for index: number, drive: Drive in DRIVES do
 		settings.relay = { changes = true, workers = drive.workers, clocks = drive.clocks }
 		settings.tiers = {}
 		settings.relevancy = { leave = 1000 }
@@ -271,8 +279,14 @@ return function (): (boolean, string | nil)
 			return false, `A run {drive.kind} gave {passed}, {said}`
 		elseif table.concat(asks, ",") ~= drive.asks then
 			return false, `A run {drive.kind} set the relay's workers {table.concat(asks, ",")}, not {drive.asks}`
-		elseif mode ~= drive.mode then
-			return false, `A run {drive.kind} printed the mode line:\n{mode}\nnot:\n{drive.mode}`
+		elseif mode ~= `{drive.mode}{CLOCKS}` then
+			return false, `A run {drive.kind} printed the mode line:\n{mode}\nnot:\n{drive.mode}{CLOCKS}`
+		end
+
+		local reports: any = dataModel:GetService("ServerStorage").BenchmarkWindows
+		local report: any = serde.decode("json", reports:FindFirstChild(`{index} {LABEL}`).Value)
+		if report.complete ~= false or report.settings.simulation ~= 60 or report.settings.relay ~= 20 then
+			return false, `A run {drive.kind} did not mark the empty window incomplete at 60/20`
 		end
 	end
 

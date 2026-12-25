@@ -9,6 +9,7 @@
 local Calls = require(script.Calls)
 local Crowd = require(script.Crowd)
 local Entries = require(script.Entries)
+local Retire = require(script.Retire)
 local Lifecycle = require(script.Lifecycle)
 local Math = require(script.Parent.Parent.Parent.Step.Math)
 local Merge = require(script.Parent.Parent.Parent.Functions.Merge)
@@ -207,6 +208,7 @@ function Turn.turn(viewer: Viewer, back: number?, missed: boolean?)
 		lapped(LAP.head)
 	end
 
+	Retire.startView()
 	consider(view, viewer, own)
 
 	-- Where the view cone looks while the viewer has a body: its newest look with the out-of-view rate, until its
@@ -240,6 +242,8 @@ function Turn.turn(viewer: Viewer, back: number?, missed: boolean?)
 	for index: number = 1, reveals do
 		addReveal(view, Lists.reveals[index])
 	end
+
+	Retire.unplaced()
 
 	for index: number = 1, restyles do
 		addLook(view, Lists.restyles[index])

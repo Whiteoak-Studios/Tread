@@ -9,6 +9,7 @@
 local Block = require(script.Parent.Parent.Parent.Parent.Codec.Block)
 local Change = require(script.Parent.Parent.Parent.Parent.Codec.Change)
 local Constants = require(script.Parent.Parent.Parent.Parent.Constants)
+local Delivery = require(script.Parent.Delivery)
 local Exact = require(script.Parent.Exact)
 local Schedule = require(script.Parent.Schedule)
 local Store = require(script.Parent.Store)
@@ -303,6 +304,7 @@ function Room.placeRecords(view: View, list: { number }, count: number, budget: 
 	local repeats: buffer = view.repeats
 	local aims: buffer = view.aim
 	local floors: buffer = view.floor
+	local before: number = RecordsCut
 
 	-- Whiteoak TODO: placing stops at the first record that doesn't fit, though a smaller change later in the queue
 	-- could have; skip on to the next that fits, a pass over the rest, once G4 shows records cut beside unused room
@@ -359,6 +361,18 @@ function Room.placeRecords(view: View, list: { number }, count: number, budget: 
 		buffer.writef32(aims, slot * 4, math.max(buffer.readf32(aims, slot * 4) - 1, 0))
 		buffer.writef32(floors, slot * 4, math.max(buffer.readf32(floors, slot * 4) - 1, 0))
 		RecordsSent += 1
+	end
+
+	-- The list tells a floor from a fill even when the two budgets are equal
+	if Delivery.on then
+		local cut: number = RecordsCut - before
+		if list == Store.lists.floors then
+			Delivery.floorPlaced += count - cut
+			Delivery.floorCut += cut
+		else
+			Delivery.fillPlaced += count - cut
+			Delivery.fillCut += cut
+		end
 	end
 
 	for index: number = 1, count do

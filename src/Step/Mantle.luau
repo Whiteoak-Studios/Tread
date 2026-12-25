@@ -8,6 +8,7 @@
 --!native
 local Collide = require(script.Parent.Collide)
 local Constants = require(script.Parent.Parent.Constants)
+local Engine = require(script.Parent.Engine)
 local Hulls = require(script.Parent.Hulls)
 local Math = require(script.Parent.Math)
 local State = require(script.Parent.State)
@@ -96,6 +97,8 @@ function Mantle.find(state: State, world: World): (Posture?, number, number, num
 
 	local settings: Settings = world.settings
 	local collision: Collision = world.collision
+	-- Check each hit before the next sweep reuses it. A refused surface still blocks the way
+	local exclude: { Instance }? = settings.mantleExclude
 	local radius: number = settings.radius
 	local width: number = radius + radius
 	local search: number = settings.mantleReach
@@ -109,7 +112,7 @@ function Mantle.find(state: State, world: World): (Posture?, number, number, num
 	local size: vector = vector.create(width, height, width)
 	local toward: vector = vector.create(aheadX * search, 0, aheadZ * search)
 	local face: Hit? = collision.sweep(center, size, toward)
-	if not face then
+	if not face or Engine.listed(face, exclude) then
 		return nil, 0, 0, 0
 	end
 
@@ -153,7 +156,7 @@ function Mantle.find(state: State, world: World): (Posture?, number, number, num
 		feet.z + aheadZ * distance - normal.z * SKIN
 	)
 	local own: Hit? = collision.sweep(sunk, probeSize, down)
-	if not own or Math.quantize(probeBottom - own.distance) <= lowest then
+	if not own or Engine.listed(own, exclude) or Math.quantize(probeBottom - own.distance) <= lowest then
 		return nil, 0, 0, 0
 	end
 
@@ -170,7 +173,7 @@ function Mantle.find(state: State, world: World): (Posture?, number, number, num
 	end
 
 	local found: Hit? = collision.sweep(probe, probeSize, down)
-	if not found or found.normal.y < settings.walkable then
+	if not found or found.normal.y < settings.walkable or Engine.listed(found, exclude) then
 		return nil, 0, 0, 0
 	end
 

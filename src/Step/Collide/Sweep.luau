@@ -8,6 +8,8 @@
 --!native
 local Constants = require(script.Parent.Parent.Parent.Constants)
 local Hulls = require(script.Parent.Parent.Hulls)
+local Math = require(script.Parent.Parent.Math)
+local Scratch = require(script.Parent.Parent.Scratch)
 local State = require(script.Parent.Parent.State)
 
 local SKIN: number = Constants.SKIN
@@ -111,6 +113,28 @@ local function setGround(state: State, found: boolean)
 end
 
 --[[
+    OwnerState carries the grounded bit only. The first step from a
+    correction may need its slope before a slide moves. Read the same
+    support as the ground snap without moving the quantized feet
+--]]
+
+function Sweep.support(state: State, world: World)
+	local settings: Settings = world.settings
+	local feet: vector = state.position
+	local height: number = Hulls.height(state, settings)
+	local width: number = settings.radius + settings.radius
+	local size: vector = vector.create(width, height, width)
+	local reach: number = settings.stepHeight + SKINS
+
+	if
+		cast(state, world, size, feet.x, feet.y + height / 2, feet.z, 0, -reach, 0)
+		and hitNormalY >= settings.standable
+	then
+		setGround(state, true)
+	end
+end
+
+--[[
     Collide-and-slide: moves the body by a move in up to the bump cap's hits,
     each stopping it a skin short of the surface along its normal and sliding
     the rest, and the velocity, along it, or along the crease where two
@@ -160,6 +184,11 @@ local function slide(
 		end
 
 		local normalX: number, normalY: number, normalZ: number = hitNormalX, hitNormalY, hitNormalZ
+
+		-- At a direct approach the facing is the sine of the incline. A graze has less motion into the face
+		if level and not hitBody and normalY >= 0 and normalY < world.slideNormal and facing > world.slideFacing then
+			Scratch.steep = true
+		end
 
 		if normalY < walkable then
 			-- A hull whose top is past a step's reach is never cleared by one, so only the rest call for the step up
@@ -245,10 +274,14 @@ local function walk(state: State, world: World, moveX: number, moveZ: number, si
 	local startVX: number, startVY: number, startVZ: number = vx, vy, vz
 
 	blocked = false
+	local previous: boolean = Scratch.steep
 	stepTop = py + settings.stepHeight
 	slide(state, world, moveX, 0, moveZ, size, half, true)
 
 	if blocked and settings.stepHeight > 0 then
+		-- A step which clears a riser discards that contact with the plain path
+		local plainSteep: boolean = Scratch.steep
+		Scratch.steep = previous
 		local plainX: number, plainY: number, plainZ: number = px, py, pz
 		local plainVX: number, plainVY: number, plainVZ: number = vx, vy, vz
 		local plainReach: number = (plainX - startX) * (plainX - startX) + (plainZ - startZ) * (plainZ - startZ)
@@ -273,13 +306,19 @@ local function walk(state: State, world: World, moveX: number, moveZ: number, si
 		end
 
 		if not stepped then
+			Scratch.steep = plainSteep
 			px, py, pz = plainX, plainY, plainZ
 			vx, vy, vz = plainVX, plainVY, plainVZ
 		end
 	end
 
 	local reach: number = settings.stepHeight + SKINS
-	if cast(state, world, size, px, py + half, pz, 0, -reach, 0) and hitNormalY >= settings.standable then
+	-- Sample the rounded feet in a hold or slide so replay gets the same side of a seam.
+	local rounded: boolean = state.mode == "Slide" or (state.posture == "Crouch" and state.strideTicks > 0)
+	local x: number = if rounded then Math.quantize(px) else px
+	local z: number = if rounded then Math.quantize(pz) else pz
+
+	if cast(state, world, size, x, py + half, z, 0, -reach, 0) and hitNormalY >= settings.standable then
 		py -= stopAt(hitNormalY)
 		setGround(state, true)
 

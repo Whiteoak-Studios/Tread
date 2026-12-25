@@ -26,10 +26,13 @@ export type Tiers = Config.Tiers
 export type Relay = Config.Relay
 export type Owner = Config.Owner
 export type AntiEsp = Config.AntiEsp
+export type OcclusionBounds = Types.OcclusionBounds
+export type TerrainBlocked = Config.TerrainBlocked
 export type Aim = Config.Aim
 export type Npcs = Config.Npcs
 export type Bots = Config.Bots
 export type Smoothing = Config.Smoothing
+export type TurnSteps = Config.TurnSteps
 export type PerFrame = Config.PerFrame
 
 -- The handles' own types, read off their constructors inside typeof, which never runs, so neither realm loads here
@@ -42,6 +45,8 @@ export type Sleeper = Types.Sleeper
 export type Body = Types.Body
 export type Target = Character | Npc | Sleeper
 export type Bot = Types.Bot
+export type NetworkRates = Types.NetworkRates
+export type NetworkReader = Types.NetworkReader
 
 export type State = Public.State
 export type Box = Public.Box

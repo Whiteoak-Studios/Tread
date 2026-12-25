@@ -21,8 +21,8 @@ type Spectate = Types.Spectate
     Where a slot's drawn rig stands in the world: the feet its last pose
     inside the draw distance put it at. A rider's is on its platform's copy
     as that pose drew it, where the state it was posed from may be back in
-    its platform's space. A rig no pose has drawn for its slot has none, or
-    the place the slot it was pooled from left it
+    its platform's space. A rig no pose has drawn for its slot has none,
+    even when another slot used it before
 --]]
 
 function View.placeOf(self: Rigs, slot: number): vector?

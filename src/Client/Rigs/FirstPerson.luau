@@ -8,6 +8,8 @@
 local FirstPerson = {}
 FirstPerson.__index = FirstPerson
 
+local HeadShadow = require(script.Parent.HeadShadow)
+
 local HIDDEN: number = 1 -- A LocalTransparencyModifier that hides a part on this screen alone
 local SHOWN: number = 0
 local COPY_NAME: string = "FirstPersonCopy" -- The copy's model name, telling it from the world rig in Workspace
@@ -47,6 +49,7 @@ type Fields = {
 	_watched: Model?, -- The spectated target's world rig, which takes the same setting, while there is one
 	_copy: Copy?, -- Its first-person copy, nil when none could be dressed
 	_copyName: string?, -- The name the copy's model had before it was the copy, which its release puts back
+	_shadow: BasePart?, -- The copy's head shadow, kept out of the rig while the camera might see it
 	_regions: { [BasePart | Decal]: number }, -- Each of the copy's parts and decals by the regions it falls in
 }
 
@@ -63,6 +66,7 @@ function FirstPerson.new(): Self
 		_watched = nil :: Model?,
 		_copy = nil :: Copy?,
 		_copyName = nil :: string?,
+		_shadow = nil :: BasePart?,
 		_regions = {} :: { [BasePart | Decal]: number },
 	}, FirstPerson)
 end
@@ -182,6 +186,9 @@ end
 --]]
 
 function FirstPerson.refresh(self: Self)
+	-- Leave the caster out of the attire and of the regions a change to the rig reads
+	HeadShadow.hide(self._shadow)
+
 	-- Whiteoak TODO: a part a game adds to the local player's rigs outside dress and hold shows until the next of
 	-- those hooks; listen to each rig's DescendantAdded, if a game adds parts on its own
 	local copy: Copy? = self._copy
@@ -255,6 +262,9 @@ end
 function FirstPerson._apply(self: Self)
 	local shown: Shown = self._shown
 	local rig: number = shown.rig and SHOWN or HIDDEN
+	if not shown.copy or shown.rig or self._watched then
+		HeadShadow.hide(self._shadow)
+	end
 
 	local world: Model? = self._world
 	if world then
@@ -280,6 +290,17 @@ function FirstPerson._apply(self: Self)
 
 	for item: BasePart | Decal, region: number in self._regions do
 		item.LocalTransparencyModifier = bit32.band(region, hidden) ~= 0 and HIDDEN or SHOWN
+	end
+end
+
+-- The final camera of this frame, or none while another view has the screen
+function FirstPerson.shadow(self: Self, camera: Camera?)
+	local copy: Copy? = self._copy
+	local shown: Shown = self._shown
+	if camera and copy and copy.rig.Parent and shown.copy and not shown.rig and not self._watched then
+		self._shadow = HeadShadow.update(self._shadow, copy.rig, copy.joints.Neck, camera)
+	else
+		HeadShadow.hide(self._shadow)
 	end
 end
 
@@ -323,6 +344,12 @@ end
 --]]
 
 function FirstPerson.release(self: Self)
+	local shadow: BasePart? = self._shadow
+	if shadow then
+		shadow:Destroy()
+		self._shadow = nil
+	end
+
 	local world: Model? = self._world
 	if world then
 		level(world, SHOWN)

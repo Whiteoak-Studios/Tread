@@ -15,6 +15,7 @@ local Tread = require(Packages.Tread)
 local Volt = require(Packages.Volt)
 
 local Relay = require(Packages.Tread.Server.Relay)
+local Stages = require(Packages.Tread.Server.Stages)
 
 local BotTypes = require(ServerScriptService.Server.Bots.Config.Types.Bot)
 local Common = require(script.Parent.Common)
@@ -203,6 +204,8 @@ function Seed.runSeed(
 		reports = {},
 		stopReports = nil,
 		stopDriver = nil,
+		stopRates = nil,
+		stopDiagnostics = nil,
 		beats = nil,
 		steps = nil,
 		probing = nil,
@@ -260,6 +263,8 @@ function Seed.runSeed(
 
 		-- The read the window's first change counts from
 		server:stats()
+		made.stopRates = Stages.watchRates()
+		local first: Stages.Counts = Stages.counts()
 
 		if probe then
 			probe.start(Fleet.entries())
@@ -272,7 +277,7 @@ function Seed.runSeed(
 		end
 
 		local line: string, samples: Samples, carried: Figures =
-			Window.window(label, scenario, timing, made, asked, point)
+			Window.window(label, scenario, timing, made, asked, point, first)
 
 		-- Every view the load made is homed by now, a join storm's included, and none has gone yet
 		local inProcess: number = Relay.homes()
@@ -300,6 +305,16 @@ function Seed.runSeed(
 	end
 
 	-- Everything it made goes, whatever the run did
+	local stopDiagnostics: (() -> ())? = made.stopDiagnostics
+	if stopDiagnostics then
+		stopDiagnostics()
+	end
+
+	local stopRates: (() -> ())? = made.stopRates
+	if stopRates then
+		stopRates()
+	end
+
 	local probing: Probe? = made.probing
 	if probing then
 		local stopped: boolean, stopFailure: any = pcall(probing.stop, {})

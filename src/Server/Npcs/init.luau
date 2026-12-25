@@ -9,8 +9,8 @@
 local Npc = {}
 Npc.__index = Npc
 
+local Bounds = require(script.Parent.Parent.Step.Bounds)
 local Collide = require(script.Parent.Parent.Step.Collide)
-local Constants = require(script.Parent.Parent.Constants)
 local Hulls = require(script.Parent.Parent.Step.Hulls)
 local Math = require(script.Parent.Parent.Step.Math)
 local Orders = require(script.Orders)
@@ -22,7 +22,6 @@ local State = require(script.Parent.Parent.Step.State)
 local Store = require(script.Store)
 local Types = require(script.Parent.Config.Types.Npc)
 
-local PLAY_BOUND: number = Constants.PLAY_BOUND
 local LAST_TICK: number = 2 ^ 16 - 1 -- The top of the u16 a tick and a command number ride in, wrapped by the tick loop
 
 type Command = State.Command
@@ -147,10 +146,8 @@ function Npcs.create(position: vector, facing: number): Npc
 		error("Npcs.create ran before Npcs.start handed it the server's world", 2)
 	elseif type(position) ~= "vector" then
 		error(`Npcs.create takes its position as a vector, not a {typeof(position)}`, 2)
-	elseif
-		not (math.abs(position.x) <= PLAY_BOUND and math.abs(position.z) <= PLAY_BOUND and Math.finite(position.y))
-	then
-		error(`Npcs.create takes a finite position inside the {PLAY_BOUND}-stud play bound, not {position}`, 2)
+	elseif not Bounds.inside(position) then
+		error(Bounds.refusal("Npcs.create", position), 2)
 	elseif type(facing) ~= "number" or not Math.finite(facing) then
 		error(`Npcs.create takes a finite facing in radians, not {facing}`, 2)
 	end

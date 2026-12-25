@@ -23,15 +23,34 @@ local EAST: number = -math.pi / 2 -- A yaw that looks along +X, at the riser's w
 local RISE: number = 1.03125 -- From feet resting on the floor to a skin over the 1-stud riser, on the rise's 1/32 steps
 
 return function (): (boolean, string | nil)
-	local rig: any = Handle.new()
-	local handle: any = rig.handle
+	local rig: any = Handle.new({ start = false })
+	local root: any = roblox.Instance.new("Folder")
+	local part: any = roblox.Instance.new("Part")
+	rig.shared.step.mantleExclude = { root }
+	local sample: any = rig.client.sample
+	rig.client.sample = function (command: any)
+		sample(command)
+		command.yaw = EAST
+	end
+
+	local handle: any = rig.start()
 	local Geometry: any = Environment.load(GEOMETRY)
 	local Math: any = Environment.load(MATH)
 	local settings: any = rig.shared.step
 	local skin: number = rig.Constants.SKIN
 
 	-- Prediction's world casts against the step fixture's parts, the riser among them
-	handle._world.collision = Environment.load(COLLISION)(Geometry.parts)
+	local collision: any = Environment.load(COLLISION)(Geometry.parts)
+	local sweep: any = collision.sweep
+	collision.sweep = function (center: vector, size: vector, direction: vector): any
+		local hit: any = sweep(center, size, direction)
+		if hit then
+			hit.instance = part
+		end
+
+		return hit
+	end
+	handle._world.collision = collision
 
 	rig.handshake()
 	rig.own(SLOT, GENERATION)
@@ -60,6 +79,19 @@ return function (): (boolean, string | nil)
 		return false, `getMantle facing the riser gave a {typeof(point)}, not a Vector3`
 	elseif point ~= expected then
 		return false, `getMantle facing the riser gave {point}, where the path ends at {expected}`
+	end
+
+	-- Each new predicted tick sees whether the part still belongs to the excluded root
+	part.Parent = root
+	rig.frames(1)
+	if handle:getMantle() ~= nil then
+		return false, "getMantle offered the riser under a listed root"
+	end
+
+	part.Parent = nil
+	rig.frames(1)
+	if handle:getMantle() ~= expected then
+		return false, "getMantle lost the riser after it left the listed root"
 	end
 
 	-- The slot freed ends the body, and with it any mantle

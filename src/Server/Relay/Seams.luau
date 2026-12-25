@@ -6,6 +6,7 @@
 
 --!strict
 --!native
+local Authorization = require(script.Parent.Authorization)
 local Calls = require(script.Parent.Calls)
 local Constants = require(script.Parent.Parent.Parent.Constants)
 local Fields = require(script.Parent.Parent.Parent.Codec.Fields)
@@ -130,6 +131,7 @@ function Seams.setInvisible(slot: number, on: boolean)
 		Turn.hush()
 	end
 
+	local previous: number = buffer.readu8(Invisible, slot)
 	if on then
 		local generation: number = Slots.get(slot)
 		buffer.writeu8(Invisible, slot, generation + 1)
@@ -137,6 +139,10 @@ function Seams.setInvisible(slot: number, on: boolean)
 		buffer.writeu8(Invisible, slot, 0)
 	end
 
+	buffer.writeu8(Store.invisibleTouched, slot, 1)
+	if previous ~= buffer.readu8(Invisible, slot) then
+		Authorization.invalidate()
+	end
 	mark(slot)
 end
 
@@ -191,6 +197,7 @@ end
 function Seams.revealAll(key: Key)
 	local floor: number = Store.run + 1
 	if Store.out then
+		Authorization.invalidate()
 		defer(Wire.REVEAL_ALL, key, 0, floor)
 	else
 		revealAllNow(key, floor)
@@ -223,6 +230,7 @@ end
 
 function Seams.remove(key: Key)
 	if Store.out then
+		Authorization.invalidate()
 		defer(Wire.REMOVE, key, 0, 0)
 	else
 		removeNow(key)

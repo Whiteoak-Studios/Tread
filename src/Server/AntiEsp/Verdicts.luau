@@ -102,7 +102,7 @@ function Verdicts.reason(key: Key, slot: number): Reason
 	end
 
 	local pair: number = buffer.readu32(sight.targets, slot * 4)
-	if pair == NONE or PairLives[pair] ~= generation then
+	if pair == NONE or PairLives[pair] ~= Store.lifetime[slot + 1] then
 		return "Untested"
 	end
 
@@ -188,7 +188,7 @@ function Verdicts.answers(viewers: { Viewer }): Answers
 
 		-- As the ask would leave it: afresh for a new life or a pair the relay left out of its last run, and for a
 		-- sleep or a wake its verdict kept with its fail-open counted from now
-		if PairLives[pair] ~= LifeOf[slot + 1] or PairAsked[pair] < round - 1 then
+		if PairLives[pair] ~= Store.lifetime[slot + 1] or PairAsked[pair] < round - 1 then
 			verdict = UNTESTED
 			checked = now
 			kept = false

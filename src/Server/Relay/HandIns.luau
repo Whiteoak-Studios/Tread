@@ -87,6 +87,7 @@ local function everything()
 			buffer.readu16(LookVersions, slot * 2) ~= 0
 			or buffer.readu8(LookLives, slot) ~= 0
 			or buffer.readu8(Invisible, slot) ~= 0
+			or buffer.readu8(Store.invisibleTouched, slot) ~= 0
 		then
 			looks += 1
 			Header.looks[looks] = slot
@@ -208,7 +209,7 @@ function HandIns.dispatch(pool: Pool, viewers: { Viewer })
 	local traffic: (key: Key) -> number = Ports.traffic
 
 	for index: number, host: Worker in Hosts do
-		if pool:isReady(index) and host.sent ~= run - 1 then
+		if pool:isReady(index) and (host.resend or host.sent ~= run - 1) then
 			everything()
 			break
 		end

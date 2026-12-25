@@ -39,6 +39,8 @@ local SHARED: Specs = {
 		gravity = "positive",
 		walk = "speed",
 		sprint = "speed",
+		["sprintRamp?"] = "nonNegative",
+		["sprintForwardOnly?"] = "boolean",
 		crouch = "speed",
 		swim = "speed",
 		swimSprint = "speed",
@@ -75,6 +77,7 @@ local SHARED: Specs = {
 		mantleReach = "positive",
 		mantleTime = "positive",
 		mantleArc = "nonNegative",
+		["mantleExclude?"] = { [ANY] = "instance" },
 		ladderJump = "speed",
 		headSlide = "positive",
 		lyingBox = { length = "positive", width = "positive", height = "positive", lift = "nonNegative" },
@@ -84,10 +87,13 @@ local SHARED: Specs = {
 			boost = "nonNegative",
 			friction = "nonNegative",
 			slope = "ratio",
+			["maxSlope?"] = "incline",
 			max = "speed",
 			stop = "speed",
 			steer = "nonNegative",
-			cooldown = "nonNegative",
+			["hold?"] = "nonNegative",
+			["momentum?"] = "nonNegative",
+			["cooldown?"] = "nonNegative",
 		},
 	},
 
@@ -157,6 +163,7 @@ local SERVER: Specs = {
 		lyingShare = "nonNegative",
 		include = { [ANY] = "instance" },
 		["whole?"] = "boolean",
+		["terrainBlocked?"] = "function",
 	},
 
 	footsteps = {
@@ -193,7 +200,10 @@ local SERVER: Specs = {
 	["bots?"] = { rtt = "positive", ["agree?"] = "boolean" },
 }
 
+local TURN_STEPS: Specs = { left = "animation", right = "animation", ["angle?"] = "cone" }
+
 local CLIENT: Specs = {
+	["turnSteps?"] = TURN_STEPS,
 	sample = "function",
 	look = "function",
 	rig = "model",
@@ -239,13 +249,19 @@ local CLIENT: Specs = {
 		outline = { fill = "color", fillTransparency = "ratio", outline = "color", outlineTransparency = "ratio" },
 	},
 
-	smoothing = { decay = "positive", snap = "nonNegative", ["turn?"] = "nonNegative" },
+	smoothing = {
+		decay = "positive",
+		snap = "nonNegative",
+		["turn?"] = "nonNegative",
+		["idleFeet?"] = "nonNegative",
+	},
 	drawDistance = { desktop = "positive", console = "positive", phone = "positive", tablet = "positive" },
 	lod = { full = "nonNegative", footIk = "nonNegative", aim = "nonNegative" },
-	firstPerson = { back = "nonNegative" },
+	["swimPitch?"] = "incline",
+	firstPerson = { back = "nonNegative", ["swimPitch?"] = "incline", ["headShadow?"] = "boolean" },
 	["rigFolder?"] = "instance", -- The rig pool checks that it is the Workspace or inside it
 	["perFrame?"] = { ["switches?"] = "count", ["draws?"] = "count", ["ragdolls?"] = "count", ["builds?"] = "count" },
-	["pool?"] = { spare = "count" },
+	["pool?"] = { spare = "count", ["recycleHidden?"] = "boolean" },
 }
 
 local SHARED_PAIRS: { Pair } = {
@@ -291,6 +307,7 @@ return {
 	SHARED = SHARED,
 	SERVER = SERVER,
 	CLIENT = CLIENT,
+	TURN_STEPS = TURN_STEPS,
 	BANDS = BANDS,
 	EDGES = EDGES,
 	CROWD = CROWD,

@@ -101,9 +101,10 @@ local Store = {
 	-- What waits for the slot table to announce its generation, the newest of each by slot
 	holdGenerations = {} :: { [number]: number },
 	holdKinds = {} :: { [number]: Kind }, -- A reveal
-	holdRevealTicks = {} :: { [number]: number },
+	holdVisibilityTicks = {} :: { [number]: number }, -- A tick without a kind marks a hide
 	holdRecordTicks = {} :: { [number]: number }, -- A record, its bytes in holdRecords
 	holdLookTicks = {} :: { [number]: number }, -- Look entry parts, their bytes in holdParts
+	holdHeldTicks = {} :: { [number]: number }, -- The held item can arrive independently of the outfit
 	holdLookLengths = {} :: { [number]: number },
 	holdHeldLengths = {} :: { [number]: number },
 	holdRecords = buffer.create(0),

@@ -77,6 +77,7 @@ local Store = {
 	viewers = {} :: { [number]: Viewer },
 	invisible = {} :: { [number]: boolean },
 	departed = {} :: { [number]: boolean },
+	rejected = {} :: { [number]: boolean }, -- The current life's OwnerState failed to encode, until the next good one
 
 	byKey = {} :: { [Key]: Character }, -- Each player's or bot's character, until it leaves or is destroyed
 	owned = {} :: { [Character]: Connection }, -- Each character's connection, until destroy releases it
@@ -163,6 +164,7 @@ end
 --]]
 
 function Store.setCharacter(slot: number, character: Character?, world: World)
+	Store.rejected[slot] = nil
 	CharacterHandles[slot] = character
 	Store.characterList = listed(CharacterHandles)
 	World.setBodies(world, bodies())

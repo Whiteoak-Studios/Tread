@@ -25,8 +25,9 @@ local VECTOR: number = 4
 local TABLE: number = 6
 local END: number = 7
 
-local EMPTY_FORMAT: string = "<BB" -- An empty table's two tags
-local VALUES_FORMAT: string = "<BBs4BBBs4BdBs4BdddB" -- Three keys, each a string, with a boolean, number and Vector3
+local VERSION: number = 2 -- Handshake codec version, a little-endian u16
+local EMPTY_FORMAT: string = "<I2BB" -- The version and an empty table's two tags
+local VALUES_FORMAT: string = "<I2BBs4BBBs4BdBs4BdddB" -- Three keys, each a string, with a boolean, number and Vector3
 
 -- FNV-1a's published vectors for "", "a" and "foobar"
 local VECTORS: { [string]: number } = {
@@ -62,8 +63,10 @@ return function (): (boolean, string | nil)
 	end
 
 	-- An empty table is its tag and the end tag
-	local empty: string = string.pack(EMPTY_FORMAT, TABLE, END)
-	if Config.hash({}) ~= fnv(empty) then
+	local empty: string = string.pack(EMPTY_FORMAT, VERSION, TABLE, END)
+	if Config.hash({}) == fnv(string.pack("<BB", TABLE, END)) then
+		return false, "The handshake still accepts a version 1 client with identical settings"
+	elseif Config.hash({}) ~= fnv(empty) then
 		return false, `An empty table hashed to {Config.hash({})}, not {fnv(empty)}`
 	end
 
@@ -71,6 +74,7 @@ return function (): (boolean, string | nil)
 	local values: { [string]: any } = { v = roblox.Vector3.new(1, 2, 3), n = 1.5, a = true }
 	local written: string = string.pack(
 		VALUES_FORMAT,
+		VERSION,
 		TABLE,
 		STRING,
 		"a",

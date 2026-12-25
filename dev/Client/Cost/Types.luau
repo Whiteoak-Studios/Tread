@@ -8,7 +8,7 @@
 -- The members Cost wraps, each a function its module's table holds and Tread's client looks up there at each call
 export type Frame = (self: any, dt: number) -> ()
 export type Advance = (dt: number) -> ()
-export type Layer = (self: any) -> ()
+export type Layer = (self: any, dt: number?) -> ()
 export type Receive = (data: buffer) -> ()
 export type Sample = (slot: number, into: any) -> (boolean, number, number, number)
 export type Draw = (
@@ -23,7 +23,7 @@ export type Draw = (
 export type Finish = (self: any) -> ()
 export type Load = (self: any, entry: any) -> any
 export type Build = (self: any) -> any
-export type Play = (animated: any, state: any, full: boolean, speed: number?, step: any) -> ()
+export type Play = (animated: any, state: any, full: boolean, speed: number?, step: any, sleeping: boolean?) -> ()
 
 -- Milliseconds each part of the remote work took a frame
 export type Parts = {
@@ -48,7 +48,7 @@ export type Window = {
 	parts: Parts, -- With the split only, as are the three after it
 	loads: { number }, -- Rigs._animate calls in each frame's delta, each a rig's first draw
 	clones: { number }, -- Rigs._build calls in it, each a new rig
-	switches: { number }, -- Track switches in it
+	switches: { number }, -- Locomotion switches in it, excluding overlay clips
 	native: number, -- Microseconds a pass of the native loop at its median sample, 0 until timed
 	interpreted: number, -- And of the interpreted loop
 	pending: number, -- Seconds the layers and receives took since the last frame ended

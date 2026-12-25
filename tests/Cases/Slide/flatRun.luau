@@ -1,6 +1,6 @@
 --[[
     On flat ground a slide from a sprint at 18 studs/s ends crouched on its
-    41st tick at 20 Hz, about 24 studs on, with its cooldown started: it
+    41st tick at 20 Hz, about 24 studs on, with its stride cleared. It
     ends once its speed is below the stop of 6, not at it
 --]]
 
@@ -23,7 +23,6 @@ return function (): (boolean, string | nil)
 	local Slides: any = Environment.load(SLIDES)
 	local settings: any = Slides.settings()
 	local world: any = Slides.world(settings)
-	local cooldown: number = math.round(settings.slide.cooldown / world.delta)
 
 	local state: any, order: any = Slides.sprinting(world, vector.create(0, Slides.resting, 100), 0)
 	local from: vector = state.position
@@ -47,6 +46,6 @@ return function (): (boolean, string | nil)
 		Slides.is("the mode", state.mode, "Ground")
 			or Slides.is("the posture", state.posture, "Crouch")
 			or Slides.is("the last tick's speed", Slides.speed(state), LAST_SPEED)
-			or Slides.is("the cooldown", state.slideCooldown, cooldown)
+			or Slides.is("the stride timer", state.strideTicks, 0)
 	)
 end

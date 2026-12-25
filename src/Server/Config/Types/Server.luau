@@ -61,6 +61,7 @@ export type Bodies = {
 	getAll: (self: Server) -> { Target },
 	near: (self: Server, at: Vector3, range: number) -> { string },
 	npcsNear: (self: Server, at: Vector3, range: number) -> { Npc },
+	occlusionChanged: (self: Server, oldBounds: Types.OcclusionBounds?, newBounds: Types.OcclusionBounds?) -> (),
 	overlaps: (self: Server, cframe: CFrame, size: Vector3) -> boolean,
 	sampleAt: (self: Server, target: Target, renderTime: number, commandTime: number?) -> Sample?,
 	rewindFor: (self: Server, player: Key, command: number, renderTime: number) -> (number, boolean),

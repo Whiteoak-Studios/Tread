@@ -107,7 +107,7 @@ function OwnerState.write(state: State, data: buffer, offset: number, layout: La
 	buffer.writeu8(data, offset + 35, unsigned(state.groundTicks, U8, "ground ticks"))
 	buffer.writeu8(data, offset + 36, unsigned(state.airTicks, U8, "air ticks"))
 	buffer.writeu8(data, offset + 37, unsigned(state.mantleTicks, U8, "mantle ticks"))
-	buffer.writeu8(data, offset + 38, unsigned(state.slideCooldown, U8, "slide cooldown"))
+	buffer.writeu8(data, offset + 38, unsigned(state.strideTicks, U8, "stride ticks"))
 	buffer.writeu8(data, offset + 39, unsigned(math.round(state.mantleRise * EYE_SCALE), U8, "mantle rise"))
 	buffer.writeu16(data, offset + 40, unsigned(state.ladder, U16, "ladder"))
 
@@ -177,6 +177,7 @@ function OwnerState.read(data: buffer, offset: number, length: number, into: Sta
 	into.platform = platform
 	into.moveMode = moveMode
 	into.grounded = bit32.extract(mode, GROUNDED_AT) == 1
+	into.groundNormal = vector.zero -- Rebuild support at the decoded feet before the step uses a slope
 	into.lean = buffer.readi8(data, offset + 27) * limits.lean / Constants.LEAN_STEPS
 	into.eyeHeight = buffer.readu8(data, offset + 28) / EYE_SCALE
 	into.apex = fromSigned(Bits.readu24(data, offset + 29), I24) / POSITION_SCALE
@@ -184,7 +185,7 @@ function OwnerState.read(data: buffer, offset: number, length: number, into: Sta
 	into.groundTicks = buffer.readu8(data, offset + 35)
 	into.airTicks = buffer.readu8(data, offset + 36)
 	into.mantleTicks = buffer.readu8(data, offset + 37)
-	into.slideCooldown = buffer.readu8(data, offset + 38)
+	into.strideTicks = buffer.readu8(data, offset + 38)
 	into.mantleRise = buffer.readu8(data, offset + 39) / EYE_SCALE
 	into.ladder = buffer.readu16(data, offset + 40)
 

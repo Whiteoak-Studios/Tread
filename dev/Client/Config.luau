@@ -69,6 +69,7 @@ return {
 	smoothing = {
 		decay = 15, -- How fast the visual error offset shrinks, per second
 		snap = 2, -- Studs: a correction larger than this snaps
+		idleFeet = 0.10, -- Seconds to ease each idle leg onto or off uneven ground, leaving level feet to the clip
 		turn = 83.2, -- How fast the local player's own drawn turn eases, per second: 0.75 of the gap a frame at 60 FPS
 	},
 
@@ -88,7 +89,9 @@ return {
 	-- Standing in where Frontier Zero tunes its own with its rig and field of view
 	firstPerson = {
 		back = 1, -- Studs the first-person copy is drawn behind the world rig, so its torso sits behind the camera
-	},
+		swimPitch = 90, -- The dev swim clip leaves the hips upright. Tip the moving copy forward to horizontal
+		headShadow = true, -- Cast a round shadow for the hidden head where the camera clears it
+	} :: index<ClientSettings, "firstPerson">,
 
 	-- The most of each costly kind of rig work a frame starts, so a burst of 40 clears in about 10 frames, standing in
 	-- until ClientCost runs on them
@@ -100,6 +103,7 @@ return {
 	},
 
 	pool = {
+		recycleHidden = true, -- Return a culled player to the pool as soon as its visible stretch ends
 		spare = 40, -- Rigs kept built outside the Workspace, so a burst of 40 reveals clones none at its checkouts
 	},
 
@@ -129,6 +133,7 @@ return {
 
 	-- The dev rig's item tints and the held item's block in its right hand
 	rig = {
+		previewTurns = true, -- Register the two temporary 45-degree turns in Studio at startup
 		saturation = 0.65, -- Each item's tint
 		brightness = 0.85,
 		heldSize = Vector3.new(0.4, 0.5, 1.8), -- The held item's block, studs, its length along the hand's facing
@@ -157,6 +162,12 @@ return {
 		distances = { 1000, 500, 250 }, -- Studs
 		text = "Render distance: %g", -- The distance fills it
 		wait = 10, -- Seconds the label waits at boot for the player's PlayerGui
+	},
+
+	-- The local player's Tread traffic, hidden until the key or touch button is pressed
+	networkStats = {
+		key = Enum.KeyCode.N,
+		refresh = 1, -- Seconds between readings while shown
 	},
 
 	-- The test elevator's call button, pressed by a ray from the eye along the look on this key

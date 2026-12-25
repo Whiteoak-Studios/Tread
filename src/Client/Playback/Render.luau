@@ -17,6 +17,7 @@ local Record = require(script.Parent.Parent.Parent.Codec.Record)
 local RigsTypes = require(script.Parent.Parent.Config.Types.Rigs)
 local State = require(script.Parent.Parent.Parent.Step.State)
 local StateWord = require(script.Parent.Parent.Parent.Codec.StateWord)
+local Steps = require(script.Parent.Parent.Rigs.Steps)
 
 local WRAP: number = Constants.U16_VALUES -- The values a u16 tick holds
 local RECORD_BYTES: number = Constants.RECORD_BYTES
@@ -190,6 +191,11 @@ function Render.render(self: Self, time: number)
 
 		if moved < 0 or moved > SEEK then
 			self._seeked = true
+			if self._rigs._steps then
+				for slot: number in self._drawn do
+					Steps.clear(self._rigs, slot)
+				end
+			end
 		elseif moved > 0 then
 			self:_hear(self._start + previous * relay, clip)
 		end
@@ -226,6 +232,9 @@ function Render.render(self: Self, time: number)
 
 			local body: StepState = self._target
 			rigs:pose(slot, body, vector.magnitude(body.position - eye), pitchOf(self._look))
+			if rigs._steps then
+				Steps.clear(rigs, slot)
+			end
 		end
 	end
 
@@ -247,11 +256,10 @@ function Render.render(self: Self, time: number)
 				local headYaw: number = 0
 				local headPitch: number = 0
 				local newest: number = latest(track.arrivals, clip)
+				local base: number = math.max(note.first, newest - WINDOW + 1)
+				local count: number = newest - base + 1
 
 				if newest >= note.first then
-					local base: number = math.max(note.first, newest - WINDOW + 1)
-					local count: number = newest - base + 1
-
 					if note.kind == "Sleeper" or note.kind == "Body" then
 						shown = lie(track, note, base, newest, at, clip, limits, state)
 					else
@@ -273,7 +281,21 @@ function Render.render(self: Self, time: number)
 					local turnYaw: number = math.rad(math.clamp(headYaw, -cone, cone))
 					local turnPitch: number = math.rad(math.clamp(headPitch, -cone, cone))
 					rigs:turn(slot, turnYaw, turnPitch)
-					rigs:pose(slot, state, vector.magnitude(state.position - eye), pitch)
+					rigs:pose(slot, state, vector.magnitude(state.position - eye), pitch, note.kind == "Sleeper")
+					if rigs._steps then
+						Steps.window(
+							rigs,
+							slot,
+							state,
+							track.sampleTicks,
+							track.sampleRecords,
+							base - 1,
+							count - 1,
+							count,
+							at,
+							limits
+						)
+					end
 					kept.shown = true
 				elseif kept.shown then
 					rigs:pose(slot, state, UNSEEN, 0)

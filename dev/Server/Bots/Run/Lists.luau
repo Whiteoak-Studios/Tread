@@ -15,6 +15,7 @@ local Types = require(ServerScriptService.Server.Bots.Config.Types.Run)
 
 local PERCENTILES: { number } = require(ServerScriptService.Server.Bots.Config).percentiles
 local MILLISECONDS: number = Frames.MILLISECONDS -- A second's, which stage times print in
+local DEADLINE: number = MILLISECONDS * require(ServerScriptService.Server.Config.Limiter).frameSeconds
 local PERCENT: number = 100 -- Turns a share into the number a pNN label shows
 local SHARES: string = "/" -- Between one figure's percentiles, and between their labels
 local PLACES: { string } = Common.PLACES
@@ -22,7 +23,32 @@ local PLACES: { string } = Common.PLACES
 type Readout = Types.Readout
 type Samples = Types.Samples
 
+export type Cost = { mean: number, maximum: number, over: number, longest: number }
+
 local Lists = {}
+
+-- In frame order, before a percentile sorts the list. An unread stretch breaks any run of late frames.
+function Lists.cost(times: { number }, gaps: { [number]: boolean }?): Cost
+	local sum: number, maximum: number = 0, 0
+	local over: number, longest: number, streak: number = 0, 0, 0
+	for index: number, time: number in times do
+		sum += time
+		maximum = math.max(maximum, time)
+		if gaps and gaps[index] then
+			streak = 0
+		end
+
+		if time > DEADLINE then
+			over += 1
+			streak += 1
+			longest = math.max(longest, streak)
+		else
+			streak = 0
+		end
+	end
+
+	return { mean = sum / math.max(1, #times), maximum = maximum, over = over, longest = longest }
+end
 
 -- A list's percentiles in one figure, the configured ones unless shares are given, each in the format given. It sorts
 -- the list in place

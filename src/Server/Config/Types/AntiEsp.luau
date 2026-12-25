@@ -7,6 +7,7 @@
 --!strict
 --!native
 local Config = require(script.Parent.Parent.Parent.Parent.Config)
+local Public = require(script.Parent.Parent.Parent.Parent.Types)
 local Relay = require(script.Parent.Parent.Parent.Relay)
 local State = require(script.Parent.Parent.Parent.Parent.Step.State)
 local Tap = require(script.Parent.Parent.Parent.Parent.Codec.Tap)
@@ -53,6 +54,7 @@ export type Sight = {
 	lookAhead: number, -- Its round trip held to the settings' clamp, in seconds
 	cleared: vector, -- Its body's cleared eye, kept through the world's tick it was found on
 	clearedFor: State?, -- The body it was found for, nil until one is found and once a move drops it
+	clearedGeometry: number, -- Edits can change the eye even before the next fixed step
 	clearedTick: number, -- The world's unwrapped tick it was found on
 	clearedChanges: number, -- And the body's slot's changes in the slot table then
 	groups: number, -- The first of its sleeper groups, NONE for none
@@ -144,6 +146,7 @@ export type Own = {
 	counts: () -> (number, number, number),
 	cuts: () -> number,
 	lying: () -> (number, number),
+	terrain: () -> (number, number, number),
 	rays: () -> number,
 	aimPoints: (eye: vector, target: State, into: { vector }) -> number,
 }
@@ -176,6 +179,9 @@ export type Memory = {
 
 -- The members AntiEsp/Changes.luau defines
 export type Changes = {
+	enlist: (viewer: Viewer) -> (),
+	revision: () -> number,
+	occlusionChanged: (oldBounds: Public.OcclusionBounds?, newBounds: Public.OcclusionBounds?) -> (),
 	setTeam: (slot: number, team: number?) -> (),
 	moved: (slot: number) -> (),
 	leave: (key: Key) -> (),
@@ -191,6 +197,7 @@ export type AntiEsp = {
 	counts: index<Own, "counts">,
 	cuts: index<Own, "cuts">,
 	lying: index<Own, "lying">,
+	terrain: index<Own, "terrain">,
 	rays: index<Own, "rays">,
 	aimPoints: index<Own, "aimPoints">,
 	isHidden: index<Asks, "isHidden">,
@@ -203,6 +210,9 @@ export type AntiEsp = {
 	memoryOn: index<Memory, "memoryOn">,
 	occludersChanged: index<Memory, "occludersChanged">,
 	memory: index<Memory, "memory">,
+	enlist: index<Changes, "enlist">,
+	revision: index<Changes, "revision">,
+	occlusionChanged: index<Changes, "occlusionChanged">,
 	setTeam: index<Changes, "setTeam">,
 	moved: index<Changes, "moved">,
 	leave: index<Changes, "leave">,

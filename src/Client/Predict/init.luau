@@ -73,13 +73,17 @@ function Predict.start(
 		error(`Predict.start takes a ticks.debt of at least 1, or no tick ever runs, not {settings.ticks.debt}`, 2)
 	end
 
+	-- Count whole Hz in simulation-rate units so a repeating fraction never delays a Move by a tick
+	local simulation: number, relay: number = settings.rates.simulation, settings.rates.relay
+	local whole: boolean = relay <= simulation and simulation % 1 == 0 and relay % 1 == 0
 	Store.running = {
 		settings = settings,
 		world = world,
 		send = send,
 		acknowledged = acknowledged,
 		limits = { lean = world.settings.lean, headCone = world.settings.headCone },
-		share = settings.rates.relay / settings.rates.simulation,
+		share = whole and relay or relay / simulation,
+		threshold = whole and simulation or nil,
 	}
 end
 
@@ -340,6 +344,11 @@ function Predict.onCorrected(callback: Callback): () -> ()
 			table.remove(Listeners, index)
 		end
 	end
+end
+
+-- The frame's sampled base yaw alone for in-place turns, without the head offset
+function Predict.baseYaw(): number
+	return Store.lookYaw
 end
 
 return Predict

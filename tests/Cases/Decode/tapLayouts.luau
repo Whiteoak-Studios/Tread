@@ -230,7 +230,7 @@ return function (): (boolean, string | nil)
 	})
 
 	-- The version, the hash, the count, the id, the kind and rig codes, the look behind its length and the held item's
-	local expected: string = "\1\0\99\0\0\0\1\0\5\48\3\1\2ab\0"
+	local expected: string = "\2\0\99\0\0\0\1\0\5\48\3\1\2ab\0"
 	if buffer.tostring(snapshot) ~= expected then
 		return false, "The snapshot's bytes are not its layout's"
 	end

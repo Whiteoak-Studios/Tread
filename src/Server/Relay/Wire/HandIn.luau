@@ -6,6 +6,7 @@
 --!strict
 --!native
 local Constants = require(script.Parent.Parent.Parent.Parent.Constants)
+local Delivery = require(script.Parent.Parent.Turn.Delivery)
 local Turn = require(script.Parent.Parent.Turn)
 local Types = require(script.Parent.Parent.Config.Types.Wire)
 
@@ -232,7 +233,8 @@ end
     Queues one call for a worker's view, keyed by its id: SHOT_NEAR with
     its shooter's slot and the relay tick its raised rate lasts through,
     REVEAL with its slot, REVEAL_ALL with the run its floor starts at,
-    SET_DISTANCE with the distance and REMOVE with neither, 0 where none
+    SET_DISTANCE with the distance, REMOVE with neither, and REJECT
+    with the abandoned run and no viewer. Pass 0 where none
 --]]
 
 function HandIn.call(calls: Calls, kind: number, id: number, slot: number, value: number)
@@ -281,7 +283,7 @@ function HandIn.writeOwn(
 	local data: buffer = buffer.create(size)
 	buffer.writeu32(data, 0, calls.count)
 	buffer.writeu16(data, 4, count)
-	buffer.writeu8(data, 6, resend and RESEND or 0)
+	buffer.writeu8(data, Delivery.FLAGS_AT, (resend and RESEND or 0) + (Delivery.on and Delivery.FLAG or 0))
 	buffer.copy(data, OWN_BYTES, calls.data, 0, callBytes)
 
 	local at: number = OWN_BYTES + callBytes

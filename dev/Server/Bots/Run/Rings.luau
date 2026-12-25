@@ -148,7 +148,12 @@ function Rings.takeBeats(readout: Readout, beats: Tick.Heartbeats, bots: Tick.St
 	local newest: number = beats.count
 	local fresh: number = newest - readout.through
 	local taken: number = math.min(fresh, beats.held)
-	readout.lost += fresh - taken
+	if fresh > taken then
+		readout.lost += fresh - taken
+		local gaps: { [number]: boolean } = readout.gaps or {}
+		gaps[#readout.times + 1] = true
+		readout.gaps = gaps
+	end
 
 	local inBeat: { [number]: number } = {}
 	if bots then

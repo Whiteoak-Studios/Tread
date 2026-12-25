@@ -6,6 +6,7 @@
 
 --!strict
 --!native
+local Math = require(script.Parent.Parent.Parent.Parent.Step.Math)
 local Types = require(script.Parent.Parent.Parent.Config.Types.Animate)
 
 local ROOT: string = "Root" -- The joint the legs hang from, between the root part and the hips
@@ -201,6 +202,21 @@ function Bend.places(root: BasePart, joints: { [string]: AnimationConstraint }):
 	return places
 end
 
+-- The Animator wrote the source pose this step. Each bend turns only, so a keyed translation fades to zero
+local function set(joint: AnimationConstraint, target: CFrame, weight: number)
+	if weight < 1 then
+		local pose: CFrame = joint.Transform
+		local axis: Vector3, angle: number = pose:ToObjectSpace(target):ToAxisAngle()
+		angle = if angle > math.pi then angle - Math.TURN else angle
+		local rotated: CFrame = pose.Rotation
+		if math.abs(angle) > NEARLY then
+			rotated *= CFrame.fromAxisAngle(axis, Math.lerp(0, angle, weight))
+		end
+		target = rotated + pose.Position * Math.lerp(1, 0, weight)
+	end
+	joint.Transform = target
+end
+
 --[[
     Bends one planted leg so its ankle's pivot meets its target, from the
     hips' pose this step: the knee ahead of the line from the hip to the
@@ -213,7 +229,7 @@ end
     @ tx | the hips' pose this step, its rotation's columns and its move
 --]]
 
-local function bend(leg: Leg, tx: vector, ty: vector, tz: vector, tp: vector)
+local function bend(leg: Leg, tx: vector, ty: vector, tz: vector, tp: vector, weight: number)
 	local place: Place = leg.place
 	local base: Frame = place.base
 	local mount: Frame = place.mount
@@ -265,7 +281,7 @@ local function bend(leg: Leg, tx: vector, ty: vector, tz: vector, tp: vector)
 	local hipX: vector = turn(hinge, thighY, thighZ, hipInThigh.x)
 	local hipY: vector = turn(hinge, thighY, thighZ, hipInThigh.y)
 	local hipZ: vector = turn(hinge, thighY, thighZ, hipInThigh.z)
-	leg.hip.Transform = rotation(unturn(hx, hy, hz, hipX), unturn(hx, hy, hz, hipY), unturn(hx, hy, hz, hipZ))
+	set(leg.hip, rotation(unturn(hx, hy, hz, hipX), unturn(hx, hy, hz, hipY), unturn(hx, hy, hz, hipZ)), weight)
 
 	-- 5) The knee, by the shin's axes in the thigh's
 	local kneeInShin: Frame = place.kneeInShin
@@ -276,10 +292,14 @@ local function bend(leg: Leg, tx: vector, ty: vector, tz: vector, tp: vector)
 	local kneeX: vector = turn(sx, sy, sz, kneeInShin.x)
 	local kneeY: vector = turn(sx, sy, sz, kneeInShin.y)
 	local kneeZ: vector = turn(sx, sy, sz, kneeInShin.z)
-	leg.knee.Transform = rotation(
-		turn(thighInKnee.x, thighInKnee.y, thighInKnee.z, kneeX),
-		turn(thighInKnee.x, thighInKnee.y, thighInKnee.z, kneeY),
-		turn(thighInKnee.x, thighInKnee.y, thighInKnee.z, kneeZ)
+	set(
+		leg.knee,
+		rotation(
+			turn(thighInKnee.x, thighInKnee.y, thighInKnee.z, kneeX),
+			turn(thighInKnee.x, thighInKnee.y, thighInKnee.z, kneeY),
+			turn(thighInKnee.x, thighInKnee.y, thighInKnee.z, kneeZ)
+		),
+		weight
 	)
 
 	-- 6) The ankle, the shin's turn undone
@@ -288,11 +308,32 @@ local function bend(leg: Leg, tx: vector, ty: vector, tz: vector, tp: vector)
 	local ankleX: vector = unturn(hinge, shinY, shinZ, ankleAxes.x)
 	local ankleY: vector = unturn(hinge, shinY, shinZ, ankleAxes.y)
 	local ankleZ: vector = unturn(hinge, shinY, shinZ, ankleAxes.z)
-	leg.ankle.Transform = rotation(
-		turn(shinInAnkle.x, shinInAnkle.y, shinInAnkle.z, ankleX),
-		turn(shinInAnkle.x, shinInAnkle.y, shinInAnkle.z, ankleY),
-		turn(shinInAnkle.x, shinInAnkle.y, shinInAnkle.z, ankleZ)
+	set(
+		leg.ankle,
+		rotation(
+			turn(shinInAnkle.x, shinInAnkle.y, shinInAnkle.z, ankleX),
+			turn(shinInAnkle.x, shinInAnkle.y, shinInAnkle.z, ankleY),
+			turn(shinInAnkle.x, shinInAnkle.y, shinInAnkle.z, ankleZ)
+		),
+		weight
 	)
+end
+
+-- Advance only on evaluated frames. Reversing a fade keeps its current share
+local function advance(leg: Leg, step: number): number
+	local weight: number = leg.weight
+	if leg.planted then
+		if leg.travel < 1 then
+			leg.travel = math.min(leg.travel + step, 1)
+			local y: number = Math.lerp(leg.from, leg.goal, leg.travel)
+			leg.target = vector.create(leg.target.x, y, leg.target.z)
+		end
+		weight = math.min(weight + step, 1)
+	else
+		weight = math.max(weight - step, 0)
+	end
+	leg.weight = weight
+	return weight * weight * (3 - 2 * weight)
 end
 
 --[[
@@ -304,8 +345,9 @@ end
     step's Transforms, layer and all, so writing them again would stack it
 --]]
 
-function Bend.layer(animated: Animated)
-	local layered: boolean = animated.tilted or animated.turned or animated.planted
+function Bend.layer(animated: Animated, dt: number?)
+	local planting: boolean = animated.planted and not animated.level
+	local layered: boolean = animated.tilted or animated.turned or planting
 	if not layered or animated.animator.EvaluationThrottled then
 		return
 	end
@@ -320,7 +362,7 @@ function Bend.layer(animated: Animated)
 		neck.Transform = animated.turn * neck.Transform
 	end
 
-	if not animated.planted then
+	if not planting then
 		return
 	end
 
@@ -334,9 +376,22 @@ function Bend.layer(animated: Animated)
 	local tz: vector = vector.create(r02, r12, r22)
 	local tp: vector = vector.create(px, py, pz)
 
+	local fade: number? = animated.idleFeet
+	local step: number = 1
+	if fade and fade > 0 and dt then
+		step = dt * animated.speed / fade
+	end
+	animated.level = true
 	for _, leg: Leg in animated.legs do
-		if leg.planted then
-			bend(leg, tx, ty, tz, tp)
+		local weight: number = leg.planted and 1 or 0
+		if fade then
+			weight = advance(leg, step)
+		end
+		if leg.planted or weight > 0 then
+			animated.level = false
+		end
+		if weight > 0 then
+			bend(leg, tx, ty, tz, tp, weight)
 		end
 	end
 end

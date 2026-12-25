@@ -10,6 +10,7 @@ local Spawns = {}
 local Block = require(script.Parent.Parent.Codec.Block)
 local Callbacks = require(script.Parent.Callbacks)
 local ClientTypes = require(script.Parent.Config.Types.Client)
+local Contacts = require(script.Parent.Predict.Contacts)
 local Interpolate = require(script.Parent.Interpolate)
 local Predict = require(script.Parent.Predict)
 local RigsTypes = require(script.Parent.Config.Types.Rigs)
@@ -68,8 +69,9 @@ function Spawns._spawn(self: Self, slot: number, kind: Kind, player: Player?, ou
 	self._models[slot] = rig
 	table.insert(self._posed, slot)
 
-	if slot ~= self._own and not self._states[slot] then
-		self._states[slot] = State.new()
+	if slot ~= self._own then
+		self._states[slot] = self._states[slot] or State.new()
+		Contacts.show(slot, self._states[slot])
 	end
 
 	if not kept then
@@ -95,6 +97,7 @@ end
 
 -- Drops a slot's rig from what the handle draws and keeps, leaving the pool's own bookkeeping to its caller
 function Spawns._forget(self: Self, slot: number)
+	Contacts.hide(self._states[slot], self._bodies)
 	self._rigged[slot] = nil
 	self._models[slot] = nil
 	self._deaths[slot] = nil
@@ -139,8 +142,8 @@ function Spawns._despawn(self: Self, slot: number)
 end
 
 --[[
-    Ends a slot's stretch as the interpolation tells it. A drawn player's
-    rig whose hide anti-ESP made stays in Workspace where it stands,
+    Ends a slot's stretch as the interpolation tells it. A recycling pool
+    returns hidden rigs at once. Otherwise a culled player stays in Workspace,
     frozen: the slot is forgotten, its rig and place kept, and the despawn
     told, unless that rig was kept already and no pose had reached it,
     which tells nothing. While the client spectates, or when the pool has

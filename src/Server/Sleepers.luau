@@ -6,6 +6,7 @@
 
 --!strict
 --!native
+local Bounds = require(script.Parent.Parent.Step.Bounds)
 local Config = require(script.Parent.Parent.Config)
 local Constants = require(script.Parent.Parent.Constants)
 local History = require(script.Parent.History)
@@ -15,7 +16,6 @@ local Slots = require(script.Parent.Slots)
 local State = require(script.Parent.Parent.Step.State)
 local World = require(script.Parent.Parent.Step.World)
 
-local PLAY_BOUND: number = Constants.PLAY_BOUND
 local SLOTS: number = Constants.SLOTS
 local YAW_SCALE: number = Constants.YAW_SCALE -- Steps a radian of yaw, a turn being the u16's wrap
 local RIG: Slots.Rig = "A" -- The rig mode every body is drawn with
@@ -71,10 +71,8 @@ end
 local function placeRefusal(member: string, position: vector, yaw: number): string?
 	if type(position) ~= "vector" then
 		return `Sleepers.{member} takes its position as a vector, not a {typeof(position)}`
-	elseif
-		not (math.abs(position.x) <= PLAY_BOUND and math.abs(position.z) <= PLAY_BOUND and Math.finite(position.y))
-	then
-		return `Sleepers.{member} takes a finite position inside the {PLAY_BOUND}-stud play bound, not {position}`
+	elseif not Bounds.inside(position) then
+		return Bounds.refusal(`Sleepers.{member}`, position)
 	elseif not Math.finite(yaw) then
 		return `Sleepers.{member} takes a finite yaw in radians, not {yaw}`
 	end
@@ -127,6 +125,7 @@ local function lie(state: State, position: vector, yaw: number)
 	state.mode = "Ground"
 	state.posture = "Downed"
 	state.sprint = false
+	state.strideTicks = 0
 	state.aim = false
 	state.platform = 0
 	state.moveMode = "Walk"

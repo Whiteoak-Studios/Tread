@@ -69,6 +69,16 @@ local function note(slot: number, generation: number, entry: Entry?)
 		kind = KIND_CODES[entry.kind]
 	end
 
+	if not entry or KindOf[slot + 1] == NONE then
+		Store.serial += 1
+		Store.lifetime[slot + 1] = Store.serial
+	end
+
+	-- A free slot cannot inherit a team when the wire generation eventually wraps.
+	if not entry then
+		buffer.writeu8(Store.teamLives, slot, 0)
+	end
+
 	KindOf[slot + 1] = kind
 	LifeOf[slot + 1] = generation
 	ChangesOf[slot + 1] += 1
@@ -159,7 +169,7 @@ function AntiEsp.start(
 	Store.started = true
 	Store.space = world
 	Store.bodies = states
-	Casts.start(blocked, occluder)
+	Casts.start(blocked, occluder, server.antiEsp.terrainBlocked)
 	Store.clock = clock or os.clock
 	Store.include = table.clone(server.antiEsp.include)
 
@@ -176,6 +186,7 @@ function AntiEsp.start(
 	-- Lives as long as the server, as anti-ESP does. The slot table never changes an entry it hands out, so a held
 	-- change keeps its own
 	Slots.onChange(function (slot: number, generation: number, _: Entry?, current: Entry?)
+		Store.authorization += 1
 		if Store.holding then
 			table.insert(Held, function ()
 				note(slot, generation, current)
@@ -259,6 +270,14 @@ function AntiEsp.lying(): (number, number)
 	Store.lyingTests = 0
 
 	return tests, LyingDue.count - LyingDue.stale
+end
+
+-- The heightfield calls, blocking contacts and unresolved queries since the last read
+function AntiEsp.terrain(): (number, number, number)
+	local calls: number, hits: number, failures: number = Store.terrainCalls, Store.terrainHits, Store.terrainFailures
+	Store.terrainCalls, Store.terrainHits, Store.terrainFailures = 0, 0, 0
+
+	return calls, hits, failures
 end
 
 --[[

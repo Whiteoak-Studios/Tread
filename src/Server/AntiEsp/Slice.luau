@@ -7,6 +7,7 @@
 --!strict
 --!native
 local Casts = require(script.Parent.Casts)
+local Cover = require(script.Parent.Cover)
 local Heaps = require(script.Parent.Heaps)
 local Math = require(script.Parent.Parent.Parent.Step.Math)
 local Pairs = require(script.Parent.Pairs)
@@ -49,8 +50,8 @@ local compact: (heap: Heap) -> () = Heaps.compact
 local admit: (pair: number) -> () = Pairs.admit
 local release: (pair: number) -> () = Pairs.release
 local aim: (pair: number, world: World) -> number = Rays.aim
-local anyOpen: (count: number) -> boolean = Casts.anyOpen
-local remember: (pair: number, world: World, now: number) -> boolean = Casts.remember
+local anyOpen: (count: number) -> boolean? = Casts.anyOpen
+local remember: (pair: number, world: World, now: number) -> boolean? = Casts.remember
 local settle: (pair: number, open: boolean, now: number) -> () = Schedule.settle
 
 local Slice = {}
@@ -66,11 +67,20 @@ local function test(pair: number, world: World, now: number): boolean
 	PairTicks[pair] = SliceTick
 
 	if Store.remembering and not PairLying[pair] then
-		return remember(pair, world, now)
+		local kept: boolean? = remember(pair, world, now)
+		if kept ~= nil then
+			return kept
+		end
+	else
+		local open: boolean? = anyOpen(aim(pair, world))
+		if open ~= nil then
+			settle(pair, open, now)
+			return false
+		end
 	end
 
-	local count: number = aim(pair, world)
-	settle(pair, anyOpen(count), now)
+	-- The next drain retries an unresolved pair. Leave its verdict, check age and last clear alone
+	Heaps.schedule(pair, Store.nowQueue, Store.DUE_NOW)
 
 	return false
 end
@@ -279,6 +289,10 @@ function Slice.run(budget: number, now: number, tick: number?)
 	Store.slice += 1
 	SliceTick = tick or world.clock
 	Store.ran = true
+
+	if Cover.pending() then
+		Cover.schedule(world, deadline - budget * 0.75, clock)
+	end
 
 	-- 1) to 4) The timers, the walks, the drains and the tests, from the first unless the slice before was cut, when
 	-- the slice begins at the step after the one its deadline stopped partway, or at that one when the deadline came

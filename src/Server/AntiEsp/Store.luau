@@ -82,6 +82,8 @@ local Store = {
 
 	-- Each slot's kind and generation by its slot plus 1, kept from the slot table's changes, so an ask calls nothing
 	kindOf = table.create(SLOTS, NONE),
+	serial = 0, -- Local identities never wrap with the wire generation
+	lifetime = table.create(SLOTS, 0),
 	lifeOf = table.create(SLOTS, 0),
 	changesOf = table.create(SLOTS, 0), -- Its changes since start, after which a kept eye is found again
 
@@ -100,7 +102,8 @@ local Store = {
 	-- Every pair by its index, each field an array, and the indexes a dropped pair left free
 	pairSights = {} :: { number }, -- Its viewer's place in sights, NONE while free
 	pairSlots = {} :: { number }, -- Its target's slot
-	pairLives = {} :: { number }, -- And the target's generation
+	pairLives = {} :: { number }, -- Local lifetime of the target
+	immediate = {} :: { number }, -- Stamp of the last immediate recheck requested by a cover edit
 	pairLying = {} :: { boolean }, -- A sleeper or body, on the sleepers' schedule
 	pairVerdicts = {} :: { number }, -- Why it is sent, or why not
 	pairChecked = {} :: { number }, -- When it was last tested, made or moved to another schedule
@@ -168,6 +171,8 @@ local Store = {
 	round = 0, -- The relay's runs that asked about a pair
 	ran = true, -- Whether a slice ran since the relay last asked, so its next ask starts a round
 	asker = nil :: Viewer?, -- The viewer the relay is asking about, nil once a change means its next ask finds it afresh
+	authorization = 0, -- Changes before held mutations can affect any delayed delivery
+	geometry = 0, -- One per game edit, independent of optional memory's epoch
 	holding = false, -- Whether a relay round is out, so each change waits in held until its release
 	answeredAt = -1, -- The slice count the last answers were made at, -1 before any, as a slice can move a bit
 	pairTop = 0, -- The highest pair index ever made
@@ -177,12 +182,19 @@ local Store = {
 	hiddenResults = 0, -- Tests that left their pair hidden
 	failOpens = 0,
 	lyingTests = 0, -- Sleepers' and bodies' pair tests since AntiEsp.lying last gave them
+	terrainCalls = 0,
+	terrainHits = 0,
+	terrainFailures = 0,
 	rays = 0, -- The rays cast on the engine since AntiEsp.rays last gave them
 
 	-- Since start, for a dev bench's reads: the tests that left a pair hidden by its test before hidden on the near
 	-- schedule, and the seconds summed from each one's test before to it
 	nearChecks = 0,
 	nearSeconds = 0,
+
+	-- A dev window alone keeps each player pair's band at its last test, nil until tested on this schedule
+	checkBands = nil :: { [number]: boolean? }?,
+	holds = 0, -- Blocked player tests that kept the pair visible during the window
 
 	-- Verdict memory, a dev bench's switch: a player pair's last answer kept while nothing its rays are aimed from has
 	-- moved, and the box of the Block part that last blocked it tested ahead of the engine. Each holds only for the

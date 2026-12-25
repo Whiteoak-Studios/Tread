@@ -66,7 +66,7 @@ export type Figures = {
 	grounded: number, -- Counted steps that ended on the ground
 	under: number, -- Counted steps that ended with the feet under the sea line
 	outside: number, -- Steps that began outside the island's box on X or Z, timed and left out
-	early: number, -- Walks ended past the wire's bounds
+	early: number, -- Walks ended at a play edge or outside the height range
 	stepEnds: Ends,
 	walkEnds: Ends,
 	deepest: number, -- Studs, the most any end sat under the rest height

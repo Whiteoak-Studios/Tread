@@ -135,7 +135,7 @@ function Lines.lines(figures: Figures, context: Context, report: Report): { stri
 	local clause: string = `against G1's {config.lines.average} µs average and {config.lines.p99} µs p99`
 
 	local outside: string = `{figures.outside} began outside the island's box on X or Z`
-	local early: string = `{figures.early} walks ended early past the wire's bounds`
+	local early: string = `{figures.early} walks ended early at a play edge or outside the height range`
 
 	local stepsInside: string = `{steps.overlaps} of {steps.checked} step ends`
 	local walksInside: string = `{walks.overlaps} of {walks.checked} walk ends`

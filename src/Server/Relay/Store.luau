@@ -153,6 +153,7 @@ local Store = {
 	inProcess = {} :: { Viewer }, -- This run's viewers the in-process Turn takes, in the run's order
 	bands = Bands,
 	header = Header,
+	invisibleTouched = buffer.create(SLOTS), -- Every slot a full hand-in must describe, even when cleared
 	marked = buffer.create(SLOTS), -- u8: 1 for a slot in the header's looks
 	live = Live,
 	frozen = Frozen,

@@ -13,6 +13,7 @@ local Constants = require(script.Parent.Parent.Constants)
 local Interpolate = require(script.Parent.Interpolate)
 local Predict = require(script.Parent.Predict)
 local Reliable = require(script.Parent.Parent.Codec.Reliable)
+local Steps = require(script.Parent.Rigs.Steps)
 
 local WIRE: number = Constants.U16_VALUES -- The values a u16 wire tick holds
 local FARTHEST_VIEW: number = WIRE - 1 -- The farthest render distance View's u16 carries, in whole studs
@@ -73,6 +74,10 @@ function Messages._teleport(self: Self, facing: number)
 		return
 	end
 
+	-- A recording can be drawing another life in this live slot
+	if self._rigs._steps and not self._playback then
+		Steps.clear(self._rigs, self._own)
+	end
 	fire(self._teleported, facing / YAW_SCALE)
 end
 

@@ -178,14 +178,19 @@ local function unkeep(pair: number)
 end
 
 -- A pair as each life starts it: hidden, never seen and due at once, its fail-open counted from now
-local function fresh(pair: number, generation: number, lying: boolean)
+local function fresh(pair: number, lifetime: number, lying: boolean)
 	unlink(pair)
+
+	local bands: { [number]: boolean? }? = Store.checkBands
+	if bands then
+		bands[pair] = nil
+	end
 
 	if Store.remembering then
 		unkeep(pair)
 	end
 
-	PairLives[pair] = generation
+	PairLives[pair] = lifetime
 	PairLying[pair] = lying
 	PairVerdicts[pair] = UNTESTED
 	PairChecked[pair] = Store.now
@@ -206,6 +211,11 @@ function Pairs.rekind(pair: number, lying: boolean)
 	PairLying[pair] = lying
 	PairChecked[pair] = Store.now
 
+	local bands: { [number]: boolean? }? = Store.checkBands
+	if bands then
+		bands[pair] = nil
+	end
+
 	if not lying then
 		unlink(pair)
 	end
@@ -218,7 +228,7 @@ function Pairs.rekind(pair: number, lying: boolean)
 end
 
 -- Makes a pair for a viewer and a slot at a free index, or a new one past the highest
-function Pairs.place(index: number, targets: buffer, slot: number, generation: number, lying: boolean): number
+function Pairs.place(index: number, targets: buffer, slot: number, lifetime: number, lying: boolean): number
 	local pair: number = Store.pairTop + 1
 	local reused: number? = table.remove(FreePairs)
 
@@ -236,7 +246,7 @@ function Pairs.place(index: number, targets: buffer, slot: number, generation: n
 	PairSights[pair] = index
 	PairSlots[pair] = slot
 	PairAsked[pair] = Store.round
-	fresh(pair, generation, lying)
+	fresh(pair, lifetime, lying)
 
 	buffer.writeu32(targets, slot * 4, pair)
 

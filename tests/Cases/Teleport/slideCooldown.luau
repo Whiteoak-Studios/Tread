@@ -1,7 +1,6 @@
 --[[
-    A teleport ends a crouch slide as every end but leaving the ground does,
-    starting the slide's cooldown in whole ticks, while a walking body's
-    teleport leaves its cooldown at 0
+    A teleport ends a crouch slide and clears any earned sprint or crouch
+    progress, even when the body is on foot at the time of the move
 --]]
 
 --!strict
@@ -24,7 +23,6 @@ return function (): (boolean, string | nil)
 	local server: any = rig.globals.require(fixtures.Config.Example).server()
 
 	local world: any = Slides.world()
-	local cooldown: number = math.round(world.settings.slide.cooldown / world.delta)
 	Teleport.start({ shared = rig.shared, server = server }, world)
 
 	-- One body mid-slide and one walking, each on the slide fixture's floor
@@ -34,7 +32,9 @@ return function (): (boolean, string | nil)
 	slider.velocity = vector.create(0, 0, -18)
 
 	local walker: any = Slides.state(vector.create(20, Slides.resting, 100), true)
-	walker.velocity = vector.create(0, 0, -10)
+	walker.velocity = vector.create(0, 0, -18)
+	walker.sprint = true
+	walker.strideTicks = 10
 
 	local sliding: any = { player = rig.bot, _slot = SLIDING, _generation = 1, _live = true }
 	local walking: any = { player = rig.bot, _slot = WALKING, _generation = 1, _live = true }
@@ -51,10 +51,10 @@ return function (): (boolean, string | nil)
 
 	if slider.position.z ~= 60 or walker.position.z ~= 60 then
 		return false, `The bodies stood at {slider.position} and {walker.position}, not at their destinations`
-	elseif slider.mode ~= "Air" or slider.slideCooldown ~= cooldown then
-		return false, `The teleported slide was left in {slider.mode} with a cooldown of {slider.slideCooldown}`
-	elseif walker.mode ~= "Air" or walker.slideCooldown ~= 0 then
-		return false, `The teleported walk was left in {walker.mode} with a cooldown of {walker.slideCooldown}`
+	elseif slider.mode ~= "Air" or slider.strideTicks ~= 0 then
+		return false, `The teleported slide was left in {slider.mode} with a stride timer of {slider.strideTicks}`
+	elseif walker.mode ~= "Air" or walker.strideTicks ~= 0 then
+		return false, `The teleported walk was left in {walker.mode} with a stride timer of {walker.strideTicks}`
 	end
 
 	return true, nil

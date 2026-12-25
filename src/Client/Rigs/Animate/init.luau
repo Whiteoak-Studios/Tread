@@ -13,6 +13,7 @@ local Merge = require(script.Parent.Parent.Parent.Functions.Merge)
 local Pace = require(script.Pace)
 local Stance = require(script.Stance)
 local State = require(script.Parent.Parent.Parent.Step.State)
+local Turns = require(script.Parent.Turns)
 local Types = require(script.Parent.Parent.Config.Types.Animate)
 
 local INSTANT: number = 0 -- Seconds a stop fades over, so the pose drops at once
@@ -91,10 +92,11 @@ function Animate.load(
 	places: { Place },
 	fire: Fire
 ): Animated
-	local controller: AnimationController? = rig:FindFirstChildOfClass("AnimationController")
+	local controller: Instance? = rig:FindFirstChildOfClass("AnimationController")
+		or rig:FindFirstChildOfClass("Humanoid")
 	local animator: Animator? = controller and controller:FindFirstChildOfClass("Animator")
 	if not controller or not animator then
-		error(`The rig {rig:GetFullName()} has no AnimationController with an Animator`, 2)
+		error(`The rig {rig:GetFullName()} has no animation host with an Animator`, 2)
 	end
 
 	local tracks: { [string]: AnimationTrack } = {}
@@ -180,6 +182,23 @@ local function choose(state: State): string
 end
 Animate.choose = choose
 
+-- Force the sleeper's loop during a fall too. Other uses of the track keep its authored setting
+local function sleep(animated: Animated, sleeping: boolean?)
+	local saved: boolean? = animated.downLoop
+	if sleeping and saved == nil then
+		local downed: AnimationTrack = animated.tracks.downed
+		animated.downLoop = downed.Looped
+		downed.Looped = true
+		if animated.playing == downed and not downed.IsPlaying then
+			downed:Play()
+			animated.rate = AUTHORED
+		end
+	elseif not sleeping and saved ~= nil then
+		animated.tracks.downed.Looped = saved
+		animated.downLoop = nil
+	end
+end
+
 -- Gives the playing track the speed it runs at, the pool's times its pace, or none while it holds its pose, telling it
 -- only of a change
 local function run(animated: Animated)
@@ -212,10 +231,15 @@ end
     plays at the pace of the one picked
 
     @ speed | the pool's track speed, a share of each track's authored speed, 1 unless given
-    @ step | the step's settings, whose stance speeds pace the gaits; with none, every track's pace is 1
+    @ step | the step's settings, whose stance speeds pace the gaits. With none every track's pace is 1
+    @ sleeping | forces the prone track to loop until the sleeper wakes or leaves
 --]]
 
-function Animate.pose(animated: Animated, state: State, full: boolean, speed: number?, step: Step?)
+function Animate.pose(animated: Animated, state: State, full: boolean, speed: number?, step: Step?, sleeping: boolean?)
+	if sleeping or animated.downLoop ~= nil then
+		sleep(animated, sleeping)
+	end
+
 	local name: string = choose(state)
 	local track: AnimationTrack = animated.tracks[name]
 	animated.speed = speed or AUTHORED
@@ -266,6 +290,7 @@ end
 --]]
 
 function Animate.speed(animated: Animated, speed: number)
+	Turns.speed(animated.steps, speed)
 	animated.speed = speed
 	run(animated)
 
@@ -282,6 +307,13 @@ end
 --]]
 
 function Animate.stop(animated: Animated)
+	sleep(animated, false)
+	local steps: Turns.Run? = animated.steps
+	if steps then
+		Turns.cancel(steps)
+		steps.overflow = 0
+	end
+
 	local playing: AnimationTrack? = animated.playing
 	if playing then
 		playing:Stop(INSTANT)
@@ -342,6 +374,12 @@ end
 --]]
 
 function Animate.release(animated: Animated)
+	local steps: Turns.Run? = animated.steps
+	if steps then
+		Turns.release(steps)
+		animated.steps = nil
+	end
+
 	for _, connection: RBXScriptConnection in animated.connections do
 		connection:Disconnect()
 	end

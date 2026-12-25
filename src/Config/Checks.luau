@@ -8,10 +8,11 @@
 local Constants = require(script.Parent.Parent.Constants)
 local Math = require(script.Parent.Parent.Step.Math)
 local Specs = require(script.Parent.Specs)
+local Timing = require(script.Parent.Parent.Step.Config.Timing)
 local Walk = require(script.Parent.Walk)
 
 local VELOCITY_LIMIT: number = Constants.VELOCITY_LIMIT
-local TIMER_LIMIT: number = Constants.TIMER_LIMIT -- The most ticks a mantle or a slide's cooldown takes, each a u8
+local TIMER_LIMIT: number = Constants.TIMER_LIMIT -- The most ticks a mantle or a stride takes, each a u8
 local PLAYER_RAYS: number = Constants.PLAYER_RAYS -- The rays anti-ESP's player pair test has
 local MAX_BANDS: number = Constants.MAX_BANDS -- The distance bands the relay takes
 
@@ -104,7 +105,8 @@ end
     Refuses a mantle time that rounds to no tick at the simulation rate, or
     to more than the mantle's u8 progress counts, rounded as the mantle
     rounds it from the time a tick covers, and a mantle reach whose move to
-    the face in one tick would be a speed OwnerState can't hold
+    the face in one tick would be a speed OwnerState can't hold. The game's
+    optional mantle exclusions must be a list, possibly empty
 --]]
 
 local function checkMantle(shared: any)
@@ -124,15 +126,35 @@ local function checkMantle(shared: any)
 			`a reach a tick covers below {VELOCITY_LIMIT} studs/s at {SHARED_PATH}.rates.simulation's {rate}`
 		Walk.refuse(`{SHARED_PATH}.step.mantleReach`, expected, reach)
 	end
+
+	local exclude: any = shared.step.mantleExclude
+	if exclude then
+		for place: number, key: any in Walk.sortedKeys(exclude) do
+			if key ~= place then
+				local path: string = Walk.join(`{SHARED_PATH}.step.mantleExclude`, key)
+				Walk.refuse(path, "no value, since mantle exclusions are a list from 1 with no gap", exclude[key])
+			end
+		end
+	end
+end
+
+-- A partial tick counts as a full one, so the step never shortens a required hold
+local function checkTime(path: string, seconds: number, rate: number)
+	if math.ceil(seconds * rate) > TIMER_LIMIT then
+		local expected: string = `a time of at most {TIMER_LIMIT} ticks at {SHARED_PATH}.rates.simulation's {rate}`
+		Walk.refuse(path, expected, seconds)
+	end
 end
 
 --[[
-    Refuses a crouch slide whose stop speed isn't below its start, whose top
-    speed is below its start, or whose cooldown rounds to more ticks than
-    its u8 counts, rounded as the step rounds it from the time a tick covers
+    The sprint and crouch timers must fit their shared byte, and a slide's
+    stop must be below its start and its top speed at least its start
 --]]
 
-local function checkSlide(shared: any)
+local function checkStride(shared: any)
+	local rate: number = shared.rates.simulation
+	checkTime(`{SHARED_PATH}.step.sprintRamp`, shared.step.sprintRamp or Timing.sprintRamp, rate)
+
 	local slide: any = shared.step.slide
 	if slide == nil then
 		return
@@ -145,8 +167,10 @@ local function checkSlide(shared: any)
 		Walk.refuse(`{path}.max`, `a number at least {path}.start's {slide.start}`, slide.max)
 	end
 
-	local rate: number = shared.rates.simulation
-	if math.round(slide.cooldown / (1 / rate)) > TIMER_LIMIT then
+	checkTime(`{path}.hold`, slide.hold or Timing.hold, rate)
+	checkTime(`{path}.momentum`, slide.momentum or Timing.momentum, rate)
+	-- Old tables keep their original rounded bound. The step never reads the deprecated value
+	if slide.cooldown ~= nil and math.round(slide.cooldown / (1 / rate)) > TIMER_LIMIT then
 		local expected: string =
 			`a time that rounds to at most {TIMER_LIMIT} ticks at {SHARED_PATH}.rates.simulation's {rate}`
 		Walk.refuse(`{path}.cooldown`, expected, slide.cooldown)
@@ -163,7 +187,7 @@ function Checks.shared(shared: any)
 	checkCollision(shared.collision)
 	Checks.ordered(Specs.SHARED_PAIRS, shared, SHARED_PATH)
 	checkMantle(shared)
-	checkSlide(shared)
+	checkStride(shared)
 end
 
 --[[
@@ -321,6 +345,18 @@ function Checks.crowd(crowd: any, path: string)
 	if crowd ~= nil and crowd.floor > crowd.rate then
 		Walk.refuse(`{path}.floor`, `a number at most {path}.rate's {crowd.rate}`, crowd.floor)
 	end
+end
+
+-- The server spec checks the optional terrain function without calling it, before the checks across keys
+function Checks.server(server: any)
+	Walk.check(Specs.SERVER, server, SERVER_PATH)
+	Checks.ordered(Specs.SERVER_PAIRS, server, SERVER_PATH)
+	Checks.bands(server.tiers.bands, server.tiers.edges, `{SERVER_PATH}.tiers`)
+	Checks.crowd(server.tiers.crowd, `{SERVER_PATH}.tiers.crowd`)
+	Checks.aim(server)
+	Checks.lyingShare(server)
+	Checks.relay(server)
+	Checks.underLoad(server)
 end
 
 return Checks

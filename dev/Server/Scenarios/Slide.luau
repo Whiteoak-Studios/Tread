@@ -1,7 +1,7 @@
 --[[
     The crouch slide on bots, on a floor and a ramp of the scenario's own: a
     slide from a sprint run out on the flat, one down the ramp to the top
-    speed, and a jump out of one with a second slide inside the cooldown
+    speed, and a jump out of one and a fresh slide after sprinting again
 --]]
 
 --!strict
@@ -219,14 +219,12 @@ local function ramp(testbed: Types.Testbed, shared: Tread.Shared, problems: { st
 end
 
 --[[
-    The jump run: a jump out of a slide leaves it in the air, and a crouch
-    pressed in a sprint after landing, inside the cooldown, starts none
+    A jump leaves the slide in the air. Holding crouch through the landing
+    earns no slide, while a fresh sprint and hold start one again
 --]]
 
 local function jump(testbed: Types.Testbed, shared: Tread.Shared, problems: { string }, figures: { string })
-	local slide: any = shared.step.slide
 	local rate: number = shared.rates.simulation
-	local cooldown: number = math.round(slide.cooldown * rate)
 	local inputs: Inputs = { forward = 0, right = 0, yaw = AHEAD, sprint = false, crouch = false, jump = false }
 	local body: Tread.Character = testbed:bot("Jump", testbed:place(JUMP, inputs.yaw), inputs)
 	if not Sprinting(testbed, shared, body, inputs, problems) then
@@ -254,12 +252,8 @@ local function jump(testbed: Types.Testbed, shared: Tread.Shared, problems: { st
 
 	inputs.jump = true
 
-	-- Ticks counted from the jump, which the second press must come well inside the cooldown of
-	local since: number = 0
 	local left: boolean = Held(
 		testbed:waitFor("the jump to leave the slide for the air", function (_: number): boolean
-			since += 1
-
 			return body:getState().mode == "Air"
 		end, AIR_WAIT),
 		problems
@@ -272,10 +266,9 @@ local function jump(testbed: Types.Testbed, shared: Tread.Shared, problems: { st
 
 	local landed: boolean = Held(
 		testbed:waitFor("the jump to land", function (_: number): boolean
-			since += 1
 			local state: Tread.State = body:getState()
 			if state.mode == "Slide" then
-				error("a slide started on the landing, inside the cooldown")
+				error("a slide started on the landing without sprinting")
 			end
 
 			return state.grounded
@@ -287,14 +280,28 @@ local function jump(testbed: Types.Testbed, shared: Tread.Shared, problems: { st
 		return
 	end
 
-	-- A sprint again, then a second crouch press inside the cooldown
+	-- Keep crouch held on landing to catch any unearned restart
+	local watched: number = 0
+	local refused: boolean = Held(
+		testbed:waitFor("the landing hold", function (_: number): boolean
+			watched += 1
+			if body:getState().mode == "Slide" then
+				error(`a slide started {watched} ticks after landing with crouch held`)
+			end
+
+			return watched >= WATCH
+		end, WATCH / rate + SPRINT_WAIT),
+		problems
+	)
+	if not refused then
+		return
+	end
+
 	inputs.crouch = false
 	inputs.sprint = true
 
 	local sprinted: boolean = Held(
 		testbed:waitFor("the sprint after the landing", function (_: number): boolean
-			since += 1
-
 			return SpeedOf(body:getState()) >= shared.step.sprint - CLOSE
 		end, SPRINT_WAIT),
 		problems
@@ -307,27 +314,18 @@ local function jump(testbed: Types.Testbed, shared: Tread.Shared, problems: { st
 	inputs.sprint = false
 	inputs.crouch = true
 
-	local watched: number = 0
-	local refused: boolean = Held(
-		testbed:waitFor("the second press's watch", function (_: number): boolean
-			since += 1
-			watched += 1
-			if body:getState().mode == "Slide" then
-				error(`a second slide started {since} ticks after the jump, inside its {cooldown}-tick cooldown`)
-			end
-
-			return watched >= WATCH
-		end, WATCH / rate + SPRINT_WAIT),
+	local again: boolean = Held(
+		testbed:waitFor("the slide after sprinting again", function (_: number): boolean
+			return body:getState().mode == "Slide"
+		end, SLIDE_WAIT),
 		problems
 	)
 
 	inputs.forward = 0
 	inputs.crouch = false
 
-	if refused and since >= cooldown then
-		table.insert(problems, `the watch ran to {since} ticks after the jump, past its {cooldown}-tick cooldown`)
-	elseif refused then
-		table.insert(figures, `the jump left the slide, and a second press {since} ticks after it slid none`)
+	if again then
+		table.insert(figures, `no slide in {watched} crouch ticks after landing, then a fresh sprint and hold slid`)
 	end
 end
 

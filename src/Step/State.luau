@@ -81,7 +81,7 @@ export type State = {
 	groundTicks: number, -- Ticks on the ground since it landed
 	airTicks: number, -- Ticks off the ground since it left it
 	mantleTicks: number, -- The mantle's progress
-	slideCooldown: number, -- Ticks left before a crouch slide may start again
+	strideTicks: number, -- Moving sprint ticks standing, qualifying hold ticks crouched, 0 otherwise
 	mantleRise: number, -- The mantle's rise, in studs
 	ladder: number, -- The ladder being climbed, 0 for none
 	fields: Values, -- The game's server-set block
@@ -215,6 +215,11 @@ export type World = {
 	rules: Rules,
 	isServer: boolean,
 	delta: number, -- Seconds a simulation tick covers
+	rampTicks: number, -- Ticks to reach sprint speed, fractional for the ramp's last step
+	momentumTicks: number, -- Whole moving sprint ticks needed before a slide press
+	holdTicks: number, -- Whole crouch ticks needed to slide
+	slideNormal: number, -- Lowest ground normal Y a slide accepts
+	slideFacing: number, -- How directly a steep face must oppose a slide to stop it
 	tick: number, -- The simulation tick being stepped
 	hitShapes: HitShapes?, -- The shared table's, nil for a world whose eye takes no lean shift
 	waists: { [Posture]: number }, -- Each posture's waist from hitShapes, none without them
@@ -265,7 +270,7 @@ function State.new(): State
 		groundTicks = 0,
 		airTicks = 0,
 		mantleTicks = 0,
-		slideCooldown = 0,
+		strideTicks = 0,
 		mantleRise = 0,
 		ladder = 0,
 		fields = {},
@@ -338,7 +343,7 @@ function State.copy(from: State, into: State)
 	into.groundTicks = from.groundTicks
 	into.airTicks = from.airTicks
 	into.mantleTicks = from.mantleTicks
-	into.slideCooldown = from.slideCooldown
+	into.strideTicks = from.strideTicks
 	into.mantleRise = from.mantleRise
 	into.ladder = from.ladder
 	into.groundNormal = from.groundNormal

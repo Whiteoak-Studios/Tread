@@ -5,18 +5,19 @@
 --]]
 
 --!strict
-local CODEC_VERSION: number = 1 -- Raised whenever a wire layout changes, and carried in every keyframe
+local CODEC_VERSION: number = 2 -- Raised whenever a wire layout changes, and carried in every keyframe
 local PREFIX_BYTES: number = 1 -- The u8 length or count in front of a block of game fields or a list
 local BYTE_BITS: number = 8 -- A byte's bits, which every bit-packed layout counts its widths in
 local U16_VALUES: number = 2 ^ 16 -- What a u16 holds, the wrap of each wire tick, command number and relay sequence
 
 -- The step state, quantized after every step to the precisions OwnerState carries
 local POSITION_QUANTUM: number = 1 / 512 -- Studs a position's axes and the fall apex step by, each an i24
+local POSITION_LIMIT: number = 2 ^ 23 * POSITION_QUANTUM -- An i24 holds -limit through limit less one quantum
 local VELOCITY_QUANTUM: number = 1 / 64 -- Studs a second a velocity steps by, each axis an i16
 local VELOCITY_LIMIT: number = 2 ^ 15 * VELOCITY_QUANTUM -- 512 studs a second either way, what that i16 holds
 local EYE_QUANTUM: number = 1 / 32 -- Studs the eased eye height and the mantle's rise step by, each a u8
 local EYE_BITS: number = 8 -- That u8's bits, which bound every eye height and mantle height a game gives
-local TIMER_LIMIT: number = 255 -- Ticks the ground, air, mantle and slide timers stop at, the top of the u8 each rides in
+local TIMER_LIMIT: number = 255 -- Ticks the ground, air, mantle and stride timers stop at, the top of the u8 each rides in
 local EXACT_EVERY: number = 10 -- Command numbers apart that both realms run depenetration's exact overlap check at
 local SKIN: number = 0.02 -- Studs collide-and-slide keeps between the hull and every surface
 local SKINS: number = 2 * SKIN -- The body's skin and its ground's, within which a resting body finds its ground
@@ -137,6 +138,7 @@ return {
 	BYTE_BITS = BYTE_BITS,
 	U16_VALUES = U16_VALUES,
 	POSITION_QUANTUM = POSITION_QUANTUM,
+	POSITION_LIMIT = POSITION_LIMIT,
 	VELOCITY_QUANTUM = VELOCITY_QUANTUM,
 	VELOCITY_LIMIT = VELOCITY_LIMIT,
 	EYE_QUANTUM = EYE_QUANTUM,

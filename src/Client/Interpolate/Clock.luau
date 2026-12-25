@@ -56,11 +56,13 @@ end
 
 function Clock.arrive(wire: number): number
 	if not Store.receiving then
+		-- A view can start just before wrap and lose its first block.
+		local since: number? = Store.since
 		Store.receiving = true
-		Store.newest = wire
+		Store.newest = if since then since + Sequence.difference(wire, since % WIRE) else wire
 		Store.newestAt = Store.clock
 
-		return wire
+		return Store.newest
 	end
 
 	local tick: number = Store.newest + Sequence.difference(wire, Store.newest % WIRE)

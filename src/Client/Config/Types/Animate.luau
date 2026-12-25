@@ -7,6 +7,7 @@
 --!strict
 --!native
 local State = require(script.Parent.Parent.Parent.Parent.Step.State)
+local Turns = require(script.Parent.Parent.Parent.Rigs.Turns)
 
 type Collision = State.Collision
 type Settings = State.Settings
@@ -51,12 +52,19 @@ export type Leg = {
 	knee: AnimationConstraint,
 	ankle: AnimationConstraint,
 	target: vector, -- Where the ankle's pivot goes, in the root's space
-	planted: boolean, -- Whether its ray found ground
+	planted: boolean, -- Whether its ray found ground that needs a bend
+	weight: number, -- Progress from the authored pose to a planted one
+	from: number, -- Ankle height when the last change of target began
+	goal: number, -- New ankle height
+	travel: number, -- Progress between the two heights
 }
 
 export type Animated = {
 	animator: Animator,
 	tracks: { [string]: AnimationTrack }, -- One per state, by the state's name
+	steps: Turns.Run?, -- The pair loaded for idle turns, if configured and available
+	checkedSteps: boolean?, -- Once per Animator, including a load that failed
+	downLoop: boolean?, -- The old loop flag while a sleeper plays the downed clip
 	playing: AnimationTrack?, -- The locomotion track now playing
 	waits: boolean, -- Whether a switch from one track to another waits for its pool to grant it
 	granted: boolean, -- Whether the next pose may switch, as its pool granted
@@ -80,7 +88,9 @@ export type Animated = {
 	turn: CFrame, -- The neck's layer the head offset makes
 	turned: boolean, -- Whether it turns anything
 	detailed: boolean, -- Whether the Animator is asked to evaluate at full fidelity
-	planted: boolean, -- Whether the feet are planted
+	planted: boolean, -- Whether the foot rays are cached for this pose
+	idleFeet: number?, -- Seconds to ease idle corrections, nil to plant every contact
+	level: boolean?, -- The clip alone places the feet, with no bend left to fade out
 	legs: { Leg },
 	connections: { RBXScriptConnection }, -- The marker connections, which release disconnects
 	watched: { [string]: boolean }, -- The states whose markers are connected
@@ -97,7 +107,7 @@ export type Own = {
 		fire: Fire
 	) -> Animated,
 	choose: (state: State) -> string,
-	pose: (animated: Animated, state: State, full: boolean, speed: number?, step: Settings?) -> (),
+	pose: (animated: Animated, state: State, full: boolean, speed: number?, step: Settings?, sleeping: boolean?) -> (),
 	speed: (animated: Animated, speed: number) -> (),
 	stop: (animated: Animated) -> (),
 	watch: (animated: Animated, state: string, names: { string }) -> (),
@@ -107,7 +117,7 @@ export type Own = {
 
 export type Bend = {
 	places: (root: BasePart, joints: { [string]: AnimationConstraint }) -> { Place },
-	layer: (animated: Animated) -> (),
+	layer: (animated: Animated, dt: number?) -> (),
 }
 
 export type Stance = {

@@ -188,7 +188,8 @@ function Ragdoll.start(
 	-- 3) Root lets go last, so the body falls only once it is all limp
 	joints[ROOT].Enabled = false
 
-	local controller: AnimationController? = rig:FindFirstChildOfClass("AnimationController")
+	local controller: Instance? = rig:FindFirstChildOfClass("AnimationController")
+		or rig:FindFirstChildOfClass("Humanoid")
 	if controller then
 		table.insert(body.machinery, controller)
 	end

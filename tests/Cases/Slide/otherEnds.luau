@@ -1,5 +1,5 @@
 --[[
-    Every other end of a slide starts its cooldown too: going down, Noclip,
+    Every other end of a slide clears its stride too: going down, Noclip,
     Parked, entering water, mounting a ladder and starting a mantle, each
     of which takes a sliding body as it takes one on the ground
 --]]
@@ -33,13 +33,11 @@ end
 
 -- Steps until the mode leaves Slide, and gives why that end was not the one wanted, or nil
 local function ends(Slides: any, label: string, state: any, world: any, order: any, mode: string): string?
-	local cooldown: number = math.round(world.settings.slide.cooldown / world.delta)
-
 	for _ = 1, LIMIT do
 		Slides.advance(state, world, order, 1)
 		if state.mode ~= "Slide" then
 			return Slides.is(`the mode {label}`, state.mode, mode)
-				or Slides.is(`the cooldown {label}`, state.slideCooldown, cooldown)
+				or Slides.is(`the stride timer {label}`, state.strideTicks, 0)
 		end
 	end
 

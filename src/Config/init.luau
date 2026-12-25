@@ -6,13 +6,16 @@
 
 --!strict
 local Checks = require(script.Checks)
+local Constants = require(script.Parent.Constants)
 local Encode = require(script.Encode)
 local Hash = require(script.Parent.Codec.Hash)
 local Specs = require(script.Specs)
 local State = require(script.Parent.Step.State)
+local Turns = require(script.TurnSteps)
 local Types = require(script.Parent.Types)
 local Walk = require(script.Walk)
 
+local VERSION: string = string.pack("<I2", Constants.CODEC_VERSION) -- The handshake covers the meaning of each byte
 local SHARED_PATH: string = Specs.SHARED_PATH
 local SERVER_PATH: string = Specs.SERVER_PATH
 local CLIENT_PATH: string = Specs.CLIENT_PATH
@@ -132,6 +135,9 @@ export type Relay = {
 -- left out or false not
 export type Owner = { read checks: boolean? }
 
+-- Synchronous contact with the closed segment from origin through origin + direction, in studs
+export type TerrainBlocked = (origin: Vector3, direction: Vector3) -> boolean
+
 export type AntiEsp = {
 	read aim: Aim,
 	lookAheadMin: number, -- Seconds
@@ -146,6 +152,7 @@ export type AntiEsp = {
 	include: { Instance }, -- What its rays may hit, CanCollide on or off: the occluder folder, and Terrain
 	-- Whether the slice's timers, walks and queue drains stop at its deadline as its tests do, left out or false not
 	read whole: boolean?,
+	read terrainBlocked: TerrainBlocked?, -- Before include, left out for native occlusion alone
 }
 
 -- Studs inside which an NPC is sent every relay tick, Hz beyond, and studs past which none is, and the seconds a tick's
@@ -158,7 +165,15 @@ export type Bots = { rtt: number, read agree: boolean? }
 
 -- How fast the visual error offset shrinks a second, the studs past which a correction snaps, and how fast, a second,
 -- the local player's own drawn turn eases toward their facing, left out or 0 not at all
-export type Smoothing = { decay: number, snap: number, read turn: number? }
+export type Smoothing = {
+	decay: number,
+	snap: number,
+	read turn: number?,
+	read idleFeet: number?, -- Seconds to blend uneven ground corrections, or omitted to plant every idle contact
+}
+
+-- Two leg clips and the angle in degrees at which to take a step
+export type TurnSteps = Turns.Settings
 
 -- The most of each costly kind of rig work the client starts a frame, each left out to start all of it at once: track
 -- switches, rigs put into the Workspace, ragdolls, and spare rigs built toward pool.spare
@@ -245,6 +260,7 @@ export type ClientSettings = {
 	look: () -> (number, number, number, number), -- This frame's base yaw and pitch, radians, and head offset, degrees
 	rig: Model, -- The rig template
 	joints: { [string]: string }, -- Each logical joint's name in the template
+	read turnSteps: TurnSteps?, -- A pair of in-place leg clips, read at startup
 	animations: { [string]: Animation }, -- One for each locomotion state Tread plays, by the state's name
 	dress: (rig: Model, outfit: Outfit, copy: boolean) -> (),
 	undress: (rig: Model) -> (),
@@ -271,10 +287,15 @@ export type ClientSettings = {
 	smoothing: Smoothing,
 	drawDistance: { desktop: number, console: number, phone: number, tablet: number }, -- Studs
 	lod: { full: number, footIk: number, aim: number },
-	firstPerson: { back: number }, -- Studs the first-person copy is drawn behind the world rig, along its facing
+	read swimPitch: number?, -- Forward degrees added to moving swimmers, 0 or absent for a clip already horizontal
+	firstPerson: {
+		back: number, -- Studs the copy sits behind the body's facing
+		read swimPitch: number?, -- Overrides swimPitch for the copy alone, 0 to keep its clip as authored
+		read headShadow: boolean?, -- Cast a round shadow for the hidden head when the final camera clears it
+	},
 	read rigFolder: Instance?, -- The Workspace or a folder in it rigs draw in; with none, the pool's own TreadRigs
 	read perFrame: PerFrame?, -- With none, every kind starts all of its work at once
-	read pool: { read spare: number }?, -- The rigs the pool keeps built outside the Workspace; with none, it keeps none
+	read pool: { read spare: number, read recycleHidden: boolean? }?, -- Spare rigs and immediate reuse on a hide
 }
 
 local Config = {}
@@ -287,14 +308,7 @@ local Config = {}
 
 function Config.server(shared: Shared, server: ServerSettings)
 	Checks.shared(shared)
-	Walk.check(Specs.SERVER, server, SERVER_PATH)
-	Checks.ordered(Specs.SERVER_PAIRS, server, SERVER_PATH)
-	Checks.bands(server.tiers.bands, server.tiers.edges, `{SERVER_PATH}.tiers`)
-	Checks.crowd(server.tiers.crowd, `{SERVER_PATH}.tiers.crowd`)
-	Checks.aim(server)
-	Checks.lyingShare(server)
-	Checks.relay(server)
-	Checks.underLoad(server)
+	Checks.server(server)
 end
 
 --[[
@@ -334,12 +348,22 @@ end
 --[[
     Checks the shared table and the client settings before the client does
     anything else, erroring as the server's check does. The crouch slide's
-    animation is required only where the shared table gives the slide
+    animation is required only where the shared table gives the slide.
+    Return the frozen pair now, before any rig creation can run game code
 --]]
 
-function Config.client(shared: Shared, client: ClientSettings)
+function Config.client(shared: Shared, client: ClientSettings): Turns.Pair?
 	Checks.shared(shared)
-	Walk.check(Specs.CLIENT, client, CLIENT_PATH)
+	-- An incomplete turn pair disables the effect without weakening any other setting or changing the game's table
+	local checked: any = client
+	local settings: TurnSteps? = if type(client) == "table" then client.turnSteps else nil
+	local pair: Turns.Pair? = Turns.read(settings)
+	if settings ~= nil and not pair then
+		checked = table.clone(client)
+		checked.turnSteps = nil
+		warn("Tread disabled client.turnSteps until the next start. Supply two distinct animations and a valid angle.")
+	end
+	Walk.check(Specs.CLIENT, checked, CLIENT_PATH)
 	Checks.ordered(Specs.CLIENT_PAIRS, client, CLIENT_PATH)
 	Checks.joints(client)
 
@@ -350,17 +374,18 @@ function Config.client(shared: Shared, client: ClientSettings)
 			nil
 		)
 	end
+
+	return pair
 end
 
 --[[
-    The shared table's hash, which the server sends in its handshake: a
-    32-bit FNV-1a over every value in it but its functions, walked in sorted
-    key order, so two tables equal in every value hash alike however they
-    were built, and a change to any value changes it
+    The handshake's 32-bit FNV-1a over the codec version as a little-endian
+    u16, then the shared table's values except its functions, walked in
+    sorted key order so equivalent tables hash alike
 --]]
 
 function Config.hash(shared: Shared): number
-	local parts: { string } = {}
+	local parts: { string } = { VERSION }
 	Encode.value(shared, SHARED_PATH, parts)
 
 	return Hash.text(table.concat(parts))

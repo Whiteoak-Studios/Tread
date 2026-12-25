@@ -58,7 +58,7 @@ end
 --[[
     One walk from its settled start: a heading and a sprint, then its steps,
     each one's program drawn and only Step.advance timed, then its counts
-    and checks, ending early once the body passes the wire's bounds
+    and checks, ending early once the body reaches a play edge or leaves the height range
 --]]
 
 local function walk(world: World, state: StepState, command: Command, context: Context, figures: Figures, last: Pressed)
@@ -114,8 +114,8 @@ local function walk(world: World, state: StepState, command: Command, context: C
 		Checks.tally(figures, figures.stepEnds, overlaps, depth)
 
 		if
-			math.abs(feet.x) > PLAY_BOUND
-			or math.abs(feet.z) > PLAY_BOUND
+			math.abs(feet.x) >= PLAY_BOUND
+			or math.abs(feet.z) >= PLAY_BOUND
 			or feet.y < HEIGHT_MIN
 			or feet.y > HEIGHT_MAX
 		then

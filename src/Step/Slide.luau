@@ -1,7 +1,7 @@
 --[[
     The crouch slide: whether Tread's own physics lets one start, its start
     at the body's speed and boost, and a tick's slope, friction, steering,
-    cap and walk, with the ends the move gives and the cooldown after them
+    cap and walk, with the same turn while a qualifying crouch is held
 --]]
 
 --!strict
@@ -37,10 +37,8 @@ local function speedOf(state: State): number
 end
 
 --[[
-    Whether Tread's own physics lets a slide start this tick, before the
-    game's rules and the input: a step block that gives one, a walking body
-    on walkable ground, not downed, its cooldown run out, and the
-    horizontal speed it carried into the tick at least the slide's start
+    Whether a sprint has run long enough to start holding crouch, or the
+    crouch is still held, with the required speed on walkable ground
 --]]
 
 function Slide.allows(state: State, world: World): boolean
@@ -48,11 +46,20 @@ function Slide.allows(state: State, world: World): boolean
 	local slide: SlideSettings? = settings.slide
 	if not slide or state.mode ~= "Ground" or not state.grounded or state.posture == "Downed" then
 		return false
-	elseif state.slideCooldown > 0 or state.groundNormal.y < settings.walkable then
+	elseif state.strideTicks == 0 or state.groundNormal.y < world.slideNormal then
+		return false
+	elseif state.posture == "Stand" and (not state.sprint or state.strideTicks < world.momentumTicks) then
 		return false
 	end
 
 	return speedOf(state) >= slide.start
+end
+
+-- A downhill push must never revive a slide that already lost its footing or horizontal speed
+function Slide.continues(state: State, world: World): boolean
+	local slide: SlideSettings = settingsOf(world.settings)
+
+	return state.grounded and state.groundNormal.y >= world.slideNormal and speedOf(state) >= slide.stop
 end
 
 --[[
@@ -70,6 +77,7 @@ function Slide.start(state: State, settings: Settings)
 
 	state.velocity = vector.create(velocity.x * share, 0, velocity.z * share)
 	state.mode = "Slide"
+	state.strideTicks = 0
 end
 
 --[[
@@ -90,12 +98,52 @@ function Slide.held(state: State, settings: Settings): (number, number)
 	return velocity.x * share, velocity.z * share
 end
 
+-- The direction after at most this tick's turn toward the move input
+local function turn(aheadX: number, aheadZ: number, steerX: number, steerZ: number, degrees: number): (number, number)
+	-- The turn toward the input, the input's own direction once it lies within this tick's turn
+	local wanted: number = math.sqrt(steerX * steerX + steerZ * steerZ)
+	if wanted > 0 then
+		local towardX: number, towardZ: number = steerX / wanted, steerZ / wanted
+		local most: number = math.min(degrees * DEGREES, math.pi)
+		local cosine: number = Math.cos(most)
+
+		if aheadX * towardX + aheadZ * towardZ >= cosine then
+			aheadX, aheadZ = towardX, towardZ
+		else
+			-- The side the input lies on, from the cross of the two directions, a turn either way when directly behind
+			local sine: number = Math.sin(most)
+			if aheadX * towardZ - aheadZ * towardX < 0 then
+				sine = -sine
+			end
+
+			aheadX, aheadZ = aheadX * cosine - aheadZ * sine, aheadX * sine + aheadZ * cosine
+		end
+	end
+
+	return aheadX, aheadZ
+end
+
+--[[
+    A qualifying hold keeps the body's actual speed along a bounded turn.
+    The ground move takes it through collision in the crouched hull. A
+    blocked move leaves no saved velocity to restore on the next tick
+--]]
+
+function Slide.carry(state: State, world: World, steerX: number, steerZ: number): (number, number)
+	local slide: SlideSettings = settingsOf(world.settings)
+	local velocity: vector = state.velocity
+	local speed: number = speedOf(state)
+	local x: number, z: number = turn(velocity.x / speed, velocity.z / speed, steerX, steerZ, slide.steer * world.delta)
+
+	return x * speed, z * speed
+end
+
 --[[
     One tick of a slide past its jump and its letting go, in order: the
     slope's share of gravity along the ground, the friction, the turn
     toward the move input at most the game's steer, the top speed, then
     the walk's own move. It ends in the air when the move leaves the ground,
-    and crouched on the ground on footing too steep to walk or below its
+    and crouched on the ground on footing too steep to slide or below its
     stop speed. Gives back the body whose hull top it ends standing on
 
     @ steerX | the move input's direction on the ground, any length, zero for none
@@ -123,24 +171,9 @@ function Slide.run(state: State, world: World, steerX: number, steerZ: number, g
 
 	speed = math.max(speed - slide.friction * delta, 0)
 
-	-- 3) The turn toward the input, the input's own direction once it lies within this tick's turn
-	local wanted: number = math.sqrt(steerX * steerX + steerZ * steerZ)
-	if speed > 0 and wanted > 0 then
-		local towardX: number, towardZ: number = steerX / wanted, steerZ / wanted
-		local most: number = slide.steer * DEGREES * delta
-		local cosine: number = Math.cos(most)
-
-		if aheadX * towardX + aheadZ * towardZ >= cosine then
-			aheadX, aheadZ = towardX, towardZ
-		else
-			-- The side the input lies on, from the cross of the two directions, a turn either way when directly behind
-			local sine: number = Math.sin(most)
-			if aheadX * towardZ - aheadZ * towardX < 0 then
-				sine = -sine
-			end
-
-			aheadX, aheadZ = aheadX * cosine - aheadZ * sine, aheadX * sine + aheadZ * cosine
-		end
+	-- 3) Steering within the maximum turn
+	if speed > 0 then
+		aheadX, aheadZ = turn(aheadX, aheadZ, steerX, steerZ, slide.steer * delta)
 	end
 
 	-- 4) The top speed, which no downhill passes
@@ -152,23 +185,11 @@ function Slide.run(state: State, world: World, steerX: number, steerZ: number, g
 
 	if not state.grounded then
 		state.mode = "Air"
-	elseif state.groundNormal.y < settings.walkable or speedOf(state) < slide.stop then
+	elseif not Slide.continues(state, world) then
 		state.mode = "Ground"
 	end
 
 	return below
-end
-
---[[
-    Starts the cooldown a slide's end leaves, in whole ticks of the world,
-    which every end but leaving the ground takes
---]]
-
-function Slide.finish(state: State, world: World)
-	local slide: SlideSettings? = world.settings.slide
-	if slide then
-		state.slideCooldown = math.round(slide.cooldown / world.delta)
-	end
 end
 
 return Slide

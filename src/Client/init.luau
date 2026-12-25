@@ -12,12 +12,15 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local VRService = game:GetService("VRService")
+local Workspace = game:GetService("Workspace")
 
 local Block = require(script.Parent.Codec.Block)
 local Callbacks = require(script.Callbacks)
 local ClientTypes = require(script.Config.Types.Client)
 local Clips = require(script.Clips)
 local Config = require(script.Parent.Config)
+local TurnSteps = require(script.Parent.Config.TurnSteps)
 local Course = require(script.Course)
 local Deaths = require(script.Deaths)
 local Display = require(script.Display)
@@ -38,6 +41,8 @@ local Signals = require(script.Signals)
 local Spawns = require(script.Spawns)
 local Spectate = require(script.Spectate)
 local State = require(script.Parent.Step.State)
+local Steps = require(script.Rigs.Steps)
+local Traffic = require(script.Traffic)
 local Types = require(script.Parent.Types)
 local World = require(script.Parent.Step.World)
 
@@ -110,7 +115,7 @@ function Client.start(shared: Shared, client: ClientSettings): Self
 		error("Tread's client starts once a client, and it has already started", 2)
 	end
 
-	Config.client(shared, client)
+	local pair: TurnSteps.Pair? = Config.client(shared, client)
 	local layout: Fields.Layout = Fields.compile(shared.fields)
 
 	local player: Player? = Players.LocalPlayer
@@ -122,7 +127,7 @@ function Client.start(shared: Shared, client: ClientSettings): Self
 	local world: World =
 		World.new(shared.step, shared.rates.simulation, collision, shared.water, shared.rules, false, shared.hitShapes)
 	local renderDistance: number = drawDistance(client.drawDistance)
-	local rigs: RigsTypes.Rigs = Rigs.new(client, renderDistance, collision, world)
+	local rigs: RigsTypes.Rigs = Rigs.new(client, renderDistance, collision, world, pair)
 
 	Started = true
 	Callbacks.warn = warnHere
@@ -159,6 +164,7 @@ function Client.start(shared: Shared, client: ClientSettings): Self
 		_rigs = rigs,
 		_renderDistance = renderDistance,
 		_sendView = Network.View.fire,
+		_stats = Network.stats,
 		_layout = layout,
 		_rates = shared.rates,
 		_simulation = shared.rates.simulation,
@@ -200,6 +206,12 @@ function Client.start(shared: Shared, client: ClientSettings): Self
 	World.setBodies(world, handle._bodies)
 
 	-- Every connection below lives for the client session
+	if rigs._steps then
+		Predict.onCorrected(function ()
+			Steps.clear(rigs, rigs._own)
+		end)
+	end
+
 	Network.Shared.on(function (hash: number, tick: number)
 		handle:_handshake(hash, tick)
 	end)
@@ -276,10 +288,31 @@ function Client.start(shared: Shared, client: ClientSettings): Self
 		handle:_frame(dt)
 	end)
 
+	-- An opted-in game finishes its camera before Last. A single view cannot check both eyes in VR.
+	if client.firstPerson.headShadow then
+		RunService:BindToRenderStep("TreadHeadShadow", Enum.RenderPriority.Last.Value, function ()
+			local own: boolean = not handle._watching and not handle._playback and not handle._refused
+			rigs._firstPerson:shadow(own and not VRService.VREnabled and Workspace.CurrentCamera or nil)
+		end)
+	end
+
 	-- The scope's handshake goes out with the first flush
 	Network.flush()
 
 	return handle
+end
+
+--- Gives the game an independent reader for its network display. Call it
+--- once when shown and again at each refresh for Tread's Volt packets and
+--- decimal kilobits per second in each direction. Only the encoded packet
+--- buffers count. The first read and a counter reset give nil, "sampling".
+--- Missing counters give nil, "unavailable". Drop the reader when hidden.
+--- @method networkStats
+--- @within Client
+--- @return NetworkReader -- A function giving the rates or a reason
+
+function Client.networkStats(self: Self): Types.NetworkReader
+	return Traffic.reader(self._stats)
 end
 
 --- The local character's state as drawn this frame, the same table until

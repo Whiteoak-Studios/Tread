@@ -28,6 +28,8 @@ return function (): (boolean, string | nil)
 		{ label = "a cap of 1", path = "perFrame.draws", value = 1 },
 		{ label = "no draws cap", path = "perFrame.draws", value = nil },
 		{ label = "no spare rigs", path = "pool", value = nil },
+		{ label = "recycle a hide", path = "pool.recycleHidden", value = true },
+		{ label = "keep a hide", path = "pool.recycleHidden", value = false },
 	}
 
 	for _, variant: Variant in taken do
@@ -46,6 +48,7 @@ return function (): (boolean, string | nil)
 		{ label = "pool as a number", path = "pool", value = 40 },
 		{ label = "a pool with no spare", path = "pool.spare", value = nil },
 		{ label = "an unknown pool key", path = "pool.extra", value = 4 },
+		{ label = "a non-boolean recycle flag", path = "pool.recycleHidden", value = 1 },
 	}
 
 	for _, key: string in KEYS do

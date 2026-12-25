@@ -96,9 +96,9 @@ end
 
 -- Every window's layer at a simulation step, timed into what the next frame holds and counted
 function Wrappers.layer(window: Window, layer: Layer, clock: () -> number): Layer
-	return function (self: any)
+	return function (self: any, dt: number?)
 		local started: number = clock()
-		layer(self)
+		layer(self, dt)
 		window.pending += clock() - started
 		window.stepping += 1
 	end
@@ -166,11 +166,11 @@ function Wrappers.build(window: Window, build: Build): Build
 	end
 end
 
--- The split's track play. A call that leaves another track playing is a switch, a rig's first track among them
+-- The split counts locomotion switches, a rig's first track among them. A turn overlays its idle track
 function Wrappers.play(window: Window, play: Play): Play
-	return function (animated: any, state: any, full: boolean, speed: number?, step: any)
+	return function (animated: any, state: any, full: boolean, speed: number?, step: any, sleeping: boolean?)
 		local playing: any = animated.playing
-		play(animated, state, full, speed, step)
+		play(animated, state, full, speed, step, sleeping)
 
 		if animated.playing ~= playing then
 			window.switching += 1

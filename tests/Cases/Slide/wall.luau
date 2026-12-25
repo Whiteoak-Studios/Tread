@@ -1,7 +1,7 @@
 --[[
     A wall takes a slide's speed as it takes a walk's, so a slide run into
     one stops a skin from its face and ends crouched on the ground, its
-    cooldown started
+    stride cleared
 --]]
 
 --!strict
@@ -18,7 +18,6 @@ return function (): (boolean, string | nil)
 	local world: any = Slides.world(settings)
 	local wall: any = Slides.wall
 	local face: number = wall.center.z + wall.size.z / 2
-	local cooldown: number = math.round(settings.slide.cooldown / world.delta)
 
 	local state: any, order: any = Slides.sprinting(world, vector.create(wall.center.x, Slides.resting, face + 9), 0)
 	Slides.crouch(state, world, order)
@@ -46,6 +45,6 @@ return function (): (boolean, string | nil)
 		Slides.is("the mode", state.mode, "Ground")
 			or Slides.is("the posture", state.posture, "Crouch")
 			or Slides.is("the speed", Slides.speed(state), 0)
-			or Slides.is("the cooldown", state.slideCooldown, cooldown)
+			or Slides.is("the stride timer", state.strideTicks, 0)
 	)
 end

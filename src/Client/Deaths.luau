@@ -94,15 +94,21 @@ function Deaths._bury(
 		late = 0
 	end
 
+	-- A newly checked-out rig can still be at another player's last position. Until its first draw, leave
+	-- the body out of Workspace and let the body's own record place it, even when the death arrived on time.
+	local rigs: RigsTypes.Rigs = self._rigs
+	if not rigs:placeOf(slot) then
+		from = nil
+	end
+
 	local distance: number = math.huge
 	if from then
 		distance = vector.magnitude(from.position - self._eye)
 	end
 
-	local rigs: RigsTypes.Rigs = self._rigs
 	local model: Model = self._models[slot]
 	local told: boolean = self._kept[slot] == nil
-	local ragdolls: boolean = distance <= self._radius and late <= self._late
+	local ragdolls: boolean = from ~= nil and distance <= self._radius and late <= self._late
 
 	if ragdolls then
 		rigs:ragdoll(slot, body, push)

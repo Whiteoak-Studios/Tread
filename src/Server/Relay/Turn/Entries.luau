@@ -8,6 +8,7 @@
 --!native
 local Block = require(script.Parent.Parent.Parent.Parent.Codec.Block)
 local Constants = require(script.Parent.Parent.Parent.Parent.Constants)
+local Retire = require(script.Parent.Retire)
 local Room = require(script.Parent.Room)
 local Store = require(script.Parent.Store)
 local Types = require(script.Parent.Parent.Config.Types.Turn)
@@ -180,6 +181,7 @@ function Entries.addHide(view: View, slot: number)
 	Out.hideCount = count
 
 	-- The viewer stops being sent the character the tick its hide is first carried
+	Retire.note(view, slot, flags)
 	flags = carry(view, slot, VISIBILITY, flags, VISIBILITY_CARRIED, view.visibilityFrom)
 	buffer.writeu16(view.flags, slot * 2, bit32.band(flags, bit32.bnot(SENT)))
 end
@@ -290,6 +292,7 @@ function Entries.addReveal(view: View, slot: number)
 	writeRecord(view, slot, 0)
 
 	-- The viewer is sent the character from the tick its reveal is first carried
+	Retire.note(view, slot, flags)
 	flags = carry(view, slot, VISIBILITY, flags, VISIBILITY_CARRIED, view.visibilityFrom)
 	buffer.writeu16(view.flags, slot * 2, bit32.bor(flags, SENT))
 end

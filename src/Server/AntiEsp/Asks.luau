@@ -103,6 +103,7 @@ local function sightOf(viewer: Viewer): (number, Sight)
 			cleared = vector.zero,
 			clearedFor = nil :: State?,
 			clearedTick = 0,
+			clearedGeometry = 0,
 			clearedChanges = 0,
 			groups = NONE,
 			group = NONE,
@@ -180,12 +181,13 @@ function Asks.isHidden(viewer: Viewer, slot: number): boolean
 	end
 
 	local pair: number = buffer.readu32(AskerTargets, slot * 4)
+	local life: number = Store.lifetime[slot + 1]
 
 	if pair == NONE then
-		pair = place(AskerIndex, AskerTargets, slot, generation, lying)
-	elseif PairLives[pair] ~= generation or PairAsked[pair] < Store.round - 1 then
+		pair = place(AskerIndex, AskerTargets, slot, life, lying)
+	elseif PairLives[pair] ~= life or PairAsked[pair] < Store.round - 1 then
 		-- A new life starts afresh, as does a pair the relay left out of its last run, which that run dropped
-		fresh(pair, generation, lying)
+		fresh(pair, life, lying)
 	elseif PairLying[pair] ~= lying then
 		rekind(pair, lying)
 	end
@@ -313,8 +315,9 @@ function Asks.passed(viewer: Viewer, slots: { number }, count: number)
 		end
 
 		if pair ~= NONE and PairAsked[pair] == Store.round - 1 then
-			if PairLives[pair] ~= generation then
-				fresh(pair, generation, lying)
+			local life: number = Store.lifetime[slot + 1]
+			if PairLives[pair] ~= life then
+				fresh(pair, life, lying)
 			elseif PairLying[pair] ~= lying then
 				rekind(pair, lying)
 			end

@@ -7,6 +7,9 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
+local Packages = ReplicatedStorage.Packages
+
+local Stages = require(Packages.Tread.Server.Stages)
 
 local Frames = require(ReplicatedStorage.Shared.Dev.Frames)
 local Lists = require(script.Parent.Lists)
@@ -15,7 +18,13 @@ local Types = require(ServerScriptService.Server.Bots.Config.Types.Run)
 local COUNTS: { string } = require(ServerScriptService.Server.Bots.Config).tick.counts
 local RELAY_COUNTS: { string } = require(ServerScriptService.Server.Bots.Config).tick.relayCounts
 local MILLISECONDS: number = Frames.MILLISECONDS -- A second's, which stage times print in
+local MEASURED: { [string]: string } = {
+	recordsSent = "measuredRecordsSent",
+	recordsCut = "measuredRecordsCut",
+	bytesOut = "measuredBytesOut",
+}
 
+type Counts = Stages.Counts
 type Memory = Types.Memory
 type Near = Types.Near
 type Samples = Types.Samples
@@ -24,26 +33,40 @@ type Stuck = Types.Stuck
 local Reads = {}
 
 --[[
-    A stats read's configured counts pushed onto samples, a relay count
-    over the read's relay runs, its ticks less the relay ticks it skipped,
-    and the rest over its ticks, then the viewer-player pairs past the
-    crowd cap over its relay runs and anti-ESP's rays over its ticks. A
-    figure whose divisor is none is left out, as a read whose ticks all
-    dropped gives, or a short one charged with relay ticks skipped before
-    it, since they count at the next run
+    Adds the relay's own counts to the dev read and takes each rate on
+    its own clock. A window measures the work of whole runs when they
+    end, even in a read with no new tick. Its raw stats keep every partial
+    count. A standalone read with no split across intervals may give
+    its starts directly. No work per run is inferred from skips
 --]]
 
-function Reads.counts(stats: { [string]: any }, samples: Samples)
-	local ticks: any, skipped: any = stats.ticks, stats.relaySkipped
-	if type(ticks) ~= "number" or type(skipped) ~= "number" then
+function Reads.counts(stats: { [string]: any }, samples: Samples, previous: Counts?, current: Counts?)
+	local ticks: any = stats.ticks
+	if type(ticks) ~= "number" then
 		return
 	end
 
+	if previous and current then
+		ticks = current.steps - previous.steps
+		stats.relayOpportunities = current.opportunities - previous.opportunities
+		stats.relayStarts = current.starts - previous.starts
+		stats.relayCompleted = current.completed - previous.completed
+		stats.relayDropped = current.dropped - previous.dropped
+		stats.relayMeasured = current.measured - previous.measured
+		stats.measuredRecordsSent = current.recordsSent - previous.recordsSent
+		stats.measuredRecordsCut = current.recordsCut - previous.recordsCut
+		stats.measuredCrowdRest = current.crowdRest - previous.crowdRest
+		stats.measuredBytesOut = current.bytesOut - previous.bytesOut
+	end
+
+	local measured: any = stats.relayMeasured or stats.relayStarts
+	local runs: number = type(measured) == "number" and measured or 0
 	for _, name: string in COUNTS do
 		local count: any = stats[name]
 		local over: number = ticks
 		if table.find(RELAY_COUNTS, name) then
-			over -= skipped
+			count = stats[MEASURED[name]] or count
+			over = runs
 		end
 
 		if type(count) == "number" and over > 0 then
@@ -52,9 +75,9 @@ function Reads.counts(stats: { [string]: any }, samples: Samples)
 	end
 
 	-- Each viewer's turn adds its candidates past the cap's size, so a relay run's is those pairs over every viewer
-	local rest: any = stats.crowdRest
-	if type(rest) == "number" and ticks - skipped > 0 then
-		Lists.push(samples, "crowdRest", rest / (ticks - skipped))
+	local rest: any = stats.measuredCrowdRest or stats.crowdRest
+	if type(rest) == "number" and runs > 0 then
+		Lists.push(samples, "crowdRest", rest / runs)
 	end
 
 	local rays: any = stats.antiEspRays

@@ -24,10 +24,10 @@ local function warnFailure(message: any)
 end
 
 -- The aim, lean and head layer and the planted legs of one rig, if it is drawn. A frozen rig shows its tracks' own pose
-local function layer(entry: Entry)
+local function layer(entry: Entry, dt: number?)
 	local animated: Animated? = entry.animated
 	if animated and entry.drawn and not entry.frozen then
-		Animate.layer(animated)
+		Animate.layer(animated, dt)
 	end
 end
 
@@ -63,13 +63,15 @@ function Tracks._animate(self: Rigs, entry: Entry): Animated
 			self:_publish(entry, marker, value)
 		end
 	)
+	local smoothing: index<Settings, "smoothing"> = settings.smoothing
+	animated.idleFeet = smoothing and smoothing.idleFeet
 	animated.waits = self._switches.cap ~= nil
 	entry.animated = animated
 
 	-- Disconnected by destroy
 	if not self._layering then
-		self._layering = RunService.PreSimulation:Connect(function ()
-			self:_layer()
+		self._layering = RunService.PreSimulation:Connect(function (dt: number)
+			self:_layer(dt)
 		end)
 	end
 
@@ -125,14 +127,14 @@ function Tracks._read(self: Rigs, id: string, animation: Animation)
 end
 
 -- The aim, lean and head layer and the planted legs of every drawn rig, the copy's included, at each simulation step
-function Tracks._layer(self: Rigs)
+function Tracks._layer(self: Rigs, dt: number?)
 	for _, entry: Entry in self._slots do
-		layer(entry)
+		layer(entry, dt)
 	end
 
 	local copy: Entry? = self._copy
 	if copy then
-		layer(copy)
+		layer(copy, dt)
 	end
 end
 
@@ -144,7 +146,8 @@ end
 
 function Tracks._publish(self: Rigs, entry: Entry, marker: string, value: string)
 	local slot: number? = entry.slot
-	if slot == nil then
+	-- A stopped track can still have a queued marker when its rig is checked out for a new slot.
+	if slot == nil or not entry.drawn or entry.frozen or entry.dying or entry.body then
 		return
 	end
 

@@ -23,7 +23,7 @@ type Outfit = Types.Outfit
 type Rigs = Types.Rigs
 type Settings = Types.Settings
 
-local Thrown: string = "" -- The last world rig's dress hook error, with its stack, which checkout raises again
+local Thrown: string = "" -- The last world rig's hook error, with its stack, which checkout raises again
 
 -- Runs where a rig hook raised an error for the owner's first-person copy, so its warning keeps the hook's stack
 local function warnCopy(message: unknown)
@@ -37,7 +37,7 @@ local function warnUndress(message: unknown)
 	warn(`A rig's undress hook threw after its dress hook did, so the rig was destroyed: {stack}`)
 end
 
--- Keeps the error a world rig's dress hook raised with the stack that raised it, taken before the stack unwinds
+-- Keeps the error a world rig's hook raised with the stack that raised it, taken before the stack unwinds
 local function keep(message: unknown)
 	Thrown = debug.traceback(tostring(message), 2)
 end
@@ -157,6 +157,7 @@ function Pool.dress(self: Rigs, slot: number, outfit: Outfit)
 	if slot == self._own then
 		local copy: Entry? = self._copy
 		if copy then
+			self._firstPerson:shadow(nil) -- Keep the caster out of the game's hooks
 			xpcall(restyle, warnCopy, settings, copy.rig, outfit, FIRST_PERSON)
 		end
 
@@ -164,6 +165,13 @@ function Pool.dress(self: Rigs, slot: number, outfit: Outfit)
 	elseif slot == self._watched then
 		self._firstPerson:refresh()
 	end
+end
+
+-- A hook can throw after attaching the item. Only a successful clear can rule out a tool left on the rig.
+local function equip(settings: Settings, entry: Entry, held: Held?)
+	entry.holding = true
+	settings.hold(entry.rig, held)
+	entry.holding = held ~= nil
 end
 
 --[[
@@ -176,16 +184,13 @@ end
 function Pool.hold(self: Rigs, slot: number, held: Held?)
 	local entry: Entry = self:_entry(slot, "hold")
 	local settings: Settings = self._settings
-	settings.hold(entry.rig, held)
-	entry.holding = held ~= nil
+	equip(settings, entry, held)
 
 	if slot == self._own then
 		local copy: Entry? = self._copy
 		if copy then
-			local holds: boolean = xpcall(settings.hold, warnCopy, copy.rig, held)
-			if holds then
-				copy.holding = held ~= nil
-			end
+			self._firstPerson:shadow(nil)
+			xpcall(equip, warnCopy, settings, copy, held)
 		end
 
 		self._firstPerson:refresh()
@@ -232,6 +237,16 @@ function Pool._disown(self: Rigs)
 	end
 end
 
+-- Called under a guard so a bad game hook cannot leave a pooled model with somebody else's equipment
+local function strip(settings: Settings, entry: Entry)
+	if entry.holding then
+		settings.hold(entry.rig, nil)
+		entry.holding = false
+	end
+
+	settings.undress(entry.rig)
+end
+
 --[[
     Stops, clears and undresses a rig no slot holds any more, then pools
     it, or destroys it once it is a body. Its requests waiting for the
@@ -243,9 +258,25 @@ function Pool._put(self: Rigs, entry: Entry)
 	local settings: Settings = self._settings
 	self:_forgo(entry)
 	self:_thaw(entry)
+	if entry.queued then
+		Entries.forget(self._queued, entry)
+		entry.queued = false
+	end
+	entry.stepping = nil
+
+	-- Clear the old placement even if the next slot has identical feet and facing. It may be a copy, or lying.
+	entry.placed = nil
+	entry.raised = nil
+	entry.lifts = false
+
+	if self._recycleHidden then
+		entry.rig.Parent = nil
+	end
+
 	entry.dying = false
 	entry.admitted = false
 	entry.state = nil
+	entry.sleeping = nil
 	entry.push = nil
 
 	local animated: Animated? = entry.animated
@@ -253,18 +284,23 @@ function Pool._put(self: Rigs, entry: Entry)
 		Animate.stop(animated)
 	end
 
-	if entry.holding then
-		settings.hold(entry.rig, nil)
-		entry.holding = false
-	end
-	settings.undress(entry.rig)
+	local clean: boolean = xpcall(strip, keep, settings, entry)
 	Entries.settle(entry)
 
 	local body: Ragdoll.Body? = entry.body
-	if body then
-		Ragdoll.stop(body)
+	if body or not clean then
+		if body then
+			Ragdoll.stop(body)
+		end
+		if animated then
+			Animate.release(animated)
+		end
 		Entries.forget(self._rigs, entry)
 		entry.rig:Destroy()
+		if not clean then
+			error(Thrown, 0)
+		end
+
 		return
 	end
 

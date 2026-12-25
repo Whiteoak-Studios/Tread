@@ -92,6 +92,7 @@ function Spawns.start(context: Context)
 	local server: ServerSettings = context.server
 	local layout: Layout = context.layout
 	local collision: Collision = Engine.casts(shared.collision)
+	-- AntiEsp.start composes both native paths with the same optional heightfield query
 	local blocked: (origin: vector, direction: vector) -> boolean = Engine.occlusion(server.antiEsp.include)
 	local occluder: (origin: vector, direction: vector) -> Instance? = Engine.occluder(server.antiEsp.include)
 

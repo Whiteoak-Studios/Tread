@@ -294,7 +294,7 @@ function Characters.relay(relayTick: number, tick: number)
 	Characters.sendOwners(relayTick)
 
 	local viewers: { Viewer } = Owners.viewers()
-	Relay.run(relayTick, viewers, States, Stepped, PlatformPlaces)
+	Relay.run(relayTick, viewers, Owners.states(), Stepped, PlatformPlaces)
 	FocusParts.move(relayTick, since, setup.focusGroups)
 end
 

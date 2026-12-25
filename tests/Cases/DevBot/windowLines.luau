@@ -47,6 +47,7 @@ local PARTS: { { string } } = {
 	{
 		`{LABEL} {POOLED}, p50/p95/p99 1.000/5.000/5.000 over 8 Heartbeats`,
 		"0 ticks deferred, 0 fallbacks",
+		"incomplete (1 lost), retained only: mean/max ms 1.875/5.000, 0 past 1/60 s, longest 0",
 	},
 	{
 		`{LABEL} Tread tick stages a tick, {SUMMED}, ms p50/p95/p99 4.000/6.000/6.000`,

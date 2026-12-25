@@ -8,6 +8,7 @@
 --!native
 local Command = require(script.Parent.Parent.Parent.Codec.Command)
 local Constants = require(script.Parent.Parent.Parent.Constants)
+local Contacts = require(script.Parent.Contacts)
 local Hash = require(script.Parent.Parent.Parent.Codec.Hash)
 local Math = require(script.Parent.Parent.Parent.Step.Math)
 local Move = require(script.Parent.Parent.Parent.Codec.Move)
@@ -84,7 +85,17 @@ function Commands.advance(run: Run, command: Command): boolean
 	State.copy(Current, Previous)
 	Store.searched = false
 
+	local drawn: { State } = world.bodies
+	if #drawn > 0 then
+		world.bodies = Contacts.bodies(world, Current)
+	end
+
 	local stepped: boolean, failure: unknown = pcall(Step.advance, Current, command, world)
+	if world.bodies ~= drawn then
+		table.clear(world.bodies)
+		world.bodies = drawn
+	end
+
 	if not stepped then
 		State.copy(Previous, Current)
 		warn(`Predict's step threw on command {command.number}: {failure}`)
@@ -224,8 +235,8 @@ function Commands.tick(run: Run)
 	end
 
 	Store.relayDue += run.share
-	if Store.relayDue >= 1 then
-		Store.relayDue -= math.floor(Store.relayDue)
+	if Store.relayDue >= (run.threshold or 1) then
+		Store.relayDue -= run.threshold or math.floor(Store.relayDue)
 		sendMove(run)
 	end
 end

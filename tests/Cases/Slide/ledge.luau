@@ -1,7 +1,6 @@
 --[[
-    A slide that leaves a ledge with no jump ends in the air with its
-    velocity and starts no cooldown, so landing with crouch held and its
-    speed still past the start slides on
+    Leaving a ledge preserves the slide's velocity but clears its stride.
+    Landing with crouch still held cannot earn a second slide
 --]]
 
 --!strict
@@ -31,7 +30,7 @@ return function (): (boolean, string | nil)
 	order.forward = 1
 	order.crouch = true
 
-	-- Off the edge with no jump: the air, the slide's own velocity for the tick kept, and no cooldown
+	-- Off the edge with no jump: the air, the slide's own velocity for the tick kept, and no stride left
 	local left: boolean = false
 	local before: number = SPEED
 	for _ = 1, LIMIT do
@@ -47,13 +46,13 @@ return function (): (boolean, string | nil)
 
 	if not left then
 		return false, `It was still on the ledge after {LIMIT} ticks`
-	elseif state.slideCooldown ~= 0 or state.jumps ~= 0 then
-		return false, `Leaving the ledge started a cooldown of {state.slideCooldown} or a jump`
+	elseif state.strideTicks ~= 0 or state.jumps ~= 0 then
+		return false, `Leaving the ledge started a stride timer of {state.strideTicks} or a jump`
 	elseif math.abs(Slides.speed(state) - (before - friction)) > QUANTUM then
 		return false, `It left the ledge at {Slides.speed(state)}, not its slide's {before} less a tick's friction`
 	end
 
-	-- It lands, then slides on from the first ground tick
+	-- It lands without a new sprint or a fresh crouch press
 	for _ = 1, LIMIT do
 		Slides.advance(state, world, order, 1)
 		if state.mode ~= "Air" then
@@ -68,7 +67,7 @@ return function (): (boolean, string | nil)
 	Slides.advance(state, world, order, 1)
 
 	return Slides.verdict(
-		Slides.is("the mode after the landing", state.mode, "Slide")
-			or Slides.is("the cooldown", state.slideCooldown, 0)
+		Slides.is("the mode after the landing", state.mode, "Ground")
+			or Slides.is("the stride timer", state.strideTicks, 0)
 	)
 end

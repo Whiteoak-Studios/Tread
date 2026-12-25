@@ -10,6 +10,7 @@ local Config = require(script.Parent.Parent.Parent.Parent.Config)
 local FirstPerson = require(script.Parent.Parent.Parent.Rigs.FirstPerson)
 local Ragdoll = require(script.Parent.Parent.Parent.Rigs.Ragdoll)
 local State = require(script.Parent.Parent.Parent.Parent.Step.State)
+local TurnSteps = require(script.Parent.Parent.Parent.Parent.Config.TurnSteps)
 
 type Animated = Animate.Animated
 type ClientSettings = Config.ClientSettings
@@ -35,17 +36,19 @@ export type Settings = {
 	rig: index<ClientSettings, "rig">,
 	joints: Joints,
 	animations: Animations,
+	read turnSteps: index<ClientSettings, "turnSteps">,
 	dress: index<ClientSettings, "dress">,
 	undress: index<ClientSettings, "undress">,
 	hold: index<ClientSettings, "hold">,
 	lod: Lod,
 	bodies: Bodies,
+	read swimPitch: index<ClientSettings, "swimPitch">,
 	firstPerson: index<ClientSettings, "firstPerson">, -- Read at each pose, so a change takes at the copy's next move
 	read spectate: Spectate?, -- Read the first time a rig is outlined, which errors without it
 	read perFrame: PerFrame?, -- Read once, by new
 	read pool: index<ClientSettings, "pool">,
 	read rigFolder: index<ClientSettings, "rigFolder">, -- Read once, by new
-	read smoothing: { read turn: number? }?, -- The owner's drawn turn's ease a second, read at each pose; 0 or none off
+	read smoothing: { read turn: number?, read idleFeet: number? }?, -- Facing ease and idle leg blend
 }
 
 export type Marker = (slot: number, marker: string, value: string) -> ()
@@ -63,9 +66,14 @@ export type Entry = {
 	outlined: boolean, -- Whether it is drawn under the spectate outline
 	placed: vector?, -- Where its last pose put its feet, nil before the first
 	facing: number,
+	swimPitch: number?, -- Forward radians at the last pose, nil while the root is upright
+	offsetYaw: number?, -- Where the camera's back points when the copy stands behind it
+	offsetBack: number?, -- The distance of that offset, nil on world rigs
+	stepping: State?, -- An idle pose awaiting this frame's turn observation and switch grant
 	target: CFrame, -- Where its root stands once the frame's move is made, which its feet plant from
 	raised: CFrame?, -- Its target the nudge higher, made at its first raise, nil from each change of target until then
 	lifts: boolean, -- Whether the frame's move puts its root at raised, on alternate frames its target holds
+	sleeping: boolean?, -- A sleeper loops the downed track even while falling
 	lying: boolean, -- Whether its last pose was in the Downed posture, which leaves its root unmoved once on its target
 	queued: boolean, -- Whether the frame's move holds its root
 	distance: number, -- Studs from the viewer at its last draw, the farthest before one
@@ -101,12 +109,14 @@ export type Gate = {
 
 export type Fields = {
 	_settings: Settings,
+	_steps: TurnSteps.Pair?, -- The two IDs and angle read once at startup, nil until another boot if absent
 	_template: Model, -- The pool's own readied clone of the game's template, which every rig is cloned from
 	_drawDistance: number,
 	_collision: Collision,
 	_world: World?, -- The world whose casts each plant reads as they stand then, nil to plant through _collision
 	_bend: number, -- The most radians of aim pitch either way a Waist takes, math.huge for no limit
 	_rootHeight: number, -- The template's root above its lowest point, so a rig's feet stand on a state's position
+	_headHeight: number, -- Studs from the root to the template's head along its up axis
 	_places: { Place },
 	_folder: Instance, -- Where rigs are drawn, the settings' rigFolder or the pool's own
 	_made: boolean, -- Whether the pool made _folder, so destroy destroys it
@@ -124,6 +134,7 @@ export type Fields = {
 	_switches: Gate, -- Track switches from one track to another
 	_draws: Gate, -- Draws that put a rig into the Workspace
 	_ragdolls: Gate, -- Ragdolls started
+	_recycleHidden: boolean, -- Whether a hidden player goes back to the pool instead of holding a pose
 	_spare: number?, -- The rigs the pool keeps built outside the Workspace, nil for none
 	_builds: number?, -- The most of those built a frame, nil for every one missing at once
 	_own: number?, -- The slot checked out as the local player's own, nil while none is
@@ -158,7 +169,7 @@ export type Pool = {
 }
 
 export type Draw = {
-	pose: (self: Rigs, slot: number, state: State, distance: number, pitch: number) -> (),
+	pose: (self: Rigs, slot: number, state: State, distance: number, pitch: number, sleeping: boolean?) -> (),
 	_draw: (
 		self: Rigs,
 		entry: Entry,
@@ -179,7 +190,7 @@ export type Tracks = {
 	turn: (self: Rigs, slot: number, headYaw: number, headPitch: number) -> (),
 	_animate: (self: Rigs, entry: Entry) -> Animated,
 	_read: (self: Rigs, id: string, animation: Animation) -> (),
-	_layer: (self: Rigs) -> (),
+	_layer: (self: Rigs, dt: number?) -> (),
 	_publish: (self: Rigs, entry: Entry, marker: string, value: string) -> (),
 	setSpeed: (self: Rigs, speed: number) -> (),
 	onMarker: (self: Rigs, callback: Marker) -> () -> (),

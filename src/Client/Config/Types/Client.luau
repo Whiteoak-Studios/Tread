@@ -13,6 +13,7 @@ local Public = require(script.Parent.Parent.Parent.Parent.Step.Public)
 local Reliable = require(script.Parent.Parent.Parent.Parent.Codec.Reliable)
 local RigsTypes = require(script.Parent.Rigs)
 local State = require(script.Parent.Parent.Parent.Parent.Step.State)
+local Traffic = require(script.Parent.Parent.Parent.Traffic)
 local Types = require(script.Parent.Parent.Parent.Parent.Types)
 
 type Collision = State.Collision
@@ -66,6 +67,7 @@ export type Fields = {
 	_rigs: RigsTypes.Rigs,
 	_renderDistance: number, -- Studs this client draws characters to, and asks the server to send them to
 	_sendView: (distance: number) -> (), -- Hands View its distance, to go at the next flush
+	_stats: Traffic.Source, -- The same Volt client that sends the owner's Moves
 	_layout: Fields.Layout, -- The game's declarations, compiled
 	_rates: PlaybackTypes.Rates, -- The shared table's rates
 	_simulation: number, -- The shared table's simulation rate, which an OwnerState's ticks count in
@@ -102,8 +104,9 @@ export type Fields = {
 	_teleported: { [{ nil }]: Teleported },
 }
 
--- The methods Client/init.luau defines: the local character's state and where a mantle would end
+-- The methods Client/init.luau defines
 export type Own = {
+	networkStats: (self: Client) -> Types.NetworkReader,
 	getState: (self: Client) -> PublicState?,
 	getMantle: (self: Client) -> Vector3?,
 }

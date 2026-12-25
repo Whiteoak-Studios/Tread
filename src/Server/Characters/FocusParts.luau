@@ -78,7 +78,7 @@ function FocusParts.move(relayTick: number, since: number, groups: number)
 		end
 
 		local character: Self? = ByKey[followed]
-		if character and character._live then
+		if character and character._live and not Store.rejected[character._slot] then
 			part.Position = Engine.toVector3(States[character._slot].position)
 		end
 	end

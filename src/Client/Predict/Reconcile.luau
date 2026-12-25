@@ -117,7 +117,7 @@ local function fits(run: Run, server: State, predicted: State, tolerance: number
 		and server.groundTicks == predicted.groundTicks
 		and server.airTicks == predicted.airTicks
 		and server.mantleTicks == predicted.mantleTicks
-		and server.slideCooldown == predicted.slideCooldown
+		and server.strideTicks == predicted.strideTicks
 		and server.mantleRise == predicted.mantleRise
 		and server.ladder == predicted.ladder
 		and same(server.fields, predicted.fields)

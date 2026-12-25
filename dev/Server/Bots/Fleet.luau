@@ -18,6 +18,7 @@ local Bot = require(ServerScriptService.Server.Bots.Bot)
 local BotTypes = require(ServerScriptService.Server.Bots.Config.Types.Bot)
 local Game = require(ServerScriptService.Server.Game)
 local Programs = require(ServerScriptService.Server.Bots.Programs)
+local Recovery = require(ServerScriptService.Server.Recovery)
 local Side = require(ServerScriptService.Server.Bots.Side)
 
 local STAGE: string = require(ServerScriptService.Server.Bots.Config).stage
@@ -138,14 +139,15 @@ function Fleet.add(plan: Plan): Entry
 		error(character, 0)
 	end
 
-	local made: boolean, bot: any =
-		pcall(Bot.new, network, context, plan.steer, plan.faults, plan.seed, Characters.stateOf(character))
+	local state = Characters.stateOf(character)
+	local made: boolean, bot: any = pcall(Bot.new, network, context, plan.steer, plan.faults, plan.seed, state)
 	if not made then
 		character:destroy()
 		Volt.removeBot(volt)
 		error(bot, 0)
 	end
 
+	Recovery.track(character, plan.at, state)
 	local entry: Entry = { volt = volt, character = character, bot = bot, group = plan.group, watching = nil }
 	table.insert(Entries, entry)
 

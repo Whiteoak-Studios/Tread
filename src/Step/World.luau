@@ -11,11 +11,12 @@ local Engine = require(script.Parent.Engine)
 local Hash = require(script.Parent.Parent.Codec.Hash)
 local Math = require(script.Parent.Math)
 local State = require(script.Parent.State)
+local Timing = require(script.Parent.Config.Timing)
 
 local LADDER_IDS: number = Constants.U16_VALUES -- The ids OwnerState's u16 ladder field holds, 0 among them meaning none
 local F64_BYTES: number = 8
 local BOX_NUMBERS: number = 15 -- A box's center, its three axes and its size, three numbers each
-local DEGREES: number = Math.DEGREES -- Radians a degree of lean
+local DEGREES: number = Math.DEGREES -- Radians a degree of lean or slope
 
 -- One box's numbers, which a ladder's id hashes, reused by every registration
 local Scratch: buffer = buffer.create(BOX_NUMBERS * F64_BYTES)
@@ -27,6 +28,7 @@ type Ladder = State.Ladder
 type Posture = State.Posture
 type Rules = State.Rules
 type Settings = State.Settings
+type Slide = State.Slide
 type State = State.State
 type Water = State.Water
 type World = State.World
@@ -58,6 +60,14 @@ function World.new(
 		error(`A world's rules must be a function, and got a {typeof(rules)}`)
 	end
 
+	local slide: Slide? = settings.slide
+	local slideNormal: number = settings.walkable
+	if slide and slide.maxSlope then
+		-- Round the cosine to a cast normal's precision so an incline exactly at the limit still qualifies
+		local normal: vector = vector.create(0, Math.cos(slide.maxSlope * DEGREES), 0)
+		slideNormal = math.max(slideNormal, normal.y)
+	end
+
 	local waists: { [Posture]: number } = {}
 	if hitShapes then
 		waists.Stand = hitShapes.Stand.waist
@@ -72,6 +82,11 @@ function World.new(
 		rules = rules,
 		isServer = isServer,
 		delta = 1 / rate,
+		rampTicks = (settings.sprintRamp or Timing.sprintRamp) * rate,
+		momentumTicks = slide and math.ceil((slide.momentum or Timing.momentum) * rate) or 0,
+		holdTicks = slide and math.ceil((slide.hold or Timing.hold) * rate) or 0,
+		slideNormal = slideNormal,
+		slideFacing = math.sqrt(1 - slideNormal * slideNormal),
 		tick = 0,
 		hitShapes = hitShapes,
 		waists = waists,

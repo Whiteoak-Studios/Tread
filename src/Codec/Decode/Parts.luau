@@ -138,7 +138,7 @@ function Parts.readOwner(data: buffer, offset: number, length: number): Decoded
 		groundTicks = state.groundTicks,
 		airTicks = state.airTicks,
 		mantleTicks = state.mantleTicks,
-		slideCooldown = state.slideCooldown,
+		strideTicks = state.strideTicks,
 		mantleRise = state.mantleRise,
 		ladder = state.ladder,
 		fields = slice(data, serverAt, serverLength), -- The server-set block

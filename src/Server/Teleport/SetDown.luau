@@ -10,7 +10,6 @@ local Connections = require(script.Parent.Parent.Connections)
 local Constants = require(script.Parent.Parent.Parent.Constants)
 local Mantle = require(script.Parent.Parent.Parent.Step.Mantle)
 local Range = require(script.Parent.Parent.Range)
-local Slide = require(script.Parent.Parent.Parent.Step.Slide)
 local State = require(script.Parent.Parent.Parent.Step.State)
 local Types = require(script.Parent.Parent.Parent.Types)
 
@@ -25,7 +24,7 @@ local SetDown = {}
 
 --[[
     Sets a body down at a destination, in this order: the position and the
-    facing, no velocity, a slide's cooldown started, the mantle ended in
+    facing, no velocity, stride cleared, the mantle ended in
     the air off the ground with both timers at 0, off any ladder or
     platform, the apex and the last ground at the destination, one more
     epoch, the exact depenetration, the queued commands dropped and the
@@ -43,11 +42,7 @@ function SetDown.place(
 	state.position = position
 	state.facing = facing
 	state.velocity = vector.zero
-
-	-- A teleport ends a slide as every end but leaving the ground does, so it starts the cooldown
-	if state.mode == "Slide" then
-		Slide.finish(state, world)
-	end
+	state.strideTicks = 0
 
 	Mantle.cancel(state)
 	state.grounded = false

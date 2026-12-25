@@ -6,7 +6,9 @@
 
 --!strict
 --!native
+local Delivery = require(script.Parent.Turn.Delivery)
 local Ports = require(script.Ports)
+local Retire = require(script.Parent.Turn.Retire)
 local Slots = require(script.Parent.Parent.Slots)
 local Store = require(script.Store)
 local Turn = require(script.Parent.Turn)
@@ -176,6 +178,12 @@ function Remote.run(shared: buffer, own: buffer): (buffer, buffer?)
 
 	Ports.setOwn(own)
 
+	-- The worker's own hand-in carries the window flag beside resend, before this round's explicit reveals
+	local measuring: boolean = bit32.btest(buffer.readu8(own, Delivery.FLAGS_AT), Delivery.FLAG)
+	if measuring or Delivery.on then
+		Delivery.reset(measuring, 0)
+	end
+
 	-- A front that lost a result starts its copies again empty, so each view this worker runs from now goes whole
 	if Wire.resend(own) then
 		table.clear(Shadows)
@@ -199,6 +207,10 @@ function Remote.run(shared: buffer, own: buffer): (buffer, buffer?)
 
 	for index: number = 1, Wire.callCount(own) do
 		local kind: number, id: number, slot: number, value: number = Wire.readCall(own, index)
+		if kind == Wire.REJECT then
+			Retire.reject(value)
+			continue
+		end
 		local key: Key = handle(id)
 
 		if kind == Wire.SHOT_NEAR then
@@ -214,7 +226,7 @@ function Remote.run(shared: buffer, own: buffer): (buffer, buffer?)
 			Shadows[key] = nil
 			Leaving[key] = true
 		else
-			error(`A relay worker's queued call is of kind 1 to 5, not {kind}`)
+			error(`A relay worker's queued call is of kind 1 to 6, not {kind}`)
 		end
 	end
 
@@ -225,6 +237,7 @@ function Remote.run(shared: buffer, own: buffer): (buffer, buffer?)
 	-- The run before's footsteps are kept while one of this run's turns follows a run its viewer was left, so long as
 	-- the world holds them, that run the last Turn filed, which a run that threw before filing never is
 	local carry: boolean = missed and Turn.filed() == header.run - 1
+	Retire.begin()
 	Turn.begin(header.run, header.tick, header.elapsed, header.wire, header.tune, carry)
 	Wire.readBodies(shared, at, World, header, Changes)
 

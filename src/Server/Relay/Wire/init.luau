@@ -26,6 +26,7 @@ local REVEAL: number = 2 -- slot
 local REVEAL_ALL: number = 3 -- the run its records' floor starts at
 local SET_DISTANCE: number = 4 -- the render distance
 local REMOVE: number = 5
+local REJECT: number = 6 -- The unwrapped run whose result the front refused
 
 -- The events of a turn, in the order its ports were called
 local SEND: number = 1
@@ -75,6 +76,7 @@ local Wire = {
 	REVEAL_ALL = REVEAL_ALL,
 	SET_DISTANCE = SET_DISTANCE,
 	REMOVE = REMOVE,
+	REJECT = REJECT,
 	SEND = SEND,
 	RELAYED = RELAYED,
 	HEARD = HEARD,

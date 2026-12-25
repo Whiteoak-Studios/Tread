@@ -25,7 +25,7 @@ return {
 	distance = { shortest = 23.5, longest = 24.5 }, -- Studs the flat slide covers
 	ready = 12, -- Ticks a landed bot waits before it is driven, past the dev rules' 0.5 s jump cooldown from its build
 	glide = 6, -- Ticks of the jump run's slide before its jump
-	watch = 10, -- Ticks the jump run's second crouch press is watched for a slide
+	watch = 10, -- Ticks to watch for an unearned slide while holding crouch after landing
 
 	waits = {
 		settle = 5, -- Seconds a bot may take to land where it is built

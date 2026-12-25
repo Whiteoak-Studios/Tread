@@ -38,7 +38,8 @@ local FAR_SPREAD: number = 200
 
 -- The digest the layout gives, which changes only with what a viewer is sent. It rests on the order Luau walks the
 -- states table in, which the relay's own order follows
-local EXPECTED: string = "c715eb39bdd60deb279e5ecfec7c900b77d234fcf790cf35a1b8c0fb73374966"
+-- Codec 2 changed only the leading version in each keyframe. The digest includes the full bytes as sent.
+local EXPECTED: string = "64e0749188966695adb91619ca6ee662712fc255a83fe94b14289991688c8ed7"
 
 type Generator = () -> number
 

@@ -40,7 +40,7 @@ type World = State.World
 
 local Slides = {}
 
--- The dev place's slide
+-- Immediate starts isolate slide physics from the timers covered by the stride cases
 local SLIDE: SlideSettings = {
 	start = 15,
 	boost = 0,
@@ -49,12 +49,13 @@ local SLIDE: SlideSettings = {
 	max = 27,
 	stop = 6,
 	steer = 60,
-	cooldown = 2,
+	hold = 0,
+	momentum = 0,
 }
 
 --[[
-    Frontier Zero's step settings with a slide, its values the dev place's
-    and any of them changed as given, a fresh table each call
+    Frontier Zero's step settings and the dev slide's physics with instant
+    timing, any value changed as given, a fresh table each call
 --]]
 
 function Slides.settings(changes: { [string]: number }?): Settings
@@ -65,7 +66,8 @@ function Slides.settings(changes: { [string]: number }?): Settings
 		(slide :: any)[key] = value
 	end
 
-	settings.slide = slide
+	local fresh: { slide: SlideSettings? } = settings :: { slide: SlideSettings? }
+	fresh.slide = slide
 
 	return settings
 end
@@ -79,25 +81,26 @@ local function block(name: string, center: vector, size: vector): Part
 end
 
 --[[
-    A ramp along Z at z, its low edge on the floor at the foot and its top
-    face rising toward +X at a tilt in degrees
+    A ramp at z, its low edge on the floor at the foot and its top face
+    rising toward +X for positive angles and toward -X for negative ones
 --]]
 
-local function ramp(name: string, z: number, tilt: number): Part
+local function ramp(name: string, z: number, tilt: number, footX: number?): Part
 	local radians: number = math.rad(tilt)
 	local along: vector = vector.create(math.cos(radians), math.sin(radians), 0)
 	local normal: vector = vector.create(-math.sin(radians), math.cos(radians), 0)
-	local foot: vector = vector.create(RAMP_FOOT_X, FLOOR, z)
+	local foot: vector = vector.create(footX or RAMP_FOOT_X, FLOOR, z)
 
 	return {
 		name = name,
-		center = foot + along * (RAMP_LENGTH / 2) - normal * (RAMP_THICKNESS / 2),
+		center = foot + along * (math.sign(tilt) * RAMP_LENGTH / 2) - normal * (RAMP_THICKNESS / 2),
 		size = vector.create(RAMP_LENGTH, RAMP_THICKNESS, RAMP_WIDTH),
 		tilt = tilt,
 	}
 end
 
 Slides.floor = FLOOR
+Slides.ramp = ramp
 Slides.resting = Math.quantize(FLOOR + SKIN) -- Feet at rest on the floor, on the quanta
 Slides.rampFoot = RAMP_FOOT_X
 Slides.ledgeDrop = LEDGE_DROP
@@ -138,13 +141,20 @@ local function free(_: RuleStep, _: Allow): number
 end
 
 --[[
-    A server's world over the fixture's parts at Frontier Zero's simulation
-    rate, with the settings given or the slide's, and the rules given or
-    ones that refuse nothing
+    A server's world over the fixture's parts at the given rate or the
+    dev rate, with the settings given or the slide's, and the rules given
+    or ones that refuse nothing
 --]]
 
-function Slides.world(settings: Settings?, rules: Rules?): World
-	return World.new(settings or Slides.settings(), SIMULATION_RATE, Casts(Slides.parts), nil, rules or free, true)
+function Slides.world(settings: Settings?, rules: Rules?, rate: number?, parts: { Part }?): World
+	return World.new(
+		settings or Slides.settings(),
+		rate or SIMULATION_RATE,
+		Casts(parts or Slides.parts),
+		nil,
+		rules or free,
+		true
+	)
 end
 
 --[[

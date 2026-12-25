@@ -147,9 +147,17 @@ function Endpoints.startSends(network: Network, shared: Shared, server: ServerSe
 	Relay.start({ shared = shared, server = server, layout = layout }, function (keys: { Key }, data: buffer)
 		network.Relay.fireList(keys, data)
 		Store.bytesOut += buffer.len(data) * #keys
+		local read: typeof(Store.readBlock) = Store.readBlock
+		if read then
+			read(keys, data, false)
+		end
 	end, function (keys: { Key }, data: buffer)
 		network.Withheld.fireList(keys, data)
 		Store.bytesOut += buffer.len(data) * #keys
+		local read: typeof(Store.readBlock) = Store.readBlock
+		if read then
+			read(keys, data, true)
+		end
 	end, function (key: Key): number
 		local sent: number, pending: number = network.traffic(key)
 

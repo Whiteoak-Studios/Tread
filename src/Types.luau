@@ -15,8 +15,23 @@ type PublicState = Public.State
 type Step = Block.Step
 type Values = State.Values
 
+-- The complete footprint before or after an authoritative edit, in world space
+export type OcclusionBounds = { cframe: CFrame, size: Vector3 }
+
 -- One of Volt's bots, which a character can belong to in place of a Player
 export type Bot = { Name: string }
+
+-- This client's Tread traffic over one interval, in packets and decimal kilobits per second
+export type NetworkRates = {
+	seconds: number,
+	packetsIn: number,
+	packetsOut: number,
+	kilobitsIn: number,
+	kilobitsOut: number,
+}
+
+-- One reader per display, with a reason in place of the rates until two readings span an interval
+export type NetworkReader = () -> (NetworkRates?, ("sampling" | "unavailable")?)
 
 -- What a character holds: whose it is, and the slot and life its methods read and write the server's bodies by
 export type CharacterFields = {

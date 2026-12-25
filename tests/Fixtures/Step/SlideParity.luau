@@ -14,7 +14,7 @@ local State = require(ReplicatedStorage.Packages.Tread.Step.State)
 local Step = require(ReplicatedStorage.Packages.Tread.Step)
 local World = require(ReplicatedStorage.Packages.Tread.Step.World)
 
-local EXPECTED: number = 4125150437 -- The hash Lune's own run gives, which every realm's run must match
+local EXPECTED: number = 3348394556 -- The hash Lune's own run gives, which every realm's run must match
 local SIMULATION_RATE: number = 20 -- Frontier Zero's rates.simulation, in Hz
 local F64_BYTES: number = 8
 local LOWEST_BIT: number = 1 -- On byte 0, which holds the lowest mantissa bits of a little-endian f64
@@ -44,7 +44,7 @@ type Leg = {
 }
 
 -- A sprint, a slide steered off its line at yaws that are no quarter turn, a jump out of it and its landing, a
--- crouched walk inside the cooldown, a stand into a sprint, and a second slide run out to its end
+-- crouched walk after landing, a stand into a sprint, and a second slide run out to its end
 local LEGS: { Leg } = {
 	{ ticks = 4, forward = 1, right = 0, yaw = 0.2, jump = false, crouch = false, sprint = true },
 	{ ticks = 1, forward = 1, right = 0, yaw = 0.2, jump = false, crouch = true, sprint = false },
@@ -163,7 +163,7 @@ function SlideParity.run(flip: boolean): (number, number)
 					state.groundHeight,
 					state.groundTicks,
 					state.airTicks,
-					state.slideCooldown,
+					state.strideTicks,
 					state.jumps,
 					state.lands,
 					flag(state.grounded),

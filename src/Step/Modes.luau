@@ -19,7 +19,6 @@ local Swim = require(script.Parent.Swim)
 local COUNTERS: number = 2 ^ Constants.COUNTER_BITS -- The jump and land counters wrap here
 local CUT: number = Constants.POSITION_QUANTUM -- How far short of its move a rise ends when cut, past float32 rounding
 
-type Allow = State.Allow
 type Command = State.Command
 type Mode = State.Mode
 type Settings = State.Settings
@@ -30,8 +29,6 @@ type World = State.World
 export type Run = (state: State, command: Command, world: World) -> ()
 
 local Modes = {}
-
-local RuleAllow: Allow = Scratch.ruleAllow -- What the rules function permits this tick
 
 --[[
     A body left standing on another's hull top slides off it outward at the
@@ -179,7 +176,16 @@ end
 
 -- Swim: the tick's move along the look from the water where the tick started
 local function swim(state: State, command: Command, world: World)
-	Swim.run(state, command, world, Scratch.surface, Scratch.moveForward, Scratch.moveRight, Scratch.speed)
+	Swim.run(
+		state,
+		command,
+		world,
+		Scratch.surface,
+		Scratch.moveForward,
+		Scratch.moveRight,
+		Scratch.speed,
+		Scratch.swimRise
+	)
 end
 
 -- Ladder: the climb, and a jump off it, which the jump counter counts
@@ -202,7 +208,12 @@ local function slide(state: State, command: Command, world: World)
 		ground(state, command, world)
 
 		return
-	elseif not command.crouch or command.pressed.sprint or state.posture ~= "Crouch" then
+	elseif
+		not command.crouch
+		or command.pressed.sprint
+		or state.posture ~= "Crouch"
+		or not Slide.continues(state, world)
+	then
 		state.mode = "Ground"
 		ground(state, command, world)
 
@@ -214,29 +225,19 @@ local function slide(state: State, command: Command, world: World)
 	local below: State? = Slide.run(state, world, steerX, steerZ, Scratch.gravity)
 
 	slideOff(state, world, below)
-	Scratch.airborne = not state.grounded
 end
 
---[[
-    Whether a ground tick starts a crouch slide: Tread's own physics and the
-    rules allowing both the slide and the crouch, the body crouched, and
-    crouch pressed, or held on the first ground tick after the air
---]]
-
-local function starts(state: State, command: Command): boolean
-	local pressed: boolean = command.pressed.crouch or (command.crouch and state.groundTicks == 1)
-
-	return Scratch.slidable and RuleAllow.slide and RuleAllow.crouch and state.posture == "Crouch" and pressed
-end
-
--- Ground: a crouch slide where one starts, its first tick run at once, and the walk otherwise
+-- A qualified crouch keeps its momentum through the hold and runs the slide's first tick once the time is up
 local function onGround(state: State, command: Command, world: World)
-	if not Scratch.jumping and starts(state, command) then
-		Scratch.began = true
-		Slide.start(state, world.settings)
-		slide(state, command, world)
+	if state.posture == "Crouch" and state.strideTicks > 0 then
+		if state.strideTicks >= world.holdTicks then
+			Slide.start(state, world.settings)
+			slide(state, command, world)
 
-		return
+			return
+		end
+
+		Scratch.targetX, Scratch.targetZ = Slide.carry(state, world, Scratch.targetX, Scratch.targetZ)
 	end
 
 	ground(state, command, world)

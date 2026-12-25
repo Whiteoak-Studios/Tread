@@ -7,6 +7,7 @@
 --!strict
 --!native
 local Constants = require(script.Parent.Parent.Parent.Constants)
+local Contacts = require(script.Parent.Contacts)
 local Math = require(script.Parent.Parent.Parent.Step.Math)
 local Sequence = require(script.Parent.Parent.Parent.Codec.Sequence)
 local State = require(script.Parent.Parent.Parent.Step.State)
@@ -60,6 +61,11 @@ function Draw.draw(): State
 
 	State.copy(Current, Drawn)
 	Drawn.position = Draw.place() + Store.correction
+	local run: Store.Run? = Store.running
+	if run and #run.world.bodies > 0 then
+		Drawn.position = Contacts.draw(run.world, Current, Drawn.position)
+	end
+
 	Drawn.facing = turned * TURN / ANGLE_STEPS
 	Drawn.eyeHeight = Math.lerp(Previous.eyeHeight, Current.eyeHeight, Store.clock)
 	Drawn.lean = Math.lerp(Previous.lean, Current.lean, Store.clock)

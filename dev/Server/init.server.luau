@@ -60,6 +60,9 @@ end
 -- names one with its verdict, on a thread of its own so the scenario's waits hold nothing else up
 if read and type(args) == "table" and type(args.scenario) == "string" then
 	task.spawn(Runner.run, args.scenario)
+else
+	local _, shared = Game.get()
+	require(ServerScriptService.Server.Practice)(shared.rates.simulation)
 end
 
 -- An execute_luau chunk's require builds fresh copies of every module, which never see the running game, so a check

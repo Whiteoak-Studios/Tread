@@ -117,6 +117,7 @@ local function enlist(key: Key, player: Player?, slot: number, generation: numbe
 	ByKey[key] = character
 	Owned[character] = connection
 	Store.setCharacter(slot, character, setup.world)
+	AntiEsp.enlist(Viewers[slot])
 
 	if player then
 		FocusParts.give(player, position, setup)

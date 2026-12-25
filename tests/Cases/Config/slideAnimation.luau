@@ -22,8 +22,7 @@ return function (): (boolean, string | nil)
 	end
 
 	local shared = Example.shared()
-	shared.step.slide =
-		{ start = 15, boost = 0, friction = 6, slope = 0.5, max = 27, stop = 6, steer = 60, cooldown = 2 }
+	shared.step.slide = { start = 15, boost = 0, friction = 6, slope = 0.5, max = 27, stop = 6, steer = 60 }
 
 	-- With one, the client's check needs it, and the server's never asks
 	local problem: string? = Example.refusal(Config.client, PATH, shared, Example.client())

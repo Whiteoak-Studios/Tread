@@ -6,6 +6,7 @@
 
 --!strict
 --!native
+local Delivery = require(script.Parent.Delivery)
 local Pending = require(script.Parent.Pending)
 local Store = require(script.Parent.Store)
 local Types = require(script.Parent.Parent.Config.Types.Turn)
@@ -124,6 +125,9 @@ function Calls.reveal(key: Key, slot: number)
 	local view: View? = Views[key]
 	if view then
 		buffer.writeu16(view.flags, slot * 2, revealAgain(view, slot, buffer.readu16(view.flags, slot * 2)))
+		if Delivery.on then
+			Delivery.forcedReveals += 1
+		end
 	end
 end
 
@@ -147,6 +151,9 @@ function Calls.revealAll(key: Key, floor: number)
 
 		if bit32.btest(flags, SENT) then
 			buffer.writeu16(view.flags, slot * 2, revealAgain(view, slot, flags))
+			if Delivery.on then
+				Delivery.forcedReveals += 1
+			end
 		elseif bit32.btest(flags, OWN) then
 			buffer.writeu16(view.flags, slot * 2, lookAgain(view, slot, flags))
 		end

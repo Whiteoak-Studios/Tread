@@ -63,10 +63,13 @@ export type Slide = {
 	boost: number, -- The studs/s it adds at the start, never past the sprint plus the boost
 	friction: number, -- The studs/s it loses each second
 	slope: number, -- The share of gravity along the ground that speeds it downhill and slows it uphill, 0 to 1
+	read maxSlope: number?, -- Degrees above level a slide accepts, up to the walkable limit
 	max: number, -- Its top speed
-	stop: number, -- The speed below which it ends, below start
+	stop: number, -- Minimum horizontal speed to continue, below start
 	steer: number, -- Degrees a second its direction turns toward the move input
-	cooldown: number, -- Seconds from a slide's end to the next start
+	read hold: number?, -- Seconds crouch must stay held after a qualifying sprint, 0.2 when omitted
+	read momentum: number?, -- Seconds of uninterrupted moving sprint before the press, 0.5 when omitted
+	read cooldown: number?, -- Deprecated. Accepted for old step tables and ignored
 }
 
 -- The shared table's step block, every key a game gives
@@ -74,6 +77,8 @@ export type Settings = {
 	gravity: number, -- Studs/s²
 	walk: number, -- The stance speeds, studs/s
 	sprint: number,
+	read sprintRamp: number?, -- Seconds to reach sprint speed from a walk, 0.5 when omitted and instant at 0
+	read sprintForwardOnly: boolean?, -- Require positive forward input on the ground and in the air
 	crouch: number,
 	swim: number,
 	swimSprint: number,
@@ -110,6 +115,7 @@ export type Settings = {
 	mantleReach: number, -- How far past the hull's front a ledge's face may stand for a mantle
 	mantleTime: number,
 	mantleArc: number, -- How far the mantle's path arches over the point where its feet clear the top
+	read mantleExclude: { Instance }?, -- The roots whose surfaces and descendants can't be mantled
 	ladderJump: number,
 	headSlide: number, -- How fast a character slides off another's head
 	lyingBox: LyingBox,

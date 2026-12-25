@@ -93,11 +93,17 @@ local function see(sight: Sight, world: World)
 	if body then
 		-- A body steps only on the world's ticks, so its eye holds until the next one
 		local tick: number = world.clock
-		if sight.clearedFor ~= body or sight.clearedTick ~= tick or sight.clearedChanges ~= changes then
+		if
+			sight.clearedFor ~= body
+			or sight.clearedTick ~= tick
+			or sight.clearedChanges ~= changes
+			or sight.clearedGeometry ~= Store.geometry
+		then
 			sight.cleared = Eye.clear(body, world)
 			sight.clearedFor = body
 			sight.clearedTick = tick
 			sight.clearedChanges = changes
+			sight.clearedGeometry = Store.geometry
 		end
 
 		eye = sight.cleared

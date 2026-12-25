@@ -7,6 +7,7 @@
 --!strict
 --!native
 local Constants = require(script.Parent.Parent.Parent.Parent.Constants)
+local Retire = require(script.Parent.Retire)
 local Sequence = require(script.Parent.Parent.Parent.Parent.Codec.Sequence)
 local Store = require(script.Parent.Store)
 local Types = require(script.Parent.Parent.Config.Types.Turn)
@@ -125,7 +126,10 @@ function Pending.settle(view: View, slot: number, flags: number, wanted: boolean
 		buffer.writeu8(view.generations, slot, generation)
 
 		if bit32.btest(flags, HIDE) then
-			if bit32.btest(flags, VISIBILITY_CARRIED) then
+			-- Only restore an actual debt. A hide that never left has no receipt to
+			-- await, and restoring it could overwrite the latest restyle's flags.
+			if not bit32.btest(flags, SENT) then
+				Retire.before(view, slot, flags)
 				return revealAgain(view, slot, flags)
 			end
 
@@ -151,6 +155,9 @@ function Pending.settle(view: View, slot: number, flags: number, wanted: boolean
 	end
 
 	if bit32.btest(flags, SENT) then
+		if bit32.btest(flags, REVEAL) then
+			Retire.before(view, slot, flags)
+		end
 		return bit32.bor(bit32.band(flags, bit32.bnot(REVEAL + VISIBILITY_CARRIED)), HIDE)
 	end
 

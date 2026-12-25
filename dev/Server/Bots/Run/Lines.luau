@@ -168,7 +168,20 @@ local function pooledLine(label: string, readout: Readout): string
 	local head: string = `{label} Tread ms a Heartbeat over every Heartbeat, less the bots' stage`
 	local split: string = `{deferred} ticks deferred, {fallbacks} fallbacks`
 
-	return `{head}, p50/p95/p99 {Lists.spread(times, FIGURE)} over {#times} Heartbeats{SEPARATOR}{split}`
+	local cost: Lists.Cost = Lists.cost(times, readout.gaps)
+	local mean: string = string.format(FIGURE, cost.mean)
+	local maximum: string = string.format(FIGURE, cost.maximum)
+	local detail: string = `mean/max ms {mean}/{maximum}, {cost.over} past 1/60 s, longest {cost.longest}`
+	if #times == 0 then
+		detail = "no frames sampled"
+	end
+
+	if readout.lost > 0 then
+		detail = `incomplete ({readout.lost} lost), retained only: {detail}`
+	end
+
+	local pooled: string = `{head}, p50/p95/p99 {Lists.spread(times, FIGURE)} over {#times} Heartbeats`
+	return `{pooled}{SEPARATOR}{split}{SEPARATOR}{detail}`
 end
 
 -- The configured counts over the window, each read's change a relay run for a relay count and a tick for the rest

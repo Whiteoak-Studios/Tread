@@ -49,7 +49,8 @@ local NPC_RUN: number = 20
 local NPCS_MOVED: number = 2
 
 -- The digest both arms give, which changes only with what a viewer is sent, and the bodies each arm's turns gather
-local EXPECTED: string = "834901db8e9e3d4b4ee8844a9eef045e547edce70a9c4c6b10be0c6937a805d7"
+-- Codec 2 changed only the leading version in each keyframe. The digest includes the full bytes as sent.
+local EXPECTED: string = "6385363d5ed4ef9a99bedc7ff9cb24a255c706ceeb7c0cb9f4f3f11f1a2e8689"
 local OWN_VISITS: number = 52894
 local WHOLE_VISITS: number = 66934
 

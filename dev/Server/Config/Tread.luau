@@ -6,6 +6,7 @@
 
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 local Packages = ReplicatedStorage.Packages
 
@@ -32,6 +33,14 @@ local FOOTSTEP_RANGE: { [string]: number } = { walk = 40, sprint = 60, jump = 60
 
 -- What anti-ESP's rays may hit, the occluders and solid terrain, typed as the list the setting takes
 local OCCLUSION: { Instance } = { Occluders, MonumentOccluders, Workspace.Terrain }
+
+-- Only an isolated Studio server may opt in. Resolve the optional private mount before Tread starts
+local RIDGE_ATTRIBUTE: string = "TreadTerrainRidge"
+local TERRAIN_BLOCKED: ((Vector3, Vector3) -> boolean)? = nil
+if Workspace:GetAttribute(RIDGE_ATTRIBUTE) == true then
+	local build = require(ServerScriptService.Server.Config.TerrainRidge)
+	TERRAIN_BLOCKED = build()
+end
 
 -- Anti-ESP's aim points, studs above the feet and across the line from the viewer, for the DevRig in its 5-stud hull;
 -- the torso's ray leads with both bodies' movement. Typed, since the points that don't lead leave lead out
@@ -155,6 +164,7 @@ return {
 		failOpen = 0.15,
 		lyingShare = 0.0005, -- Seconds of each slice kept for sleeper and body pairs while any wait
 		include = OCCLUSION,
+		terrainBlocked = TERRAIN_BLOCKED,
 		whole = true, -- The slice's timers, walks and queue drains stop at its deadline as its tests do
 	},
 

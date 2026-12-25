@@ -23,6 +23,7 @@ local BESIDE: string = require(ServerScriptService.Server.Bots.Config).tick.besi
 local MILLISECONDS: number = Frames.MILLISECONDS -- A second's, which stage times print in
 local P50: number = 0.5
 local P95: number = 0.95
+local P99: number = 0.99
 local FINISH: string = "finish" -- What the lines call the relay's finish, which a held tick's sum takes
 local PLACES: { string } = Common.PLACES
 
@@ -83,6 +84,23 @@ function Figures.figures(taken: Taken): Figures
 	put(figures, "fps", rates, FPS)
 	put(figures, "frameP50", frames, P50)
 	put(figures, "frameP95", frames, P95)
+
+	local pooled: { number } = Rings.pooled(taken.readout)
+	if #pooled > 0 or taken.readout.lost > 0 then
+		figures.pooledCount = #pooled
+		figures.pooledLost = taken.readout.lost
+	end
+
+	if #pooled > 0 then
+		local cost: Lists.Cost = Lists.cost(pooled, taken.readout.gaps)
+		figures.pooledMean = cost.mean
+		figures.pooledMax = cost.maximum
+		figures.pooledOver = cost.over
+		figures.pooledLongest = cost.longest
+		put(figures, "pooledP50", pooled, P50)
+		put(figures, "pooledP95", pooled, P95)
+		put(figures, "pooledP99", pooled, P99)
+	end
 
 	-- The heaviest place in the tick is the one whose p95 of Tread's time is largest, the first of any that tie
 	local tread: { { number } }, bots: { { number } } = Lists.byPlace(taken.readout)
@@ -151,8 +169,10 @@ function Figures.figures(taken: Taken): Figures
 	put(figures, "recordsCut", taken.rates.recordsCut, P50)
 	put(figures, "crowdRest", taken.rates.crowdRest, P50)
 	put(figures, "bytes", taken.rates.bytesOut, P50)
-	put(figures, "viewerP50", samples.viewerBytes, P50)
-	put(figures, "viewerP95", samples.viewerBytes, P95)
+	-- The server report keeps the order in which real viewers were read
+	local rolling: { number }? = samples.viewerBytes and table.clone(samples.viewerBytes)
+	put(figures, "viewerP50", rolling, P50)
+	put(figures, "viewerP95", rolling, P95)
 	total(figures, "ownerFull", samples.ownerFull)
 	total(figures, "ownerAcks", samples.ownerAcks)
 	total(figures, "ownerChecked", samples.ownerChecked)

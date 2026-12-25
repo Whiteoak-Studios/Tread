@@ -38,6 +38,7 @@ local EXPECTED: { [string]: string } = {
 	drop = `a number of degrees above 0 and below {STRAIGHT_DOWN}`,
 	cone = `a half-angle in degrees above 0 and at most {HALF_TURN}`,
 	bend = `a number of degrees above 0 and at most {UPRIGHT}`,
+	incline = `a number of degrees from 0 to {UPRIGHT}`,
 	crowd = `a whole number from 1 to {MAX_CROWD}`,
 	lyingRays = `a whole number from 1 to {LYING_RAYS}, the rays a sleeper's or body's test has`,
 	boolean = "true or false",
@@ -185,6 +186,8 @@ local function accepts(kind: string, value: any): boolean
 		return value > 0 and value <= HALF_TURN
 	elseif kind == "bend" then
 		return value > 0 and value <= UPRIGHT
+	elseif kind == "incline" then
+		return value >= 0 and value <= UPRIGHT
 	elseif kind == "crowd" then
 		return value >= 1 and value <= MAX_CROWD and value % 1 == 0
 	elseif kind == "lyingRays" then

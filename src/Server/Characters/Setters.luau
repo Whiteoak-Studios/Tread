@@ -94,6 +94,10 @@ function Setters.setMode(self: Character, mode: MoveMode)
 	local state: StepState = States[slot]
 	local previous: MoveMode = state.moveMode
 	state.moveMode = mode
+	if previous ~= mode then
+		state.strideTicks = 0
+	end
+
 	Versions[slot] += 1 -- So the next getState refills with the new mode
 
 	if previous ~= "Walk" and mode == "Walk" then
@@ -143,6 +147,7 @@ function Setters.setDowned(self: Character, downed: boolean)
 	local slot: number = self._slot
 	local state: StepState = States[slot]
 	if downed then
+		state.strideTicks = 0
 		state.posture = "Downed"
 	elseif state.posture == "Downed" then
 		state.posture = "Crouch"

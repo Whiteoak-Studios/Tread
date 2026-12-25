@@ -260,6 +260,16 @@ function Schedule.settle(pair: number, open: boolean, now: number)
 			schedule(pair, HiddenQueue, now + HiddenInterval)
 		end
 	end
+
+	-- The settled test alone supplies a check age. Creation and a change of schedule also set PairChecked
+	local bands: { [number]: boolean? }? = Store.checkBands
+	if bands and not lying then
+		local offset: vector = target.position - sight.eye
+		bands[pair] = vector.dot(offset, offset) <= NearSquared
+		if PairVerdicts[pair] == HOLD then
+			Store.holds += 1
+		end
+	end
 end
 
 --[[

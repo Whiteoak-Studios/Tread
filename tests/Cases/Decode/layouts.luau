@@ -228,7 +228,8 @@ return function (): (boolean, string | nil)
 
 	-- What the decoder refuses: a version it has no reader for, a layout it doesn't name, and what isn't a buffer
 	local refusals: { { any } } = {
-		{ "not 2", version + 1, "record", recordData },
+		{ "not 1", version - 1, "record", recordData },
+		{ "not 3", version + 1, "record", recordData },
 		{ "not ghost", version, "ghost", recordData },
 		{ "not a string", version, "record", "bytes" },
 		{ "record is 16 B, not 15", version, "record", buffer.create(15) },

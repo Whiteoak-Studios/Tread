@@ -6,10 +6,12 @@
 
 --!strict
 --!native
+local Authorization = require(script.Parent.Authorization)
 local Budget = require(script.Parent.Budget)
 local Calls = require(script.Parent.Calls)
 local Clocks = require(script.Parent.Clocks)
 local Constants = require(script.Parent.Parent.Parent.Constants)
+local Delivery = require(script.Parent.Turn.Delivery)
 local Pool = require(script.Parent.Parent.RelayWorkers.Pool)
 local Replay = require(script.Parent.Replay)
 local Store = require(script.Parent.Store)
@@ -110,6 +112,9 @@ local function land(viewers: { Viewer }): (string?, unknown)
 			Totals.cut += reader.cut
 			Totals.visited += reader.visited
 			Totals.rest += reader.rest
+			if Delivery.on and Store.run >= Delivery.from then
+				Delivery.land(reader.data)
+			end
 		end
 
 		host.round = 0
@@ -170,6 +175,14 @@ function Landing.finish(): boolean
 				return false
 			end
 		end
+	end
+
+	-- A held mutation already changed the stamp, even though its effects are deferred.
+	-- Check before opening any result. No view, mark, tap or block from this round may land.
+	if not Authorization.current(RunViewers) then
+		Authorization.rejected()
+		Landing.drop()
+		return true
 	end
 
 	-- The finish's laps begin where the round's wait ends, and under the run's budget so does its share of the measure,
@@ -281,9 +294,13 @@ function Landing.drop()
 		judge(true)
 	end
 
-	-- A worker whose round is given up may have thrown before it read the run's looks and held items
+	-- The timeout path can also abandon a revoked round before every result arrived.
+	local revoked: boolean = not Authorization.current(RunViewers)
 	for _, host: Worker in Hosts do
 		if host.round ~= 0 then
+			if revoked then
+				Wire.call(host.calls, Wire.REJECT, 0, 0, Store.run)
+			end
 			host.round = 0
 			host.resend = true
 			host.sent = 0

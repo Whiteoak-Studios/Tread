@@ -6,6 +6,7 @@
 
 --!strict
 --!native
+local Bounds = require(script.Parent.Bounds)
 local Constants = require(script.Parent.Parent.Constants)
 local Hulls = require(script.Parent.Hulls)
 local Math = require(script.Parent.Math)
@@ -32,7 +33,7 @@ type Settings = State.Settings
 type State = State.State
 type World = State.World
 
-local Collide = {}
+local Collide = { support = Sweep.support }
 
 --[[
     Moves a body by delta, the move its velocity makes this tick: on the
@@ -96,6 +97,10 @@ end
 
 local function settles(state: State, world: World, size: vector, half: number, x: number, y: number, z: number): boolean
 	local feet: vector = vector.create(Math.quantize(x), Math.quantize(y), Math.quantize(z))
+	if not Bounds.inside(feet) then
+		return false
+	end
+
 	state.position = feet
 
 	return Collide.clear(vector.create(feet.x, feet.y + half, feet.z), size, world) and not Hulls.block(state, world)

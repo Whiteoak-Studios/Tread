@@ -11,6 +11,7 @@ local Animate = require(script.Parent.Animate)
 local Entries = require(script.Parent.Entries)
 local Gates = require(script.Parent.Gates)
 local Ragdoll = require(script.Parent.Ragdoll)
+local Turns = require(script.Parent.Turns)
 local Types = require(script.Parent.Parent.Config.Types.Rigs)
 
 -- The track speed a rig holds its pose at: a dying one while its ragdoll waits for the frame's end, and a frozen one
@@ -139,6 +140,10 @@ end
 
 function Deaths._rekey(self: Rigs, entry: Entry, slot: number, body: number)
 	self:_forgo(entry)
+	local animated: Animated? = entry.animated
+	if animated then
+		Turns.cancel(animated.steps)
+	end
 	self:_thaw(entry)
 
 	if slot == self._own then
@@ -162,8 +167,9 @@ function Deaths._rekey(self: Rigs, entry: Entry, slot: number, body: number)
 end
 
 --[[
-    Freezes a slot's drawn rig where it stands, as a player anti-ESP hid
-    stays on screen, until its next pose thaws it or it is released: its
+    A recycling pool refuses a freeze so the caller releases the rig.
+    Otherwise the slot's rig stays in place until its next pose thaws
+    it or it is released. Its
     tracks hold their pose, its layer goes unwritten and its requests
     waiting for the frame's end are dropped. Its root is written as before:
     in every frame's move with the nudge, or, lying Downed at rest, in
@@ -174,7 +180,9 @@ end
 
 function Deaths.freeze(self: Rigs, slot: number): boolean
 	local entry: Entry = self:_entry(slot, "freeze")
-	if entry.frozen then
+	if self._recycleHidden then
+		return false
+	elseif entry.frozen then
 		return true
 	elseif not entry.drawn or entry.outlined or entry.body or entry.dying then
 		return false
@@ -188,6 +196,7 @@ function Deaths.freeze(self: Rigs, slot: number): boolean
 
 	local animated: Animated? = entry.animated
 	if animated then
+		Turns.cancel(animated.steps)
 		Animate.speed(animated, HELD)
 	end
 

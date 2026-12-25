@@ -25,7 +25,8 @@ local POOLED: string = `{LABEL} Tread ms a Heartbeat over every Heartbeat, less 
 
 -- Worked by hand by nearest rank: less the bots' stage the Heartbeats read 1 to 19 ms and 0.5, so of the 20, p50 is
 -- the 10th smallest, 9, p95 the 19th, 18, and p99 the 20th, 19
-local LINE: string = `{POOLED} 9.000/18.000/19.000 over 20 Heartbeats; 6 ticks deferred, 0 fallbacks`
+local HEAD: string = `{POOLED} 9.000/18.000/19.000 over 20 Heartbeats; 6 ticks deferred, 0 fallbacks`
+local LINE: string = `{HEAD}; mean/max ms 9.525/19.000, 3 past 1/60 s, longest 3`
 local POOLED_LINE: number = 3 -- Its place among the window's lines, after the line by place
 
 return function (): (boolean, string | nil)

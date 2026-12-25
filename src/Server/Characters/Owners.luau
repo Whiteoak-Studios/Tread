@@ -42,6 +42,8 @@ local States: { [number]: StepState } = Store.states
 local Links: { [number]: Connection } = Store.links
 local Viewers: { [number]: Viewer } = Store.viewers
 local Departed: { [number]: boolean } = Store.departed
+local Rejected: { [number]: boolean } = Store.rejected
+local Accepted: { [number]: StepState } = {} -- Used only on a run with an invalid state
 local ByKey: { [Key]: Self } = Store.byKey
 local RecentNumbers: buffer = Store.recentNumbers
 local RecentTicks: buffer = Store.recentTicks
@@ -125,7 +127,21 @@ local function sendOwnerState(character: Self, key: Key, connection: Connection,
 	local state: StepState = States[slot]
 	state.depth = Commands.depth(connection)
 
-	local length: number = OwnerState.write(state, OwnerScratch, 0, setup.layout, setup.limits)
+	-- The codec rejects a bad game block as well as a field outside its width. Never copy a partial write,
+	-- acknowledge it or let it stop the next owner. Sampling and transport errors keep their own stage handling.
+	local wrote: boolean, result: unknown = pcall(OwnerState.write, state, OwnerScratch, 0, setup.layout, setup.limits)
+	if not wrote then
+		if not Rejected[slot] then
+			Rejected[slot] = true
+			local at: vector = state.position
+			warn(`OwnerState rejected {key.Name} in slot {slot} at {at}. Skipping it until it encodes again. {result}`)
+			Reports.fire(key, "stage", "relay")
+		end
+		return
+	end
+
+	Rejected[slot] = nil
+	local length: number = result :: number
 	local data: buffer = OwnerBuffers[length] or buffer.create(length)
 	OwnerBuffers[length] = data
 
@@ -170,6 +186,28 @@ function Owners.send(relayTick: number, setup: Setup)
 	end
 end
 
+-- The record encoder also reads the state word and position. Keep rejected bodies out of this run on both
+-- paths, without touching authoritative state. Healthy runs still hand through the original table directly.
+function Owners.states(): { [number]: StepState }
+	if not next(Rejected) then
+		-- Drop references to the other bodies once the last rejected slot has recovered or left.
+		if next(Accepted) then
+			table.clear(Accepted)
+		end
+
+		return States
+	end
+
+	table.clear(Accepted)
+	for slot: number, state: StepState in States do
+		if not Rejected[slot] then
+			Accepted[slot] = state
+		end
+	end
+
+	return Accepted
+end
+
 --[[
     The relay stage's viewers, once a relay tick: each character whose
     player is still here, with its acknowledgments, its newest look and
@@ -181,7 +219,7 @@ function Owners.viewers(): { Viewer }
 
 	for _, character: Self in Store.characterList do
 		local slot: number = character._slot
-		if character._live and not Departed[slot] then
+		if character._live and not Departed[slot] and not Rejected[slot] then
 			local connection: Connection = Links[slot]
 			local viewer: Viewer = Viewers[slot]
 			local acknowledged: number, received: number = Commands.acknowledged(connection)

@@ -11,6 +11,7 @@ local Callbacks = require(script.Parent.Callbacks)
 local ClientPlatforms = require(script.Parent.Platforms)
 local ClientTypes = require(script.Parent.Config.Types.Client)
 local Constants = require(script.Parent.Parent.Constants)
+local Contacts = require(script.Parent.Predict.Contacts)
 local Interpolate = require(script.Parent.Interpolate)
 local Playback = require(script.Parent.Playback)
 local PlaybackTypes = require(script.Parent.Config.Types.Playback)
@@ -18,6 +19,7 @@ local Predict = require(script.Parent.Predict)
 local RigsTypes = require(script.Parent.Config.Types.Rigs)
 local Sequence = require(script.Parent.Parent.Codec.Sequence)
 local State = require(script.Parent.Parent.Step.State)
+local Steps = require(script.Parent.Rigs.Steps)
 local Types = require(script.Parent.Parent.Types)
 
 local WIRE: number = Constants.U16_VALUES -- The values a u16 wire tick holds
@@ -103,8 +105,9 @@ end
     drawn handed to the owner's prediction to block against, each frozen
     body past the render distance put away, then the pool's frame end,
     which moves every root posed, and the spawn of each kept rig that end
-    moved. Nothing in the walk over the drawn rigs makes a table. While a
-    playback runs, prediction, the render clock and the clock still run on
+    moved. Optional turn steps read the frame's base look or the actual
+    relay records once the rig has been posed. During playback,
+    prediction, the render clock and the clock still run on
     live data, unseen, no live rig is drawn and no live body is blocked
     against, and the playback sets its track speed
 --]]
@@ -118,7 +121,10 @@ function Render._frame(self: Self, dt: number)
 
 	-- The render clock moves first, so this frame's commands claim its render time and their Move reports its delay
 	Interpolate.frame(dt)
-	xpcall(Predict.frame, warnFrame, dt)
+	if not self._playback then
+		Contacts.prepare(self._bodies, dt)
+	end
+	local predicted: boolean = xpcall(Predict.frame, warnFrame, dt)
 
 	local playback: Playback? = self._playback
 	if playback then
@@ -163,6 +169,13 @@ function Render._frame(self: Self, dt: number)
 			-- The pool poses the owner's first-person copy behind its world rig with no aim pitch
 			if body then
 				rigs:pose(slot, body, vector.magnitude(body.position - eye), ownPitch)
+				if rigs._steps then
+					if predicted then
+						Steps.owner(rigs, slot, body, Predict.baseYaw())
+					else
+						Steps.clear(rigs, slot)
+					end
+				end
 			end
 
 			continue
@@ -171,6 +184,9 @@ function Render._frame(self: Self, dt: number)
 		local drawn: Slot = self._rigged[slot]
 		if slot == target and viewed then
 			rigs:pose(slot, viewed, vector.magnitude(viewed.position - eye), Playback.pitchOf(self._look))
+			if rigs._steps then
+				Steps.clear(rigs, slot)
+			end
 			table.insert(bodies, viewed)
 
 			continue
@@ -183,6 +199,9 @@ function Render._frame(self: Self, dt: number)
 		local state: StepState = self._states[slot]
 		local shown: boolean, pitch: number, headYaw: number, headPitch: number = Interpolate.pose(slot, state)
 		if not shown or not Playback.ride(state) then
+			if rigs._steps then
+				Steps.clear(rigs, slot)
+			end
 			continue
 		end
 
@@ -190,7 +209,10 @@ function Render._frame(self: Self, dt: number)
 		local turnYaw: number = math.rad(math.clamp(headYaw, -cone, cone))
 		local turnPitch: number = math.rad(math.clamp(headPitch, -cone, cone))
 		rigs:turn(slot, turnYaw, turnPitch)
-		rigs:pose(slot, state, vector.magnitude(state.position - eye), pitch)
+		rigs:pose(slot, state, vector.magnitude(state.position - eye), pitch, drawn.kind == "Sleeper")
+		if rigs._steps then
+			Steps.live(rigs, slot, state)
+		end
 
 		-- A kept rig's first pose since its reveal thaws it, and its spawn waits for the frame's end to move it
 		if self._kept[slot] then

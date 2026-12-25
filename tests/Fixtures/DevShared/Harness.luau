@@ -38,7 +38,7 @@ local Harness = {}
     what it returned with the instances and modules a case checks it by
 --]]
 
-function Harness.load(): Loaded
+function Harness.load(practice: boolean?): Loaded
 	local globals: any = Environment.load(GLOBALS)
 	local dataModel: any = globals.game
 	local workspace: any = dataModel:GetService("Workspace")
@@ -46,6 +46,14 @@ function Harness.load(): Loaded
 	local content: any = roblox.Instance.new("Folder")
 	content.Name = CONTENT
 	content.Parent = workspace
+	if practice then
+		content:SetAttribute("PracticeWaterMin", roblox.Vector3.new(0, 0, 0))
+		content:SetAttribute("PracticeWaterMax", roblox.Vector3.new(30, 10, 20))
+
+		local rock: any = roblox.Instance.new("Folder")
+		rock.Name = "PracticeRock"
+		rock.Parent = content
+	end
 
 	local scope: { [string]: any } = { game = dataModel, require = globals.require }
 	for name: string, value: any in roblox do

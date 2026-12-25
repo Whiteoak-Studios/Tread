@@ -1,147 +1,102 @@
 --[[
-    The dev game's forward-only sprint flag: on, as the module ships, only a
-    move straight ahead sprints; off, a strafe, a diagonal and a backward move
-    sprint too, while aiming and the post-shot lock still refuse it
+    The dev game's shared sprint setting through the owner's prediction and
+    the server's decoded commands, with the same rules and sprint held
 --]]
 
 --!strict
-local fs = require("@lune/fs")
-local luau = require("@lune/luau")
-local roblox: any = require("@lune/roblox") -- Its typedefs leave out the datatypes
-
-local Environment = require("../../Environment")
 local Harness = require("../../Fixtures/DevShared/Harness")
+local Predict = require("../../Fixtures/Predict/Harness")
 
-local GLOBALS: string = "tests/Fixtures/Environment/Globals.luau"
-local SOURCE: string = "dev/Shared/Config.luau"
-local FLAG_ON: string = "local FORWARD_ONLY_SPRINT: boolean = true"
-local FLAG_OFF: string = "local FORWARD_ONLY_SPRINT: boolean = false"
-local CONTENT: string = "TestContent"
-local DATATYPE: string = "^%u" -- A name Lune's library holds a Roblox datatype or Instance under
-local AIM_SPEED: number = 8 -- Studs/s aiming with an item that sets none
+local DIAGONAL: number = math.sqrt(0.5) -- A full keyboard diagonal before rounding to the wire
+local AIM_SPEED: number = 8 -- Studs/s while aiming
+local QUANTUM: number = 1 / 64 -- Velocity rounding on each horizontal axis
 local SHOT: { [string]: number } = { sequence = 1, class = 0, renderTick = 0, fraction = 0, yaw = 0, pitch = 0 }
-local SETTLED: number = 100 -- Ground ticks well past the landing lock
 
-type Rules = (step: { [string]: any }, allow: { [string]: boolean }) -> number
+type Heading = { forward: number, right: number, ticks: number }
 
--- A move by its axes, and whether the flag's rule lets it sprint
-type Heading = { label: string, forward: number, right: number, forwardOnly: boolean }
-
+-- Ticks of sprint progress after each change of direction with sprint still held
 local HEADINGS: { Heading } = {
-	{ label = "straight ahead", forward = 1, right = 0, forwardOnly = true },
-	{ label = "a strafe", forward = 0, right = 1, forwardOnly = false },
-	{ label = "a diagonal", forward = 1, right = -1, forwardOnly = false },
-	{ label = "backward", forward = -1, right = 0, forwardOnly = false },
+	{ forward = 1, right = 0, ticks = 1 },
+	{ forward = DIAGONAL, right = -DIAGONAL, ticks = 2 },
+	{ forward = DIAGONAL, right = DIAGONAL, ticks = 3 },
+	{ forward = 0, right = 1, ticks = 0 },
+	{ forward = DIAGONAL, right = DIAGONAL, ticks = 1 },
+	{ forward = 0, right = -1, ticks = 0 },
+	{ forward = DIAGONAL, right = -DIAGONAL, ticks = 1 },
+	{ forward = -1, right = 0, ticks = 0 },
+	{ forward = -DIAGONAL, right = -DIAGONAL, ticks = 0 },
+	{ forward = -DIAGONAL, right = DIAGONAL, ticks = 0 },
+	{ forward = 0.01, right = 0.5, ticks = 1 }, -- Decodes to a single forward step
+	{ forward = 0.4, right = -0.3, ticks = 2 },
+	{ forward = 0.001, right = 0.9, ticks = 0 }, -- Decodes to a pure strafe
+	{ forward = 1, right = 0, ticks = 1 },
+	{ forward = 0, right = 0, ticks = 0 },
 }
 
--- A character settled on the ground, sprint held, its rule timers past their locks, moving by the axes given
-local function newStep(forward: number, right: number): { [string]: any }
-	local pressed: { [string]: boolean } = { jump = false, crouch = false, sprint = false, aim = false }
+-- The shared setting on, off and absent, with a final aim and shot that always veto a sprint
+local function check(shared: any, enabled: boolean?): string?
+	local settings: any = table.clone(shared.step)
+	settings.sprintForwardOnly = enabled
 
-	return {
-		command = {
-			number = 0,
-			forward = forward,
-			right = right,
-			jump = false,
-			crouch = false,
-			sprint = true,
-			aim = false,
-			pressed = pressed,
-			yaw = 0,
-			pitch = 0,
-			lean = 0,
-			headYaw = 0,
-			headPitch = 0,
-			fields = { slot = 0, shots = {} },
-		},
-
-		pressed = pressed,
-		grounded = true,
-		mode = "Ground",
-		posture = "Stand",
-		airTicks = 0,
-		groundTicks = SETTLED,
-		fields = { beingRevived = false },
-		held = {},
-		block = { sinceJump = 15, sinceShot = 15 },
-		isNpc = false,
-	}
-end
-
--- Whether the rules let a step sprint, with everything Tread's physics permits
-local function sprints(rules: Rules, step: { [string]: any }): (boolean, number)
-	local allow: { [string]: boolean } = { jump = true, sprint = true, crouch = true, stand = true }
-	local cap: number = rules(step, allow)
-
-	return allow.sprint, cap
-end
-
---[[
-    The dev module's rules with its flag off: its own source with the flag's
-    one line changed, run as the harness runs it, in a fresh game with Tread
-    and the test content folder
---]]
-
-local function flagOff(): (Rules?, string?)
-	local source: string = fs.readFile(SOURCE)
-	local start: number?, finish: number? = string.find(source, FLAG_ON, 1, true)
-	if not start or not finish or string.find(source, FLAG_ON, finish + 1, true) then
-		return nil, `{SOURCE} holds "{FLAG_ON}" other than once`
+	local rig: any = Predict.new({ step = settings, rules = shared.rules })
+	local aiming: number = #HEADINGS + 1
+	local shooting: number = aiming + 1
+	rig.input = function (command: any, tick: number)
+		local heading: Heading = HEADINGS[tick] or HEADINGS[2]
+		command.forward = heading.forward
+		command.right = heading.right
+		command.sprint = true
+		command.aim = tick == aiming
+		command.fields.slot = 0
+		command.fields.shots = tick == shooting and { SHOT } or {}
 	end
 
-	local patched: string = `{string.sub(source, 1, start - 1)}{FLAG_OFF}{string.sub(source, finish + 1)}`
-	local globals: any = Environment.load(GLOBALS)
-	local dataModel: any = globals.game
+	rig.spawn()
+	for tick: number = 1, shooting do
+		rig.frames(1)
+		local state: any = rig.twin(tick)
+		local wire: any = rig.wires[tick]
+		local label: string = `Setting {enabled}, tick {tick}, axes {wire.moveZ}, {wire.moveX}`
+		if rig.checks[tick] ~= rig.hash(state) then
+			return `{label} disagreed with prediction`
+		end
 
-	local content: any = roblox.Instance.new("Folder")
-	content.Name = CONTENT
-	content.Parent = dataModel:GetService("Workspace")
+		local speed: number = vector.magnitude(state.velocity)
+		if tick >= aiming then
+			if state.sprint or state.strideTicks ~= 0 then
+				return `{label} sprinted while aiming or shooting`
+			elseif tick == aiming and math.abs(speed - AIM_SPEED) > QUANTUM then
+				return `{label} aimed at speed {speed}`
+			end
+		elseif enabled then
+			local ticks: number = HEADINGS[tick].ticks
+			if state.sprint ~= (ticks > 0) or state.strideTicks ~= ticks then
+				return `{label} gave sprint {state.sprint} after {state.strideTicks} ticks, expected {ticks}`
+			end
 
-	local scope: { [string]: any } = { game = dataModel, require = globals.require }
-	for name: string, value: any in roblox do
-		if string.match(name, DATATYPE) then
-			scope[name] = value
+			local length: number = math.sqrt(wire.moveZ ^ 2 + wire.moveX ^ 2) / rig.Constants.MOVE_STEPS
+			local share: number = ticks * rig.delta / settings.sprintRamp
+			local stance: number = rig.Math.lerp(settings.walk, settings.sprint, share)
+			if math.abs(speed - stance * math.min(1, length)) > QUANTUM then
+				return `{label} moved at {speed} with stance speed {stance}`
+			end
+		elseif not state.sprint then
+			return `{label} lost the game's unrestricted sprint`
 		end
 	end
 
-	local chunk: () -> any = luau.load(patched, { debugName = SOURCE, environment = scope })
-
-	return chunk().rules, nil
+	return nil
 end
 
 return function (): (boolean, string | nil)
-	local on: Rules = Harness.load().shared.rules
-	local off: Rules?, failure: string? = flagOff()
-	if not off then
-		return false, failure
+	local shared: any = Harness.load().shared
+	if shared.step.sprintForwardOnly ~= true then
+		return false, "The dev game left sprint direction unrestricted"
 	end
 
-	for _, heading: Heading in HEADINGS do
-		local onSprints: boolean = sprints(on, newStep(heading.forward, heading.right))
-		if onSprints ~= heading.forwardOnly then
-			return false, `With the flag on, a sprint {heading.label} was allowed {onSprints}`
-		end
-
-		local offSprints: boolean = sprints(off, newStep(heading.forward, heading.right))
-		if not offSprints then
-			return false, `With the flag off, a sprint {heading.label} was refused`
-		end
-	end
-
-	-- Off, aiming still refuses a strafe's sprint and caps the speed, and a shot still locks it
-	local aiming: { [string]: any } = newStep(0, 1)
-	aiming.command.aim = true
-	local aimSprints: boolean, aimCap: number = sprints(off, aiming)
-	if aimSprints or aimCap ~= AIM_SPEED then
-		return false, `With the flag off, an aimed strafe gave sprint {aimSprints} and a cap of {aimCap}`
-	end
-
-	local shooting: { [string]: any } = newStep(-1, 0)
-	shooting.command.fields.shots = { SHOT }
-	local shotSprints: boolean = sprints(off, shooting)
-	if shotSprints then
-		return false, "With the flag off, a backward move sprinted through the post-shot lock"
+	local problem: string? = check(shared, true) or check(shared, false) or check(shared, nil)
+	if problem then
+		return false, problem
 	end
 
 	return true, nil

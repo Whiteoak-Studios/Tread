@@ -1,5 +1,5 @@
 --[[
-    OwnerState carries the crouch slide's cooldown as a u8 at byte 38, after
+    OwnerState carries the stride timer as a u8 at byte 38, after
     the mantle's progress, in Tread's own 42 B: every value round-trips, a
     sliding state with both game blocks empty fills 44 B and decodes
 --]]
@@ -15,7 +15,7 @@ local DECODE: string = "src/Codec/Decode.luau"
 local AT: number = 38
 local OWN_BYTES: number = 42
 local EMPTY_BLOCKS: number = 2 -- The two game blocks' length prefixes, each 0
-local VERSION: number = 1
+local VERSION: number = 2
 
 return function (): (boolean, string | nil)
 	local OwnerState: any = Environment.load(OWNER_STATE)
@@ -32,27 +32,27 @@ return function (): (boolean, string | nil)
 		state.grounded = true
 		state.mantleTicks = 7
 		state.mantleRise = 2
-		state.slideCooldown = value
+		state.strideTicks = value
 
 		local bytes: number = OwnerState.write(state, data, 0, empty, Game.limits)
 		if bytes ~= OWN_BYTES + EMPTY_BLOCKS then
 			return false, `A sliding state with empty blocks filled {bytes} B, not {OWN_BYTES + EMPTY_BLOCKS}`
 		elseif buffer.readu8(data, AT) ~= value then
-			return false, `The cooldown {value} sat at byte {AT} as {buffer.readu8(data, AT)}`
+			return false, `The stride timer {value} sat at byte {AT} as {buffer.readu8(data, AT)}`
 		end
 
 		local into: { [string]: any } = State.new()
 		OwnerState.read(data, 0, bytes, into, empty, Game.limits)
-		if into.slideCooldown ~= value or into.mode ~= "Slide" then
-			return false, `The cooldown {value} read back as {into.slideCooldown}, mode {into.mode}`
+		if into.strideTicks ~= value or into.mode ~= "Slide" then
+			return false, `The stride timer {value} read back as {into.strideTicks}, mode {into.mode}`
 		elseif into.mantleTicks ~= 7 or into.mantleRise ~= 2 then
-			return false, `The fields beside the cooldown read back as {into.mantleTicks} and {into.mantleRise}`
+			return false, `The fields beside the stride timer read back as {into.mantleTicks} and {into.mantleRise}`
 		end
 	end
 
 	-- Tread's decoder gives it by name
 	local decoded: any = Decode.decode(VERSION, "owner", data)
 
-	return decoded.slideCooldown == 255 and decoded.mode == "Slide",
-		`The decoder gave a cooldown of {decoded.slideCooldown} and the mode {decoded.mode}`
+	return decoded.strideTicks == 255 and decoded.mode == "Slide",
+		`The decoder gave a stride timer of {decoded.strideTicks} and the mode {decoded.mode}`
 end

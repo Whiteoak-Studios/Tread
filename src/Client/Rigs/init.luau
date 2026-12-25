@@ -18,8 +18,10 @@ local FirstPerson = require(script.FirstPerson)
 local Gates = require(script.Gates)
 local Pool = require(script.Pool)
 local Ragdoll = require(script.Ragdoll)
+local RigHost = require(script.RigHost)
 local State = require(script.Parent.Parent.Step.State)
 local Tracks = require(script.Tracks)
+local TurnSteps = require(script.Parent.Parent.Config.TurnSteps)
 local Types = require(script.Parent.Config.Types.Rigs)
 local View = require(script.View)
 
@@ -100,12 +102,12 @@ end
 
 --[[
     The pool's own clone of the game's template, readied as every rig needs
-    it: no Humanoid, script, ball socket or no-collision pair, no part that
-    collides, is queried or is touched, the root alone anchored, and an
-    AnimationController with an Animator, so a stock R15 rig serves as it is
+    it, with no original Humanoid, script, ball socket or no-collision
+    pair. Only the root is anchored. The pool installs its own animation
+    host, and no part collides, is queried or is touched.
 --]]
 
-local function prepare(given: Model): Model
+local function prepare(given: Model, recycle: boolean): Model
 	local template: Model = given:Clone()
 	local root: BasePart? = template.PrimaryPart
 
@@ -125,13 +127,7 @@ local function prepare(given: Model): Model
 		end
 	end
 
-	-- A stock rig's Animator sits under its Humanoid, so it went with it
-	local controller: AnimationController = template:FindFirstChildOfClass("AnimationController")
-		or Instance.new("AnimationController")
-	controller.Parent = template
-	if not controller:FindFirstChildOfClass("Animator") then
-		Instance.new("Animator").Parent = controller
-	end
+	RigHost.install(template, recycle)
 
 	return template
 end
@@ -152,9 +148,16 @@ end
     @ world | the world whose casts feet are planted with in place of
     collision, read at each plant, since a platform wraps them later, and
     whose hit shapes' bend, read once here, holds every Waist's aim pitch
+    @ pair | the validated startup snapshot, absent for a disabled boot
 --]]
 
-function Rigs.new(settings: Settings, drawDistance: number, collision: Collision, world: World?): Self
+function Rigs.new(
+	settings: Settings,
+	drawDistance: number,
+	collision: Collision,
+	world: World?,
+	pair: TurnSteps.Pair?
+): Self
 	local given: Model = settings.rig
 	if typeof(given) ~= "Instance" or not given:IsA("Model") then
 		error(`Rigs.new takes a Model as the rig template, not a {typeof(given)}`, 2)
@@ -172,7 +175,9 @@ function Rigs.new(settings: Settings, drawDistance: number, collision: Collision
 		end
 	end
 
-	local template: Model = prepare(given)
+	local pool: index<Settings, "pool"> = settings.pool
+	local recycle: boolean = pool ~= nil and pool.recycleHidden == true
+	local template: Model = prepare(given, recycle)
 	local root: BasePart? = template.PrimaryPart
 	if not root then
 		error(`The rig template {template.Name} has no PrimaryPart, the root its rigs are placed by`, 2)
@@ -197,6 +202,7 @@ function Rigs.new(settings: Settings, drawDistance: number, collision: Collision
 	-- How each leg bends and where its foot sits on the template, which every rig shares
 	local places: { Place } = Animate.places(root, joints)
 	local rootHeight: number = root.CFrame.Position.Y - lowest(template)
+	local head: BasePart = (joints.Neck.Attachment1 :: Attachment).Parent :: BasePart
 
 	local folder: Instance = rigFolder or Instance.new("Folder")
 	if rigFolder == nil then
@@ -205,18 +211,19 @@ function Rigs.new(settings: Settings, drawDistance: number, collision: Collision
 	end
 
 	local perFrame: PerFrame = settings.perFrame or UNCAPPED
-	local pool: index<Settings, "pool"> = settings.pool
 	local hitShapes: State.HitShapes? = world and world.hitShapes
 	local bend: number? = hitShapes and hitShapes.bend
 
 	local fields: Fields = {
 		_settings = settings,
+		_steps = pair,
 		_template = template,
 		_drawDistance = drawDistance,
 		_collision = collision,
 		_world = world,
 		_bend = bend and math.rad(bend) or math.huge,
 		_rootHeight = rootHeight,
+		_headHeight = math.max(root.CFrame:PointToObjectSpace(head.CFrame.Position).Y, 0),
 		_places = places,
 		_folder = folder,
 		_made = rigFolder == nil,
@@ -235,6 +242,7 @@ function Rigs.new(settings: Settings, drawDistance: number, collision: Collision
 		_draws = Gates.new(perFrame.draws, EACH_FRAME),
 		_ragdolls = Gates.new(perFrame.ragdolls, UNTIL_GRANTED),
 		_spare = pool and pool.spare,
+		_recycleHidden = recycle,
 		_builds = perFrame.builds,
 		_own = nil :: number?,
 		_copy = nil :: Entry?,
@@ -322,6 +330,7 @@ end
 
 function Rigs.destroy(self: Self)
 	self._destroyed = true
+	self._firstPerson:release() -- Its head shadow may be waiting outside the rig
 
 	local layering: RBXScriptConnection? = self._layering
 	if layering then

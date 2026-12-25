@@ -246,6 +246,11 @@ function Relay.underLoad(): UnderLoad?
 	return { runs = underLoad.runs, scale = underLoad.scale }
 end
 
+-- Runs begun since start and whether the newest still has turns out on the workers
+function Relay.runs(): (number, boolean)
+	return Store.run, Store.out
+end
+
 --[[
     The running totals since start of the records the band ticks placed in
     a viewer's blocks, of those the viewer's room left out, of the bodies

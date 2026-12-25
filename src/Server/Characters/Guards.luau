@@ -6,14 +6,11 @@
 
 --!strict
 --!native
+local Bounds = require(script.Parent.Parent.Parent.Step.Bounds)
 local CharacterTypes = require(script.Parent.Parent.Config.Types.Characters)
-local Constants = require(script.Parent.Parent.Parent.Constants)
 local Engine = require(script.Parent.Parent.Parent.Step.Engine)
-local Math = require(script.Parent.Parent.Parent.Step.Math)
 local Store = require(script.Parent.Store)
 local Types = require(script.Parent.Parent.Parent.Types)
-
-local PLAY_BOUND: number = Constants.PLAY_BOUND
 
 type Character = Types.Character
 type Key = CharacterTypes.Key
@@ -87,8 +84,8 @@ function Guards.placeOf(at: CFrame, member: string, what: string): (vector, numb
 	end
 
 	local position: vector = Engine.toVector(at.Position)
-	if not (math.abs(position.x) <= PLAY_BOUND and math.abs(position.z) <= PLAY_BOUND and Math.finite(position.y)) then
-		error(`{member} takes a finite position inside the {PLAY_BOUND}-stud play bound, not {at.Position}`, 3)
+	if not Bounds.inside(position) then
+		error(Bounds.refusal(member, position), 3)
 	end
 
 	local look: Vector3 = at.LookVector

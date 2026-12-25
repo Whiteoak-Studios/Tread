@@ -7,7 +7,9 @@
 --!strict
 --!native
 local Boxes = require(script.Parent.Parent.Boxes)
+local Config = require(script.Parent.Parent.Parent.Config)
 local Constants = require(script.Parent.Parent.Parent.Constants)
+local Heightfield = require(script.Parent.Heightfield)
 local Rays = require(script.Parent.Rays)
 local Schedule = require(script.Parent.Schedule)
 local State = require(script.Parent.Parent.Parent.Step.State)
@@ -36,8 +38,7 @@ local Origins: { vector } = Store.origins
 local Ends: { vector } = Store.ends
 local Kept: Keeps = Store.kept
 
--- Whiteoak TODO: a custom terrain route's heightfield joins these rays through the game's cast wrapper once that
--- route exists; until then they meet only what blocked casts against
+local Terrain: ((vector, vector) -> boolean?)? = nil
 local Blocked: Blocked = function (_: vector, _: vector): boolean
 	error("AntiEsp casts no ray until AntiEsp.start hands it blocked")
 end
@@ -61,9 +62,24 @@ local Casts = {}
     nil or false for none, blocked's own answer when start had none
 --]]
 
-function Casts.start(blocked: Blocked, occluder: Query?)
+function Casts.start(blocked: Blocked, occluder: Query?, provider: Config.TerrainBlocked?)
+	Terrain = provider and Heightfield.new(provider) or nil
 	Blocked = blocked
 	Occluder = occluder or blocked
+end
+
+-- Normalize a native miss to false. Only a failed heightfield query returns nil
+local function castRay(origin: vector, direction: vector, native: Query): Met
+	local query = Terrain
+	if query then
+		local blocked: boolean? = query(origin, direction)
+		if blocked ~= false then
+			return blocked
+		end
+	end
+
+	Store.rays += 1
+	return native(origin, direction) or false
 end
 
 -- Whether two vectors hold the same bits: equal, with each zero's sign the same, which one over it tells apart
@@ -72,12 +88,14 @@ local function same(a: vector, b: vector): boolean
 end
 
 -- Whether any of the first count rays of this test meets no occluder, casting none past the first open one
-function Casts.anyOpen(count: number): boolean
+function Casts.anyOpen(count: number): boolean?
 	for index: number = 1, count do
 		local origin: vector = Origins[index]
-		Store.rays += 1
+		local hit: Met = castRay(origin, Ends[index] - origin, Blocked)
 
-		if not Blocked(origin, Ends[index] - origin) then
+		if hit == nil then
+			return nil
+		elseif not hit then
 			return true
 		end
 	end
@@ -137,7 +155,7 @@ end
     that ray alone asks the occluder what it met
 --]]
 
-local function recall(pair: number, count: number): boolean
+local function recall(pair: number, count: number): boolean?
 	local boxed: boolean = Kept.boxEpochs[pair] == Store.epoch
 	local at: number = (pair - 1) * BOX_BYTES
 	local first: Met = nil
@@ -149,19 +167,15 @@ local function recall(pair: number, count: number): boolean
 
 		if boxed and Boxes.crosses(Kept.boxes, at, origin, finish) then
 			Store.boxRays += 1
-		elseif cast then
-			Store.rays += 1
-
-			if not Blocked(origin, finish - origin) then
-				return true
-			end
 		else
-			Store.rays += 1
-			cast = true
-			first = Occluder(origin, finish - origin)
-
-			if not first then
+			local hit: Met = castRay(origin, finish - origin, cast and Blocked or Occluder)
+			if hit == nil then
+				return nil
+			elseif not hit then
 				return true
+			elseif not cast then
+				first = hit
+				cast = true
 			end
 		end
 	end
@@ -189,7 +203,7 @@ end
     engine ray, and the rest cast here
 --]]
 
-function Casts.remember(pair: number, world: World, now: number): boolean
+function Casts.remember(pair: number, world: World, now: number): boolean?
 	local sight: Sight = Sights[PairSights[pair]]
 	if sight.slice ~= Store.slice then
 		see(sight, world)
@@ -201,7 +215,8 @@ function Casts.remember(pair: number, world: World, now: number): boolean
 	local standing: number = Standing.stamps[slot + 1]
 
 	if
-		resting
+		Terrain == nil
+		and resting
 		and Kept.epochs[pair] == Store.epoch
 		and Kept.sights[pair] == sight.stamp
 		and Kept.slots[pair] == standing
@@ -217,7 +232,11 @@ function Casts.remember(pair: number, world: World, now: number): boolean
 	Kept.epochs[pair] = NONE
 
 	local count: number = aimRays(sight.eye, sight.drift, sight.lookAhead, target)
-	local open: boolean = recall(pair, count)
+	local open: boolean? = recall(pair, count)
+	if open == nil then
+		return nil
+	end
+
 	Kept.epochs[pair] = Store.epoch
 	Kept.opens[pair] = open
 	settle(pair, open, now)

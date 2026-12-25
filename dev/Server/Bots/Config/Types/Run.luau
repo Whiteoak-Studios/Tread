@@ -12,6 +12,7 @@ local Packages = ReplicatedStorage.Packages
 local Tread = require(Packages.Tread)
 local Volt = require(Packages.Volt)
 
+local Stages = require(Packages.Tread.Server.Stages)
 local Tick = require(Packages.Tread.Server.Tick)
 
 local BotTypes = require(ServerScriptService.Server.Bots.Config.Types.Bot)
@@ -54,6 +55,7 @@ export type Readout = {
 	flags: { number }, -- What the loop did in each, as Tick's flags
 	bots: { number }, -- Seconds of the bots' stage in each
 	through: number, -- The newest Heartbeat taken, by the loop's count
+	gaps: { [number]: boolean }?, -- First retained sample after each gap in the ring
 	lost: number, -- Heartbeats the ring no longer held when they came to be taken
 }
 
@@ -103,7 +105,9 @@ export type Made = {
 	sleepers: { Laid },
 	reports: { [string]: { [string]: number } }, -- Its bots' reports by group and kind
 	stopReports: (() -> ())?,
+	stopDiagnostics: (() -> ())?, -- Unhook the optional observation pass if the window throws
 	stopDriver: (() -> ())?, -- Takes the NPCs' driver off the bots' stage
+	stopRates: (() -> ())?, -- Stops the relay's per-run measurements
 	beats: RBXScriptConnection?, -- The window's Heartbeat samples while it runs
 	steps: RBXScriptConnection?, -- A step half's read of the tick loop's count before each Heartbeat, while it runs
 	probing: Probe?, -- The probe while it is started and not yet stopped
@@ -150,7 +154,7 @@ export type Rings = {
 }
 
 export type Reads = {
-	counts: (stats: { [string]: any }, samples: Samples) -> (),
+	counts: (stats: { [string]: any }, samples: Samples, previous: Stages.Counts?, current: Stages.Counts?) -> (),
 	memory: (last: Memory, kept: number, boxRays: number, ticks: any, rates: Samples) -> (),
 	near: (last: Near, checks: number, seconds: number, readSeconds: any, rates: Samples) -> (),
 	clocks: (stats: { [string]: any }, samples: Samples) -> (),

@@ -92,7 +92,7 @@ return function (): (boolean, string | nil)
 		"G1Walks calibration before: the line before",
 		`{island}; {started}, {held}; {rest}, and {seen}`,
 		`{steps}, {spread}, {ending}; {grounded}, {groundedSpread}; {CLAUSE}`,
-		"G1Walks steps left out: 7 began outside the island's box on X or Z; 1 walks ended early past the wire's bounds",
+		"G1Walks steps left out: 7 began outside the island's box on X or Z; 1 walks ended early at a play edge or outside the height range",
 		`{ends}: {endsOverlap}; {endsUnder}, {endsSkin}; 1 stuck reports from the step`,
 		"G1Walks calibration after: the line after",
 		"G1Walks finished in 61.2 s, 3600 Heartbeats waited",

@@ -31,6 +31,25 @@ type Probe = {
 local Engine = {}
 
 --[[
+    Whether the hit names a listed instance or one of its descendants.
+    A custom cast can name a root directly for a surface such as a
+    heightfield that has no part of its own
+--]]
+
+function Engine.listed(hit: Hit, roots: { Instance }?): boolean
+	local instance: Instance? = hit.instance
+	if roots and instance then
+		for _, root: Instance in roots do
+			if instance == root or instance:IsDescendantOf(root) then
+				return true
+			end
+		end
+	end
+
+	return false
+end
+
+--[[
     A Vector3 copied into the step's vector. The two never share a value in
     Lune, and both type checkers refuse either where the other is typed, so
     every value that crosses is copied by its components

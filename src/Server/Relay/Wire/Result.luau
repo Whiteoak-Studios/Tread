@@ -8,6 +8,7 @@
 --!native
 local Block = require(script.Parent.Parent.Parent.Parent.Codec.Block)
 local Constants = require(script.Parent.Parent.Parent.Parent.Constants)
+local Delivery = require(script.Parent.Parent.Turn.Delivery)
 local Types = require(script.Parent.Parent.Config.Types.Wire)
 
 local RECORD_BYTES: number = Constants.RECORD_BYTES
@@ -292,7 +293,7 @@ function Result.finish(
 ): buffer
 	local length: number = math.min(#failure, U16_TOP)
 	local answerCount: number = writer.answerCount
-	room(writer, answerCount + length)
+	room(writer, answerCount + length + (Delivery.on and Delivery.BYTES or 0))
 
 	bounded(math.max(writer.turns, writer.views, answerCount), "turns, views or answers")
 
@@ -324,6 +325,11 @@ function Result.finish(
 	buffer.writeu32(data, 28, answersStart)
 	buffer.writeu32(data, 32, failureStart)
 	buffer.writeu32(data, 36, rest)
+
+	if Delivery.on then
+		Delivery.write(data, at)
+		at += Delivery.BYTES
+	end
 
 	local result: buffer = buffer.create(at)
 	buffer.copy(result, 0, data, 0, at)

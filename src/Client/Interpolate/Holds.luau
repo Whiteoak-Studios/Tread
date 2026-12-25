@@ -1,6 +1,6 @@
 --[[
     What waits for the slot table to announce its generation: the newest
-    reveal, record and look entry parts of each slot, emptied for a newer
+    reveal or hide, record and look parts of each slot, emptied for a newer
     generation's and never kept for an older one's
 --]]
 
@@ -22,9 +22,10 @@ type Look = Block.Look
 
 local HoldGenerations: { [number]: number } = Store.holdGenerations
 local HoldKinds: { [number]: Kind } = Store.holdKinds
-local HoldRevealTicks: { [number]: number } = Store.holdRevealTicks
+local HoldVisibilityTicks: { [number]: number } = Store.holdVisibilityTicks
 local HoldRecordTicks: { [number]: number } = Store.holdRecordTicks
 local HoldLookTicks: { [number]: number } = Store.holdLookTicks
+local HoldHeldTicks: { [number]: number } = Store.holdHeldTicks
 local HoldLookLengths: { [number]: number } = Store.holdLookLengths
 local HoldHeldLengths: { [number]: number } = Store.holdHeldLengths
 
@@ -39,9 +40,10 @@ end
 local function clearHold(slot: number)
 	HoldGenerations[slot] = nil
 	HoldKinds[slot] = nil
-	HoldRevealTicks[slot] = nil
+	HoldVisibilityTicks[slot] = nil
 	HoldRecordTicks[slot] = nil
 	HoldLookTicks[slot] = nil
+	HoldHeldTicks[slot] = nil
 	HoldLookLengths[slot] = nil
 	HoldHeldLengths[slot] = nil
 end
@@ -67,24 +69,13 @@ function Holds.hold(slot: number, generation: number): boolean
 	return true
 end
 
--- A hide for a held generation drops the held reveal it comes after, and the record that came with it
-function Holds.unhold(slot: number, generation: number, tick: number)
-	local revealTick: number? = HoldRevealTicks[slot]
-
-	if HoldGenerations[slot] == generation and revealTick ~= nil and tick > revealTick then
-		HoldKinds[slot] = nil
-		HoldRevealTicks[slot] = nil
-		HoldRecordTicks[slot] = nil
-	end
-end
-
--- Keeps a reveal for a held generation, the newest by its block's tick
-function Holds.holdReveal(slot: number, kind: Kind, tick: number)
-	local held: number? = HoldRevealTicks[slot]
+-- Keep the newest visibility entry even when a hide (nil kind) beats the reveal it supersedes to the slot table.
+function Holds.visibility(slot: number, kind: Kind?, tick: number)
+	local held: number? = HoldVisibilityTicks[slot]
 
 	if held == nil or tick > held then
 		HoldKinds[slot] = kind
-		HoldRevealTicks[slot] = tick
+		HoldVisibilityTicks[slot] = tick
 	end
 end
 
@@ -102,17 +93,17 @@ end
 function Holds.holdLook(slot: number, tick: number, look: Look)
 	local offset: number = slot * PART_BYTES
 
-	if look.look then
+	if look.look and tick >= (HoldLookTicks[slot] or -math.huge) then
 		buffer.copy(Store.holdParts, offset + LOOK_REGION, look.lookData, look.lookAt, look.lookLength)
 		HoldLookLengths[slot] = look.lookLength
+		HoldLookTicks[slot] = tick
 	end
 
-	if look.held then
+	if look.held and tick >= (HoldHeldTicks[slot] or -math.huge) then
 		buffer.copy(Store.holdParts, offset + HELD_REGION, look.heldData, look.heldAt, look.heldLength)
 		HoldHeldLengths[slot] = look.heldLength
+		HoldHeldTicks[slot] = tick
 	end
-
-	HoldLookTicks[slot] = tick
 end
 
 return Holds

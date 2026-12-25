@@ -12,6 +12,12 @@ Tread is a public Wally package, `fadeluc-123/tread`, under the Apache-2.0 licen
 
 Each `0.x` minor is its own line under Wally's version rules, so 0.2.0 may change the API this README documents, and `CHANGELOG.md` says what changed.
 
+### Upgrading movement and recordings to codec 2
+
+Update the server and clients together. Codec 2 reuses OwnerState byte 38 (zero-based) for `strideTicks`. This byte counts consecutive moving sprint ticks while standing and eligible hold ticks while crouched. It replaces `slideCooldown` without changing the packet size or Volt schema. The handshake includes the codec version so a version 1 client cannot interpret the new timer as a cooldown. Keep the version 1 reader with any old recordings. Version 2 playback and `Tread.decode` reject version 1 data.
+
+Remove `step.slide.cooldown` when updating a game. Existing valid values are accepted and have no effect on play. Set `step.sprintRamp = 0` to retain instant ground sprint. Games with `step.slide` can set `hold = 0` for immediate entry after a qualifying sprint. Even with `momentum = 0` the character must have actually sprinted on the ground.
+
 ## Installing
 
 ### Wally
@@ -49,7 +55,7 @@ Rojo 7.7.0's serve never writes `StreamingIntegrityMode` or `UseFixedSimulation`
 
 ## Starting Tread
 
-A game passes three tables: a shared table that both entry points take, the server settings and the client settings. Build the shared table once, in a module both realms require, because the server sends a hash of it in its handshake and a client whose table hashes differently never plays.
+A game passes three tables: a shared table that both entry points take, the server settings and the client settings. Build the shared table once, in a module both realms require, because the server sends a hash of the codec version and shared settings in its handshake and a client whose table hashes differently never plays.
 
 ### The shared table
 
@@ -207,6 +213,11 @@ local clientSettings: Tread.ClientSettings = {
 	rig = Rig,
 	joints = JOINTS,
 	animations = animations,
+	turnSteps = animations.turnLeft and animations.turnRight and {
+		left = animations.turnLeft,
+		right = animations.turnRight,
+		angle = 45,
+	} or nil,
 	dress = Attire.dress,
 	undress = Attire.strip,
 	hold = HeldItem.attach,
@@ -238,13 +249,13 @@ Tread draws each frame in a render step, `TreadFrame`, at `Enum.RenderPriority.C
 
 ### Configuration
 
-Tread holds no game values and ships no default for any setting. Every gameplay number below is the game's own, and every key is required unless its line says optional. Tread's own wire and parity invariants are constants inside the package that no game sets: the codec layouts and `CODEC_VERSION`, the 1/512-stud state quantum, the 0.02-stud skin, the cap of 4 collision bumps, the ±8,192-stud play bound, the 4,096 character slots, the 127 platform ids and the byte bounds on the game's declared fields.
+Each key is required unless its line says optional. The shared sprint and slide times have defaults so the server and owner agree when a game omits them. Tread's own wire and parity invariants are constants inside the package that no game sets: the codec layouts and `CODEC_VERSION`, the 1/512-stud state quantum, the 0.02-stud skin, the cap of 4 collision bumps, the ±8,192-stud play bound, the 4,096 character slots, the 127 platform ids and the byte bounds on the game's declared fields.
 
 #### The shared table
 
 | Key | What it sets |
 |---|---|
-| `rates.simulation`, `rates.relay` | The step's rate and the relay's, in Hz. |
+| `rates.simulation`, `rates.relay` | The step's rate and the relay's in Hz. With whole rates and relay at or below simulation, owner Moves follow the same opportunities as the server from a common reset. Fractional rates retain fractional pacing. Keep 20/20 for the current history, interpolation and rewind configuration. |
 | `ticks.standIn` | The ticks a stand-in repeats held inputs for. |
 | `ticks.ahead` | How far ahead of the server a command may run before it is dropped. |
 | `ticks.queueWait` | The cap on a shot's queue wait in the rewind, in simulation ticks. |
@@ -254,6 +265,8 @@ Tread holds no game values and ships no default for any setting. Every gameplay 
 | `ticks.debt` | The time debt a frozen client keeps, at least 1 tick. |
 | `step.gravity` | Gravity, studs/s², the value the server starts with. `Workspace.Gravity` should match it. A game changes it while the server runs with `server:setGravity`, and the table keeps its own number. |
 | `step.walk`, `step.sprint`, `step.crouch` | The stance speeds, studs/s. |
+| `step.sprintRamp` | Optional. Seconds for a moving ground sprint to build linearly from walk to sprint speed. Defaults to 0.5. Zero gives full speed at once. |
+| `step.sprintForwardOnly` | Optional boolean. When true, Ground and Air require positive forward input to sprint. Forward diagonals count. False or omitted leaves direction to the game's rules. |
 | `step.swim`, `step.swimSprint`, `step.ladder`, `step.ladderSprint` | The swim and ladder speeds, studs/s. |
 | `step.jump` | A jump's upward speed, studs/s. |
 | `step.stepHeight` | The tallest step a body walks up, studs. |
@@ -280,18 +293,22 @@ Tread holds no game values and ships no default for any setting. Every gameplay 
 | `step.mantleReach` | How far, in studs, past the hull's front a ledge's face may stand for a jump press, or `client:getMantle()`, to find a mantle. Above 0, and short enough that one tick's move to the face stays under 512 studs/s. Frontier Zero uses the hull's radius, 1.39 studs. |
 | `step.mantleTime` | The mantle's duration in seconds, which must round to 1 to 255 ticks at `rates.simulation`. |
 | `step.mantleArc` | How far, in studs, the mantle's path peaks above the point where its feet clear the ledge's top; 0 or more. |
+| `step.mantleExclude` | Optional list of Instances. A face, lip or landing on a listed object or its descendants rules out the mantle and its prompt. Omit the list or give `{}` to allow all surfaces. |
 | `step.ladderJump` | The speed of a jump off a ladder, studs/s. |
 | `step.headSlide` | How fast a character slides off another's head, studs/s. |
 | `step.lyingBox` | The lying box, `{ length, width, height, lift }`, laid along the body's facing with its center `lift` above the ground. |
-| `step.slide` | Optional. The crouch slide ([The crouch slide](#the-crouch-slide)), which runs only when the table is given. Every key inside it is required. |
+| `step.slide` | Optional. The crouch slide ([The crouch slide](#the-crouch-slide)), which runs only when the table is given. The times inside it are optional. |
 | `step.slide.start` | The horizontal speed, studs/s, a body needs to start a slide. |
 | `step.slide.boost` | The studs/s a slide adds at its start, 0 or more. A start never passes the greater of the body's speed and `step.sprint` plus the boost. |
 | `step.slide.friction` | The studs/s a slide loses each second, 0 or more. |
 | `step.slide.slope` | The share of gravity along the ground, 0 to 1, that speeds a slide downhill and slows it uphill. |
+| `step.slide.maxSlope` | Optional. Steepest slope a slide accepts, in degrees from horizontal, 0 to 90. Defaults to the walkable limit. A slide always needs walkable ground. |
 | `step.slide.max` | A slide's top speed, studs/s, at least `start`. |
-| `step.slide.stop` | The speed, studs/s, below which a slide ends, below `start`. |
+| `step.slide.stop` | Minimum horizontal speed to keep sliding, in studs/s. Must be positive and below `start`. |
 | `step.slide.steer` | How fast a slide's direction turns toward the move input, degrees a second, 0 or more. |
-| `step.slide.cooldown` | The seconds from a slide's end to the next start, at most 255 ticks at `rates.simulation`. |
+| `step.slide.momentum` | Optional. Seconds of uninterrupted moving sprint before the crouch press. Defaults to 0.5. |
+| `step.slide.hold` | Optional. Seconds to hold crouch after a qualifying sprint. Defaults to 0.2. The crouched hull applies on the press. |
+| `step.slide.cooldown` | Deprecated. Older tables may still supply this value. It never delays entry. |
 | `tolerances.Ground`, `Air`, `Swim`, `Ladder`, `Rider`, `Mantle` | How far a prediction may drift in each state before the owner replays, in whole quanta of 1/512 stud. A crouch slide takes `Ground`'s. |
 | `hitShapes.Stand`, `Crouch`, `Downed` | Each posture's hit shapes: `body`, the broad capsule, `zones`, the zone capsules by name, and `waist`, the height the lean and the aim pitch tilt the upper body about. Each capsule is a `Shape` in the character's own space, feet at the origin, facing along -Z. A swimmer is hit through `Crouch`, and a sleeper through `Downed`. |
 | `hitShapes.bend` | Optional. How far from level the aim pitch bends the upper body, degrees above 0 and at most 90, on the hit shapes and the drawn rig alike. Under a limit of 40, a player looking 80° down is drawn and hit at 40°, head included, while the eye, the look and shots keep the whole pitch. A recoil kick is drawn on top of the limit. Left out, there is no limit. |
@@ -377,24 +394,31 @@ Tread holds no game values and ships no default for any setting. Every gameplay 
 | `bodies.jointLimits` | Each logical joint's ragdoll limits in degrees, `{ tilt, twistLower, twistUpper }`, a BallSocketConstraint's own three, for every joint but `Root`. |
 | `spectate.outline` | The outline a spectating moderator's client draws every other player with, through walls: `{ fill: Color3, fillTransparency: number, outline: Color3, outlineTransparency: number }`, transparencies 0 to 1. |
 | `smoothing.decay`, `smoothing.snap` | How fast the visual error offset after a correction shrinks, per second, and the correction size, in studs, that snaps. |
+| `turnSteps` | Optional. Supply two Animation objects at client start in `{ left = leftClip, right = rightClip, angle = 45 }`. Each needs a distinct nonblank AnimationId. The optional angle defaults to 45 degrees. It must be finite, greater than 0, at most 180 and round to at least one of 65,536 steps per turn. See [the rig](#the-rig). |
 | `smoothing.turn` | Optional. How fast, per second, the local player's own world rig and first-person copy ease toward their facing on the shortest arc, 0 or more. It is cosmetic: facing, the hit shapes, the eye and shots never read it. Left out or 0, the turn isn't eased. |
+| `smoothing.idleFeet` | Optional seconds to ease each idle leg on and off uneven ground. The animation keeps its keys on level ground. Zero switches contact correction immediately. Omit this to plant every contact as before. |
 | `drawDistance.desktop`, `console`, `phone`, `tablet` | The character draw distance per device class, studs. Tread reads the class once at start: console on a ten-foot interface, desktop with no touch or with a keyboard, phone on a small touch display, tablet otherwise. It is also the render distance the client starts with and sends the server, until the game calls `client:setRenderDistance`. |
 | `lod.full`, `lod.footIk`, `lod.aim` | The distances, in studs, inside which a rig animates in full, plants its feet, and shows aim pitch. Lean shows wherever a character is drawn. |
 | `firstPerson.back` | How far behind the world rig, in studs along its facing, the local player's first-person copy is drawn, 0 or more, so its torso stays behind a camera at the eye. The camera, the eye and everything the server reads stay where they are. Tune it to your rig, field of view and near plane: on Roblox's stock R15 rig at a 70° view, 1 stud kept the walking body clear of a 0.1-stud near plane, and a 0.5-stud near plane needed 1.55 looking straight down. While a rig is the copy, its model is named `FirstPersonCopy`. |
+| `swimPitch`, `firstPerson.swimPitch` | Optional forward tilt in degrees from 0 through 90 for the moving swim stroke. The first setting defaults to 0. The second overrides it on the first-person copy and otherwise inherits it. The development copy uses 90 for its upright clip. Leave an already horizontal clip at 0. Neither setting changes collision or hit zones. |
+| `firstPerson.headShadow` | Optional boolean, off unless enabled at startup. A local sphere follows the copy's hidden head to give it a round shadow without hats or hair. It leaves the scene when the camera could see it, the copy hides, the world rig shows, or the player spectates, plays a clip or uses VR. Enable this only if the camera and any shake finish in a render binding before `Enum.RenderPriority.Last`. A `PreRender` connection runs too late. The head itself must be opaque with `CastShadow` enabled, and lighting and graphics quality must support shadows. |
 | `perFrame.switches` | Optional, a whole number of 1 or more: the most track switches, from one track to another, the client's rigs make a frame. Given, a switch waits for the frame's end with its rig's track still playing, and the frame's end plays up to the cap: the switches that waited from frames before first, in the order they came, then the frame's new ones nearest first. A rig's first track plays at once, outside the cap. The frame's end is the end of the client's frame and of each `playback:render`. Left out, every switch plays at once. |
 | `perFrame.draws` | Optional, a whole number of 1 or more: the most rigs the client puts into the Workspace a frame, a rig's first draw for its slot and its return from past the draw distance alike. Given, such a draw waits out of the Workspace for the frame's end, which draws up to the cap in the same order as `perFrame.switches`. Left out, every rig is drawn at once. |
 | `perFrame.ragdolls` | Optional, a whole number of 1 or more: the most ragdolls the client starts a frame. Given, a dying rig holds its pose until the frame's end starts its ragdoll, up to the cap in the same order as `perFrame.switches`. Left out, every ragdoll starts at once. |
 | `perFrame.builds` | Optional, a whole number of 1 or more: the most spare rigs the client builds at each frame's end toward `pool.spare`. Left out, every missing spare rig is built at once. Without `pool.spare` it builds none. |
 | `pool.spare` | Optional, as a table: the rigs the pool keeps built outside the Workspace, a whole number of 1 or more, refilled at each frame's end so a burst of reveals takes rigs without cloning any. A checkout from an empty pool still builds one at once. Left out, the pool keeps none. |
+| `pool.recycleHidden` | Optional boolean. With true, a player hidden by anti-ESP returns to the pool as soon as the client commits the hide. The pool uses one render-only Humanoid with an Animator per prepared rig. The development client opts in. False or absent keeps the AnimationController and the legacy freeze. |
 
 #### How the tables are checked
 
 Each entry point checks its tables before it does anything else, and errors naming the first key missing or wrong, as `<path> expected <what>, and got <what>`.
 
+- With no `turnSteps` the client skips idle turn animations. A malformed block or an incomplete pair warns and disables only this effect. Changing the settings, editing an Animation or respawning cannot enable it during that run. Supply a complete pair on the next client start.
 - It refuses any key Tread doesn't read, a misspelled optional key included, except in the maps whose keys the game names: `hitShapes.*.zones`, `joints`, `bodies.jointLimits` and the extra `animations`.
 - It refuses NaN and both infinities for every number. Rates, durations, distances and sizes are above 0, or 0 or more where 0 has a meaning. Tick counts and tolerances are whole numbers, and ratios run from 0 to 1.
 - A speed must stay below 512 studs/s once quantized, and an eye height or `step.mantleHeight` at most 7.96875 studs, the limits of the fields OwnerState carries them in. `step.mantleReach` times `rates.simulation` is held to the same speed limit, and so is `step.slide.max`.
-- Given a slide, `step.slide.stop` must be below `start` and `max` at least `start`, and `cooldown` must round to at most 255 ticks at `rates.simulation`, the most the cooldown's `u8` counts.
+- Given a slide, `step.slide.stop` must be below `start` and `max` at least `start`.
+- `step.sprintRamp`, `step.slide.momentum` and `step.slide.hold` each take finite, nonnegative seconds up to 255 ticks at `rates.simulation`. A partial tick counts as a whole tick for the required sprint and hold. The ramp samples elapsed time at each tick, reaching full speed on the first tick at or past its duration.
 - Each pair is ordered: the second of `ticks.leadMin` and `leadMax`, `step.standable` and `walkable`, `budget.soft` and `hard`, `antiEsp.lookAheadMin` and `lookAheadMax`, `npcs.near` and `range`, `rewind.delayMin` and `delayMax`, `rewind.band` and `bandMax`, `interpolation.scaleMin` and `scaleMax`, and each joint's `twistLower` and `twistUpper` is at least the first. The second of `step.crouched` and `standing`, `step.clearance` and `clearanceStart`, `step.swimLeave` and `swimEnter`, `relevancy.enter` and `leave`, `interpolation.delay` and `delayMax`, and `bodies.minSeconds` and `maxSeconds` is above the first.
 - `tiers.bands` is a list numbered from 1 with no gap, of 1 to 8 bands, each with its `floor` at most its `aim`. `tiers.edges` is a list of one fewer, each with its `leave` above its `enter` and its `enter` above the `leave` of the edge before it.
 - `tiers.crowd`, when given, has a whole `size` from 1 to 65,535, a `rate` above 0 and a `floor` above 0 and at most `rate`.
@@ -406,7 +430,7 @@ Each entry point checks its tables before it does anything else, and errors nami
 
 A settings table built in a game's own module often needs a type there to fit Tread's under luau-lsp's new type checker. The rules below hold in luau-lsp 1.70.0 and 1.71.0.
 
-- Type each table that leaves out an optional key, since 1.71.0 refuses it untyped. Every settings table with an optional key inside it has a type named for its key: `Tread.Step`, `Tread.Collision`, `Tread.HitShapes`, `Tread.Tiers`, `Tread.Relay`, `Tread.Owner`, `Tread.AntiEsp`, `Tread.Aim` for `antiEsp.aim`, `Tread.Npcs`, `Tread.Bots`, `Tread.Smoothing` and `Tread.PerFrame`. A table typed this way fits with or without its optional keys:
+- Type each table that leaves out an optional key, since 1.71.0 refuses it untyped. Every settings table with an optional key inside it has a type named for its key: `Tread.Step`, `Tread.Collision`, `Tread.HitShapes`, `Tread.Tiers`, `Tread.Relay`, `Tread.Owner`, `Tread.AntiEsp`, `Tread.Aim` for `antiEsp.aim`, `Tread.Npcs`, `Tread.Bots`, `Tread.Smoothing`, `Tread.TurnSteps` and `Tread.PerFrame`. A table typed this way fits with or without its optional keys:
 
   ```lua
   local tiers: Tread.Tiers = {
@@ -496,6 +520,7 @@ Every member errors on a handle that has ended, but for the `destroy` that follo
 
 ### The client handle
 
+- `client:networkStats(): NetworkReader` creates an independent reader for a player's optional traffic display. Call `local read = client:networkStats()` when the player enables it, call `read()` once immediately, then call `local rates, reason = read()` at each refresh. Discard the reader when hidden. It starts no timer and sends nothing. The first read and a counter reset give `nil, "sampling"`. Missing counters give `nil, "unavailable"`. A valid interval gives a `Tread.NetworkRates` table with elapsed `seconds`, `packetsIn` and `packetsOut` in packets/s, and `kilobitsIn` and `kilobitsOut` in decimal kbit/s. Only this client's encoded Tread Volt buffers count, including Volt framing. Engine traffic, transport overhead and other scopes are outside this measurement. The dev game shows these rates on **N** or the touch **Network** button. Games can use the same reader from their own settings menu.
 - `client:getEye(): (Vector3, Vector3)` gives the cleared eye and the look, a unit vector, of whatever the client views: a playback, a spectated target, or its own body as drawn this frame. With none, it gives where the eye was last drawn, at first the origin looking along -Z. It gives what the frame found and makes no cast of its own, so every call between two frames gives the same answer, and a call inside `sample` gives the eye of the frame before.
 - `client:kick(slot: Slot, pitch: number, yaw: number, duration: number)` gives another character's drawn rig a cosmetic recoil kick, for each of its gunshots the game hears through its own gunshot relay. The pitch and yaw, in radians, are added to the rig's drawn aim within `lod.aim` and ease back to nothing over `duration` seconds, and a kick that lands on one still easing adds to it. Nothing is sent, so no other client and no hit test sees it. It does nothing for a slot with no rig drawn or for the local player's own, and errors on a value that is not a finite number or a `duration` not above 0. Pass the `Slot` that `onSpawned` handed you.
 - `client:getState(): State?` gives the local character's state as drawn this frame, the same table until the next call, or nil while it has no body.
@@ -538,7 +563,7 @@ The client runs `dress`, `undress` and `hold` each under its own `xpcall`, so a 
 
 The root re-exports every public type under its own name.
 
-- `Shared`, `ServerSettings` and `ClientSettings` are the three tables under [Configuration](#configuration). `Step`, `Collision`, `HitShapes`, `Tiers`, `Relay`, `Owner`, `AntiEsp`, `Aim`, `Npcs`, `Bots`, `Smoothing` and `PerFrame` are the tables inside them with an optional key, each named for its key ([Type-checking a game's tables](#type-checking-a-games-tables)).
+- `Shared`, `ServerSettings` and `ClientSettings` are the three tables under [Configuration](#configuration). `Step`, `Collision`, `HitShapes`, `Tiers`, `Relay`, `Owner`, `AntiEsp`, `Aim`, `Npcs`, `Bots`, `Smoothing`, `TurnSteps` and `PerFrame` are the tables inside them with an optional key, each named for its key ([Type-checking a game's tables](#type-checking-a-games-tables)).
 - `Server`, `Client` and `Playback` are the handles. `Character`, `Npc`, `Sleeper` and `Body` are the server's handles for each kind of body, and `Target` is `Character | Npc | Sleeper`.
 - `Bot` is Volt's bot, `{ Name: string }`.
 - `State` is a body's public state: `root: Vector3` (the feet, the hull's bottom center), `facing: number` (radians, along -Z at 0), `velocity: Vector3`, `grounded: boolean`, `groundNormal: Vector3` (zero off the ground), `groundMaterial: Enum.Material`, `mode: Mode`, `posture: Posture`, `moveMode: MoveMode`, `eye: Vector3` (the cleared eye), `look: Vector3`, `hullCenter: Vector3`, `standingBox: Box`, `lyingBox: Box`, `apex: number`, `platform: number` (the ridden platform's id, 0 for none), `epoch: number`, `sprint: boolean`, and `jumps: number` and `lands: number`, the 2-bit jump and land counters, which wrap at 4, so compare each read with the last.
@@ -633,30 +658,33 @@ end
 
 ### The rig
 
-Tread ships no rig. `rig` is the game's template: any R15 Model with AnimationConstraint joints, Roblox's own R15 rig as the Rig Builder makes it included. The template must be Archivable and have a PrimaryPart, its root. Tread never changes the game's model. It clones it once and readies the clone, removing every Humanoid, script, BallSocketConstraint and NoCollisionConstraint, turning off CanCollide, CanQuery and CanTouch on every part, anchoring the root alone, and adding an AnimationController with an Animator.
+Tread ships no rig. `rig` is the game's template: any R15 Model with AnimationConstraint joints, Roblox's own R15 rig as the Rig Builder makes it included. The template must be Archivable and have a PrimaryPart, its root. Tread never changes the game's model. It clones it once and readies the clone, removing every Humanoid, script, BallSocketConstraint and NoCollisionConstraint, turning off CanCollide, CanQuery and CanTouch on every part, anchoring the root alone, and installing one animation host. The default is an AnimationController with an Animator. With `pool.recycleHidden = true`, Tread uses a local Humanoid with an Animator, state evaluation, automatic scaling, auto-rotation and nameplates disabled. Movement, collisions and health remain under the same game and Tread code.
 
 `joints` names, for each of the 15 logical joints, the AnimationConstraint that is that joint in the rig, found anywhere under it and joining two parts by its attachments: `Root`, `Waist`, `Neck`, `LeftShoulder`, `LeftElbow`, `LeftWrist`, `RightShoulder`, `RightElbow`, `RightWrist`, `LeftHip`, `LeftKnee`, `LeftAnkle`, `RightHip`, `RightKnee` and `RightAnkle`.
 
-The rig has no Humanoid, so Shirt, Pants, BodyColors and `Humanoid:AddAccessory` don't work on it, and the game's `dress` hook welds each piece of a look by hand. The first-person copy is dressed with `copy` true, so the game can leave off what the copy never shows, such as the head. Each client attaches the held item to its own copy of the rig in `hold`.
+Keep clothing independent of the animation host. The default rig has no Humanoid for Shirt, Pants, BodyColors or `Humanoid:AddAccessory`. Weld each piece in the game's `dress` hook and remove it in `undress`. The first-person copy is dressed with `copy` true, so the game can leave off what the copy never shows, such as the head. Each client attaches the held item to its own copy of the rig in `hold`.
 
 Tread moves a drawn rig's root every frame, a standing rig's too: on alternate frames a still rig's root sits 0.001 studs above where it stands. In Studio, Roblox's renderer spent a long frame whenever an anchored rig that had stopped being moved was moved again, and the nudge keeps that from happening. So a game that reads a rig's `PrimaryPart.CFrame` sees it shift by that much, and whatever the game welds to the rig moves with it. A rig lying Downed, a sleeper or a body among them, is left where it lies.
 
-A player that anti-ESP hides from this client leaves a frozen body when the player's rig is drawn in Workspace at the hide. Once every ray from the viewer to an enemy is blocked, the server stops sending that enemy, and Tread keeps the enemy's rig in Workspace where it last stood, holding the pose its animations were in. Its root is written as it was before the hide: a standing rig's keeps the nudge every frame, and one lying Downed at rest is left where it lies. The player can therefore see a frozen enemy where nobody stands any more, and the body shows only what the client had already been sent. The local player's prediction walks through a frozen body, as the server's step does, since the enemy is no longer there. `onDespawned` fires at the hide. When the server shows the enemy again, `onSpawned` fires with the same rig in the frame of the rig's first pose, which moves it to the enemy's place or, past the render distance, takes it out of Workspace, so nothing a game puts on a spawned rig shows at the old place. With `relay.past` on the server, the reveal carries the enemy's last few records, so that pose normally comes on the first frame after the reveal arrives, where a reveal without them waits about the interpolation delay for it. An enemy hidden again before that pose raises neither. While it is frozen the rig stays dressed and the held item stays in its hands. A look that changed while the enemy was hidden goes on when the reveal arrives, through `undress` and then `dress` on the kept rig, and a changed held item through `hold`. With no change, `undress` next runs when the rig goes back to the pool. At `onDespawned`, switch off anything the game hung on the slot, such as a held light, because a hidden player must not show one.
+### Hiding a remote rig
 
-A frozen body goes back to the pool, with no second `onDespawned`, when:
+For a new game, try `pool = { spare = 40, recycleHidden = true }` with your own draw budget. A committed hide immediately removes the model from Workspace, cancels queued draws, drops contact, stops tracks and runs the cleanup hooks. The cached model can return for a different player. The original server visibility checks and hidden traffic policy continue unchanged. Registration and rendering are separate. `onSpawned` may run before the first pose, and `perFrame.draws` can defer that pose when a crowd comes into view.
 
-- the server says anti-ESP no longer hides the enemy, as when the enemy turns invisible or leaves this client's relevancy before the client has acknowledged the hide;
-- the enemy's slot is freed or given a new life;
-- the hidden enemy's death reaches this client;
-- the body stands farther from the eye than the render distance;
-- the client starts, switches or ends a spectate;
-- `client:play` starts a clip.
+Keep a slot-to-model mapping only until `onDespawned`. Detach external lights or effects then. Clear the held object and game-owned grip tracks in `hold(rig, nil)` and other clothing and effects in `undress`. Hooks must also work outside Workspace and tolerate a partially completed setup. A failed cleanup discards that model. A new checkout that dies before the first placement waits for its own body sample instead of ragdolling at the previous occupant's feet.
 
-Only a player whose rig is drawn in Workspace at the hide leaves a frozen body. A player past the render distance, or one whose rig still waits for its first draw, is put away with an ordinary `onDespawned`. So is an NPC, a sleeper or a body at every hide, and a player that the game hid or that left relevancy. Nothing freezes while the client spectates.
+Roblox [documents its rendering tradeoff](https://create.roblox.com/docs/performance-optimization/improve#rendering) for moving skinned parts. A Humanoid can reduce spatial cluster rebuilds at a memory cost. Profile the actual template and clothing, especially when many players disappear at once. The render host never enters the server's character model. The game should keep its own authoritative movement, health and identity independent of the local model.
+
+With recycling off, a culled player already drawn stays dressed and frozen at its last visible pose. This can leave a stationary image apparent after the viewer moves. The local player can walk through it. `onDespawned` fires when it freezes. Reappearance raises `onSpawned` on the first new pose, which can use the history in `relay.past`. Changed looks or held items are reapplied. The frozen model is released without a second despawn when the slot expires or changes life, dies, leaves range or relevancy, becomes invisible, the viewer changes spectating, or a clip starts. Players still awaiting a draw, NPCs, sleepers, bodies and players unseen during spectate return to the pool.
 
 ### Animations
 
 `animations` gives one Animation for each state Tread plays: `idle`, `walk`, `sprint`, `crouchIdle`, `crouchWalk`, `jump`, `fall`, `land`, `swimIdle`, `swim`, `climb`, `mantle`, `downed` and `crawl`, and `slide` too when the shared table gives `step.slide`. A body in the `Slide` mode plays `slide` whatever its speed. Tread owns the Animator, the track played for each state, animation level of detail and the joints' `Transform` writes. A track's markers reach the game through `client:onMarker`.
+
+Supply a prone `animations.downed` aligned with the lying hit shapes. Sleepers loop it while lying or falling. The rig restores the clip's original loop setting when the sleeper wakes or the rig returns to the pool.
+
+For `turnSteps`, key only the hips, knees and ankles. Keep both clips in place without root motion or gameplay markers. The client snapshots their IDs and the angle, then loads both on each eligible rig. It waits for both directions on the world rig and any first-person copy to load before counting turns. Check asset permissions in the consuming game.
+
+Idle, standing, grounded rigs at full detail take one non-looping step per crossing. The owner's base look drives both copies. The client uses confirmed samples for other players. A reversal preserves queued steps. Up to four can wait behind the active step. Overflow drops the oldest waiting step. Landing takes precedence, foot planting pauses during the step, and each start uses one switch grant. These clips do not produce marker callbacks, network events or changes to aim, movement or hit tests.
 
 ### Input
 
@@ -673,6 +701,8 @@ Tread reuses the command table, its lists included, so the hook allocates nothin
 ### Collision and water
 
 The shared table carries either the game's four collision functions or none of them and an include list for engine casts. They take and return plain numbers and `Vector3`s only, and a `Hit` carries `distance` beside the position, normal, material and an optional instance, since a box sweep's contact point can't give its travel. Simulation casts should meet only the game's collision geometry. `water(x, z)` gives the water surface's height at a point, or nil, and both realms must get the same answers from every one of these functions.
+
+To prevent mantling terrain, give `step.mantleExclude = { Workspace.Terrain, terrainRoot }`, where `terrainRoot` is the folder or model holding the game's custom terrain. Use the same stable roots in the same order on both sides. Keep them in the collision geometry so they still stop movement. For a custom heightfield, return its root or a descendant in `collision.sweep`'s `Hit.instance` on terrain hits. A hit with no instance matches no entry.
 
 Ladders and moving platforms register on both realms with `addLadder` and `addPlatform`, so the owner's prediction sees what the server sees. Each returns the closure that removes it.
 
@@ -727,25 +757,35 @@ end
 
 `sinceJump` is a rule-state field and `beingRevived` a server-set field the game declares.
 
+### Sprint direction
+
+Set `shared.step.sprintForwardOnly = true` on both realms to allow forward, forward-left and forward-right sprinting. The owner and server use the same decoded input. Any positive forward component counts, including partial stick input. Pure sideways, backward and idle input stop the sprint and clear its progress. Returning to forward input with sprint held starts a fresh ramp. Diagonal movement keeps the usual speed limit.
+
+The game can still veto sprint through `allow.sprint` or cap movement speed. Remove any straight-ahead check such as `command.right == 0` from your ground and air rules to let forward diagonals through. Swimming, climbing and staff movement keep their own rules.
+
 ### The crouch slide
 
-A game turns the crouch slide on by giving `step.slide` in the shared table. Without it nothing slides, `allow.slide` stays false, and the step runs exactly as before.
+Give the shared table a `step.slide` block to enable sliding. Without it, `allow.slide` stays false. The ground sprint ramp works with or without sliding. Swimming, climbing and flying keep their own speed rules.
 
-A slide starts on a ground tick when crouch is pressed, or on the first ground tick after the air while crouch is held. The body must be walking, not downed, on walkable ground and outside the cooldown, and it must carry at least `step.slide.start` studs/s across the ground into the tick. The rules function must leave both `allow.slide` and `allow.crouch` true. The slide keeps the body's direction and adds `boost` to its speed. The body stays grounded and crouched throughout, so it takes the crouched hull, eye and hit shapes, and its mode reads `"Slide"` in `RuleStep` and in `State`. Its facing still follows the look, so the player can look around while it slides.
+Crouch takes effect on the press. A quick release leaves the character free to stand wherever there is room. To slide, build `momentum` by sprinting on walkable ground with movement input, reach `start` studs/s horizontally, then press and hold crouch for `hold` seconds. The sprint ramp and the qualifying sprint run together. At 20 Hz the defaults take 10 moving sprint ticks followed by 4 held crouch ticks. The press counts as the first held tick. An early press gives a normal crouch for the entire hold.
+
+During a qualified hold the body keeps its actual horizontal speed, takes the same limited turn toward the move input as a slide and collides in its crouched hull. The game must keep `allow.slide` and `allow.crouch` true. Releasing crouch, stopping movement input, losing speed below `start`, reaching a restrictive speed cap or leaving the ground cancels the hold. Keeping crouch down cannot restart it.
+
+The slide begins with `boost` and the first tick of slide physics. The crouched hull, eye and hit shapes stay in effect. The mode reads `"Slide"` in `RuleStep` and `State`. The character's facing still follows the look.
 
 Each tick of a slide runs in this order:
 
 1. A jump press first tries a mantle, as it does on the ground, and otherwise jumps. The body leaves with its horizontal velocity held to `max`.
 2. Letting go of crouch or pressing sprint hands the tick to the walk, and the posture follows the usual stand rule.
-3. The slope adds `slope` times gravity's share along the ground, so a downhill speeds the slide up and an uphill slows it.
+3. The body must still carry at least `stop` horizontally on ground within `maxSlope`. Then `slope` applies a share of gravity along the ground, speeding the slide downhill and slowing it uphill.
 4. Friction takes `friction` studs/s off its speed each second.
 5. Its direction turns toward the move input by at most `steer` degrees a second, and its speed stays the same.
 6. Its speed is held to `max`. The rules function's speed cap doesn't bound a slide.
 7. The body moves through the walk's own collide-and-slide, step-up and ground snap, so a wall stops a slide as it stops a walk.
 
-A slide ends crouched on the ground once its speed falls below `stop`, or on footing too steep to walk. Going down, a move mode change, entering water, mounting a ladder and starting a mantle end it too, and every one of these ends starts the cooldown, `cooldown` seconds counted in whole ticks. Leaving the ground with no jump turns the slide into a fall that starts no cooldown, so a body that lands with crouch held and enough speed slides on. A teleport ends a slide as it ends a mantle, dropping the body into the air.
+The slope limit applies to entry, the crouch hold and the slide. For example, `maxSlope = 35` lets a slide build speed down a 25° hill and ends it on a 40° slope. A steep face that blocks the slide can end it even while the ground underfoot stays level. A step the hull clears or a glancing contact can leave it sliding. The speed check runs again after collision and after rounding the velocity for owner replay.
 
-With Frontier Zero's speeds and the dev place's slide (start 15, boost 0, friction 6, slope 0.5, max 27, stop 6, steer 60 and cooldown 2), only a sprint starts one. On flat ground a slide from a sprint runs from 18 to below 6 studs/s in 41 ticks at 20 Hz and covers about 24 studs. A 10° downhill holds its speed within half a stud a second, and a 25° downhill reaches the top speed. On a 30° downhill the walk's ground snap loses the ground at about 25 studs/s, so the body leaves it before the top speed.
+On the ground a canceled slide leaves the body crouched. Going down, changing move mode, entering water, mounting a ladder and starting a mantle also end a slide. Leaving the ground turns the slide into a fall. Teleporting clears all sprint and hold progress. After any exit, a new slide needs another qualifying sprint and crouch press.
 
 ### Declared fields
 
@@ -829,7 +869,7 @@ Tread handles its own networking under its own Volt scope, `Tread`. The repo com
   - A character that dies or is destroyed there is left out of that tick's run, though its OwnerState and history sample for the tick have gone.
   - Make such a call from a game stage added after `simulate` to keep the history, the OwnerState and the records in step, since that stage runs on the tick's own Heartbeat before all three.
 - Tread handles its own Volt failures, so they never reach the game, and reports each one through `server:onReport`.
-- The server sends a hash of the shared table in its handshake. Until the hash matches, the client reads no relay block and no OwnerState. On a mismatch it stops for good, warns with both hashes and kicks the local player with them.
+- The server hashes the codec version as a little-endian `u16` followed by the shared table for its handshake. Until the hash matches, the client reads no relay block and no OwnerState. On a mismatch it stops for good, warns with both hashes and kicks the local player with them.
 - Volt counts each player's bytes across scopes, so Tread's traffic counts toward any per-player budget the game sets on its own scope. Tread's own `budget` settings cover a viewer's downstream across every Volt stream.
 
 ### Reports for a cheat score

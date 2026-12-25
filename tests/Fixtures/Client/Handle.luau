@@ -29,6 +29,7 @@ export type Device = {
 export type Options = {
 	device: Device?, -- A desktop's unless given
 	start: boolean?, -- False leaves Client.start to the case
+	clock: (() -> number)?, -- Where the client reads elapsed seconds in a timed case
 }
 
 export type Rig = { [string]: any }
@@ -127,7 +128,8 @@ function Handle.new(options: Options?): Rig
 	local device: Device = given.device or DESKTOP
 	local pool: any = Pool.new()
 
-	local globals: any = Environment.load(GLOBALS, { [RIGS] = pool.module })
+	local timing: Environment.Options? = given.clock and { globals = { os = { clock = given.clock } } } or nil
+	local globals: any = Environment.load(GLOBALS, { [RIGS] = pool.module }, timing)
 	local dataModel: any = globals.game
 	local packages: any = dataModel:GetService("ReplicatedStorage").Packages
 	local tread: any = packages.Tread

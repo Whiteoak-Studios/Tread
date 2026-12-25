@@ -61,7 +61,8 @@ export type Run = {
 	send: (move: Move.Move) -> (),
 	acknowledged: () -> (number, number),
 	limits: Limits, -- The step settings' lean limit and head cone, which a command's steps count to
-	share: number, -- Relay ticks a simulation tick
+	share: number, -- Credit earned by a simulation tick, even on a hold
+	threshold: number?, -- Simulation rate for whole credit, nil for fractional credit measured in Moves
 }
 
 export type Callback = (size: number, flagged: boolean) -> ()
@@ -109,7 +110,7 @@ local Store = {
 	hold = 0, -- Ticks left that issue no command, after a backward snap
 	rate = 1, -- The clock's nudged rate
 	clock = 0, -- Ticks owed, whose fraction places the drawn body between the last two
-	relayDue = 0, -- Relay ticks owed
+	relayDue = 0, -- Credit carried toward the next Move
 	fresh = 0, -- Commands made since the last Move
 	correction = vector.zero, -- The visual error offset on the drawn body
 	lookYaw = 0, -- This frame's base look, radians, and its head offset, degrees

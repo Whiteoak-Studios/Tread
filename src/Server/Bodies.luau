@@ -9,6 +9,7 @@ local Bodies = {}
 
 local Workspace = game:GetService("Workspace")
 
+local AntiEsp = require(script.Parent.AntiEsp)
 local Characters = require(script.Parent.Characters)
 local Owners = require(script.Parent.Characters.Owners)
 local Queries = require(script.Parent.Characters.Queries)
@@ -18,6 +19,7 @@ local Spectate = require(script.Parent.Spectate)
 local State = require(script.Parent.Parent.Step.State)
 local Store = require(script.Parent.Store)
 local Tick = require(script.Parent.Tick)
+local Types = require(script.Parent.Parent.Types)
 local Views = require(script.Parent.Characters.Views)
 
 local TICK_WRAP: number = Store.TICK_WRAP
@@ -25,6 +27,7 @@ local TICK_WRAP: number = Store.TICK_WRAP
 type Character = Characters.Character
 type Key = ServerTypes.Key
 type Npc = Characters.Npc
+type OcclusionBounds = Types.OcclusionBounds
 type Outfit = State.Values
 type Platform = State.Platform
 type Sample = Characters.Sample
@@ -102,6 +105,15 @@ end
 
 function Bodies.npcsNear(self: Self, at: Vector3, range: number): { Npc }
 	return Queries.npcsNear(at, range)
+end
+
+--- Reports an authoritative change to cover, with nil for a missing box or both nil to recheck all pairs.
+--- @method occlusionChanged
+--- @within Server
+--- @param oldBounds OcclusionBounds?
+--- @param newBounds OcclusionBounds?
+function Bodies.occlusionChanged(self: Self, oldBounds: OcclusionBounds?, newBounds: OcclusionBounds?)
+	AntiEsp.occlusionChanged(oldBounds, newBounds)
 end
 
 --- Whether a box overlaps the hull of any live character or NPC, for the

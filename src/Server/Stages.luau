@@ -8,6 +8,7 @@
 local Stages = {}
 
 local AntiEsp = require(script.Parent.AntiEsp)
+local Authorization = require(script.Parent.Relay.Authorization)
 local Characters = require(script.Parent.Characters)
 local Config = require(script.Parent.Parent.Config)
 local History = require(script.Parent.History)
@@ -22,6 +23,36 @@ type Network = ServerTypes.Network
 type ServerSettings = Config.ServerSettings
 type Shared = Config.Shared
 
+-- Counts since start, with the work of whole runs since the dev window opened
+export type Counts = {
+	steps: number,
+	opportunities: number,
+	starts: number,
+	completed: number,
+	dropped: number,
+	measured: number,
+	recordsSent: number,
+	recordsCut: number,
+	crowdRest: number,
+	bytesOut: number,
+}
+
+-- One window's baseline and the totals through the newest relay run to end
+type Watch = {
+	after: number,
+	beforeRuns: number,
+	beforeSent: number,
+	beforeCut: number,
+	beforeRest: number,
+	beforeBytes: number,
+	measured: number,
+	sent: number,
+	cut: number,
+	rest: number,
+	bytes: number,
+}
+
+local Watching: Watch? = nil
 local SimulationRate: number = 0 -- From the shared table at start, Hz
 local RelayRate: number = 0
 
@@ -84,6 +115,89 @@ local function startsRelayTick(tick: number): boolean
 end
 
 --[[
+    Samples only when the whole run has ended. The in-process turns
+    count at dispatch and the worker turns at their finish. A timeout
+    keeps only the work that made it through. A run already out or with
+    owners sent when the window opened only sets the baseline
+--]]
+
+local function settled(watch: Watch)
+	local starts: number = Relay.runs()
+	local sent: number, cut: number, _, rest: number = Relay.counts()
+	if Relayed <= watch.after then
+		watch.beforeRuns = starts
+		watch.beforeSent = sent
+		watch.beforeCut = cut
+		watch.beforeRest = rest
+		watch.beforeBytes = Store.bytesOut
+
+		return
+	end
+
+	watch.measured = starts - watch.beforeRuns
+	watch.sent = sent - watch.beforeSent
+	watch.cut = cut - watch.beforeCut
+	watch.rest = rest - watch.beforeRest
+	watch.bytes = Store.bytesOut - watch.beforeBytes
+end
+
+-- The dev window alone takes the work per run. Its cleanup stops the reads even when the window throws
+function Stages.watchRates(): () -> ()
+	if Watching then
+		error("A relay rate window is already open", 2)
+	end
+
+	local watch: Watch = {
+		after = math.max(Relayed, Owned),
+		beforeRuns = 0,
+		beforeSent = 0,
+		beforeCut = 0,
+		beforeRest = 0,
+		beforeBytes = 0,
+		measured = 0,
+		sent = 0,
+		cut = 0,
+		rest = 0,
+		bytes = 0,
+	}
+
+	settled(watch)
+	Watching = watch
+
+	return function ()
+		if Watching == watch then
+			Watching = nil
+		end
+	end
+end
+
+--[[
+    Running counts between Heartbeats, without advancing a stats read.
+    Opportunities follow the same unwrapped phase as the history.
+    A completion is a run no longer out and not dropped. A stage error
+    still has its own report. Bytes are the buffers handed to Volt
+--]]
+
+function Stages.counts(): Counts
+	local steps: number = Tick.counts()
+	local starts: number, out: boolean = Relay.runs()
+	local watch: Watch? = Watching
+
+	return {
+		steps = steps,
+		opportunities = SimulationRate > 0 and math.floor(steps * RelayRate / SimulationRate) or 0,
+		starts = starts,
+		completed = starts - Store.relayDropped - (out and 1 or 0),
+		dropped = Store.relayDropped,
+		measured = watch and watch.measured or 0,
+		recordsSent = watch and watch.sent or 0,
+		recordsCut = watch and watch.cut or 0,
+		crowdRest = watch and watch.rest or 0,
+		bytesOut = watch and watch.bytes or 0,
+	}
+end
+
+--[[
     Starts the tick on Heartbeat at the simulation rate on the server's own
     stages, decode, simulate, npcs, history, antiEsp and relay, in that
     order, with the split by stage as relay.split gives it
@@ -96,6 +210,10 @@ function Stages.start(network: Network, shared: Shared, server: ServerSettings)
 
 	local relay: typeof(server.relay) = server.relay
 	local slice: number = server.antiEsp.slice
+
+	Authorization.start(AntiEsp.revision, function ()
+		Store.relayDropped += 1
+	end)
 
 	-- Flushes Tread's sends, timed as the relay's clock section named while relay.clocks is on
 	local function flush(section: string)
@@ -115,7 +233,7 @@ function Stages.start(network: Network, shared: Shared, server: ServerSettings)
 	local function finishRelay(): boolean
 		RelayFailure = ""
 
-		local dropped: boolean = false
+		local before: number = Store.relayDropped
 		local landed: boolean, finished: boolean? = xpcall(Relay.finish, keepFailure)
 		if landed and not finished then
 			if Store.clock() - DispatchedAt < Store.relayTimeout then
@@ -123,7 +241,6 @@ function Stages.start(network: Network, shared: Shared, server: ServerSettings)
 			end
 
 			Store.relayDropped += 1
-			dropped = true
 			landed = xpcall(Relay.drop, keepFailure)
 		end
 
@@ -135,8 +252,12 @@ function Stages.start(network: Network, shared: Shared, server: ServerSettings)
 		flush("flushFinish")
 
 		-- A round given up sent none of its workers' blocks, so it gives the send's time nothing
-		if not dropped then
+		if Store.relayDropped == before then
 			measureSend(true)
+		end
+
+		if Watching then
+			settled(Watching)
 		end
 
 		if Taps.observing then
@@ -221,6 +342,7 @@ function Stages.start(network: Network, shared: Shared, server: ServerSettings)
 				RelayFailure = ""
 				SendFrom = DecodedAt
 
+				local before: number = Store.relayDropped
 				local ran: boolean = xpcall(Characters.relay, keepFailure, relayTick, tick)
 				local landed: boolean, finished: boolean? = xpcall(Relay.finish, keepFailure)
 
@@ -244,7 +366,13 @@ function Stages.start(network: Network, shared: Shared, server: ServerSettings)
 
 				local acked: boolean = xpcall(Characters.acks, keepFailure)
 				flush("flushTick")
-				measureSend(false)
+				if Store.relayDropped == before then
+					measureSend(false)
+				end
+
+				if Watching then
+					settled(Watching)
+				end
 
 				-- After the flush, so a sink's work never holds back what the relay sent
 				if Taps.observing then

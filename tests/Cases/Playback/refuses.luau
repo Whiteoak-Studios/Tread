@@ -13,7 +13,7 @@ local FRAMES: number = 10
 local WALKER: number = 8
 local TARGET: number = 9
 local GENERATION: number = 1
-local OTHER_VERSION: number = 2
+local OTHER_VERSION: number = 1
 local OTHER_HASH: number = 1234567
 local CLOSE: number = 1e-6
 

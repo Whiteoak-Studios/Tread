@@ -182,6 +182,66 @@ local TRIALS: { Trial } = {
 	},
 
 	{
+		-- Held jump surfaces before passive buoyancy even with a downward look. It keeps the swimmer at the float
+		-- depth without a jump, and letting go lets the swimmer dive again
+		name = "surface",
+		run = function (collision: Collision): string?
+			local world: World = Course.world(collision)
+			local start: vector = vector.create(DEEP_X, SURFACE - BELOW_FLOAT, 0)
+			local idle: State = Course.swimmer(start)
+			local rising: State = Course.swimmer(start)
+			local moving: State = Course.swimmer(start)
+			local hold: Command = Course.command()
+			hold.jump, hold.pressed.jump = true, true
+			local steer: Command = Course.command()
+			steer.jump, steer.forward, steer.pitch = true, 1, DOWN_LOOK
+			local waitTicks: number = math.floor((FLOAT - start.y) / (SETTINGS.swim * Course.delta))
+			Course.advance(idle, world, Course.command(), waitTicks)
+			Course.advance(rising, world, hold, waitTicks)
+			Course.advance(moving, world, steer, waitTicks)
+			if idle.position.y >= FLOAT or moving.position.z >= start.z then
+				return "the idle swimmer had already surfaced or the moving swimmer lost its steering"
+			end
+
+			local failure: string? = floating("jump held", rising) or floating("jump held looking down", moving)
+			if failure then
+				return failure
+			end
+
+			for _ = 1, FLOAT_TICKS do
+				Course.advance(moving, world, steer, 1)
+				if moving.position.y ~= FLOAT or moving.velocity.y ~= 0 or moving.mode ~= "Swim" then
+					return `holding jump left the float depth at {moving.position.y} in {moving.mode}`
+				end
+			end
+
+			steer.jump = false
+			Course.advance(moving, world, steer, DIVE_TICKS)
+			return is("the dive after release", moving.waterLevel, "Under")
+				or is("jumps from a press and hold", rising.jumps + moving.jumps, 0)
+				or is("sprinting from a hold", rising.sprint, false)
+		end,
+	},
+
+	{
+		-- The game's speed cap holds for steering and surfacing together
+		name = "riseCap",
+		run = function (collision: Collision): string?
+			local world: World = Course.world(collision, function (_: State.RuleStep, _: State.Allow): number
+				return SETTINGS.swim
+			end)
+			local rising: State = Course.swimmer(vector.create(DEEP_X, SURFACE - BELOW_FLOAT, 0))
+			local order: Command = Course.command()
+			order.jump, order.right = true, 1
+			Course.advance(rising, world, order, 1)
+			local target: number = SETTINGS.swim / math.sqrt(2)
+			local speed: number = Math.quantizeVelocity(target * SETTINGS.waterEase * Course.delta)
+			return is("the rise under the cap", rising.velocity.y, speed)
+				or is("the strafe under the cap", rising.velocity.x, speed)
+		end,
+	},
+
+	{
 		-- Feet deeper than the game's crouch depth refuse a crouch, and stand a crouched wader up, while feet shallower
 		-- than it crouch
 		name = "crouchDepth",

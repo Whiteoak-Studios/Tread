@@ -279,7 +279,7 @@ local function run(problems: { string }, folder: Folder, made: Made)
 		table.insert(problems, "the releases did not undress both rigs once and take both out of Workspace")
 	end
 
-	local released: boolean = pcall(rigs.pose, rigs, BODY_SLOT, stateA, NEAR, LEVEL)
+	local released: boolean = pcall(rigs.pose, rigs, BODY_SLOT, stateA, NEAR, LEVEL, nil)
 	if released then
 		table.insert(problems, "a pose of the released body's slot was taken")
 	end

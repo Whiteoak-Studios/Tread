@@ -7,8 +7,10 @@
 --!strict
 --!native
 local Constants = require(script.Parent.Parent.Parent.Constants)
+local Cover = require(script.Parent.Cover)
 local Heaps = require(script.Parent.Heaps)
 local Pairs = require(script.Parent.Pairs)
+local Relay = require(script.Parent.Parent.Relay)
 local Slots = require(script.Parent.Parent.Slots)
 local Store = require(script.Parent.Store)
 local Types = require(script.Parent.Parent.Config.Types.AntiEsp)
@@ -33,6 +35,14 @@ local schedule: (pair: number, queue: Queue, time: number) -> () = Heaps.schedul
 local release: (pair: number) -> () = Pairs.release
 
 local Changes = {}
+local Assigned: { [number]: number } = {}
+
+-- Read by the relay before dispatch and again before it applies any worker output.
+function Changes.revision(): number
+	return Store.authorization
+end
+
+Changes.occlusionChanged = Cover.changed
 
 -- Gives a slot's life of a generation a team, nil for none
 local function giveTeam(slot: number, team: number?, generation: number)
@@ -67,7 +77,18 @@ function Changes.setTeam(slot: number, team: number?)
 
 	local generation: number = Slots.get(slot)
 
+	-- Adding a teammate can only grant access. A reassignment or removal can revoke it.
+	-- Also see assignments still waiting for release, including grant and revoke in one hold.
+	local previous: number? = Assigned[slot]
+	if previous == nil and buffer.readu8(TeamLives, slot) == generation + 1 then
+		previous = buffer.readf64(TeamValues, slot * 8)
+	end
+	if previous ~= nil and team ~= previous then
+		Store.authorization += 1
+	end
+
 	if Store.holding then
+		Assigned[slot] = team
 		table.insert(Held, function ()
 			giveTeam(slot, team, generation)
 		end)
@@ -116,12 +137,50 @@ function Changes.moved(slot: number)
 		error(`AntiEsp.moved takes one of the slot table's slots, not {slot}`, 2)
 	end
 
+	Store.authorization += 1
 	if Store.holding then
 		table.insert(Held, function ()
 			due(slot)
 		end)
 	else
 		due(slot)
+	end
+end
+
+-- A player's relay view survives respawn. Recheck its known pairs from the
+-- new eye on the very next slice, without carrying an old clear or hold.
+local function restart(viewer: Relay.Viewer)
+	local index: number? = SightOf[viewer.key]
+	if not index then
+		return
+	end
+
+	local sight: Sight = Sights[index]
+	sight.viewer = viewer
+	sight.clearedFor = nil
+	sight.slice = 0
+	Store.asker = nil
+	for target: number = 0, SLOTS - 1 do
+		local pair: number = buffer.readu32(sight.targets, target * 4)
+		if pair == NONE then
+			continue
+		end
+		if target == viewer.slot or Store.bodies[target] == nil then
+			release(pair)
+		else
+			Pairs.fresh(pair, Store.lifetime[target + 1], Store.kindOf[target + 1] == Store.LYING)
+		end
+	end
+end
+
+function Changes.enlist(viewer: Relay.Viewer)
+	-- The slot callback already advanced authorization synchronously.
+	if Store.holding then
+		table.insert(Held, function ()
+			restart(viewer)
+		end)
+	else
+		restart(viewer)
 	end
 end
 
@@ -159,6 +218,7 @@ function Changes.leave(key: Key)
 		error("AntiEsp.leave takes the player or bot that left, not nil", 2)
 	end
 
+	Store.authorization += 1
 	if Store.holding then
 		table.insert(Held, function ()
 			forget(key)
@@ -201,6 +261,7 @@ function Changes.release()
 	end
 
 	table.clear(Held)
+	table.clear(Assigned)
 end
 
 return Changes

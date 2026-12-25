@@ -32,6 +32,9 @@ export type Sampled = {
 export type Mounted = {
 	rig: Handle.Rig,
 	Shots: any,
+	Ballistics: any,
+	pose: any, -- The drawn state the shooter's placement reads
+	placed: (slot: any, feet: vector, pitch: number) -> any,
 	shoot: (slot: number) -> (), -- The dev server's shoot reaching this client
 	reports: { Report },
 	sampled: { Sampled },
@@ -43,6 +46,7 @@ export type Options = {
 	shots: { [string]: any }?,
 	input: ((command: { [string]: any }) -> ())?,
 	bend: number?,
+	hitShapes: { [string]: any }?, -- A game's entire table in place of the example and its bend
 }
 
 -- A stand-in for Roblox's Random over Park and Miller's generator, drawing a number between two
@@ -166,13 +170,21 @@ function Mount.new(options: Options?): Mounted
 		})
 	end
 
-	rig.shared.hitShapes.bend = given.bend
+	if given.hitShapes then
+		rig.shared.hitShapes = given.hitShapes
+	else
+		rig.shared.hitShapes.bend = given.bend
+	end
+
 	rig.start()
 	Shots.start(rig.handle, rig.shared)
 
 	return {
 		rig = rig,
 		Shots = Shots,
+		Ballistics = load(dev.Ballistics),
+		pose = load(shots.Store).pose,
+		placed = load(shots.Placement).placed,
 		reports = reports,
 		sampled = sampled,
 

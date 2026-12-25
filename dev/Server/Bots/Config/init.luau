@@ -106,8 +106,7 @@ return {
 		-- The stats' counts since the last read that a run also prints, each over the ticks the read ran
 		counts = { "recordsSent", "recordsCut", "bytesOut", "antiEspTests" },
 
-		-- Those the relay counts, over the read's relay runs instead: its ticks less the relay ticks it skipped,
-		-- since the dev place runs the relay at the simulation's rate
+		-- Those measured over whole relay runs ending during the read, including timed-out runs
 		relayCounts = { "recordsSent", "recordsCut", "bytesOut" },
 
 		byHeartbeat = { 0.5, 0.95 }, -- The shares Tread's time each Heartbeat is read at, by its place in the tick

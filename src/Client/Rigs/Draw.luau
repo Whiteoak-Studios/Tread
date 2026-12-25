@@ -10,10 +10,11 @@ local Draw = {}
 local Workspace = game:GetService("Workspace")
 
 local Animate = require(script.Parent.Animate)
-local Gates = require(script.Parent.Gates)
-local Math = require(script.Parent.Parent.Parent.Step.Math)
-local State = require(script.Parent.Parent.Parent.Step.State)
 local Ease = require(script.Parent.Ease)
+local Gates = require(script.Parent.Gates)
+local Placement = require(script.Parent.Placement)
+local State = require(script.Parent.Parent.Parent.Step.State)
+local Steps = require(script.Parent.Steps)
 local Types = require(script.Parent.Parent.Config.Types.Rigs)
 
 local MOVE_EVENTS: Enum.BulkMoveMode = Enum.BulkMoveMode.FireCFrameChanged -- A placed root fires only its CFrame change
@@ -27,43 +28,10 @@ local IN_PLACE: number = 0 -- Studs behind the state's place every rig but the c
 local NUDGE: number = 0.001 -- Studs along the world's Y
 
 type Animated = Animate.Animated
-type Collision = State.Collision
 type Entry = Types.Entry
-type Kick = Types.Kick
-type Lod = Types.Lod
 type Rigs = Types.Rigs
 type State = State.State
 type World = State.World
-
---[[
-    The recoil a rig's kicks put on its aim now, in radians of pitch and
-    yaw: each eased from its whole size to nothing over its duration through
-    the one lerp, summed, with each one past its duration dropped
---]]
-
-local function recoil(kicks: { Kick }): (number, number)
-	if #kicks == 0 then
-		return 0, 0
-	end
-
-	local now: number = os.clock()
-	local pitch: number = 0
-	local yaw: number = 0
-
-	for index: number = #kicks, 1, -1 do
-		local kick: Kick = kicks[index]
-		local eased: number = (now - kick.started) / kick.duration
-
-		if eased >= 1 then
-			table.remove(kicks, index)
-		else
-			pitch += Math.lerp(kick.pitch, 0, eased)
-			yaw += Math.lerp(kick.yaw, 0, eased)
-		end
-	end
-
-	return pitch, yaw
-end
 
 -- Whether a rig's root joins the frame's move. A rig standing still is moved all the same, but one lying down only to a
 -- new target or off the nudge, since a sleeper or a body lies still for as long as it is drawn
@@ -85,20 +53,21 @@ end
     physics, and a frozen rig thaws first, its tracks at the pool's speed
     again, then is posed like any other with no draw grant. The local
     player's own first-person copy is posed from the same state
-    firstPerson.back studs behind where its world rig stands, along its
-    facing, at full detail, leaning with no aim pitch, and both turn to the
-    owner's eased facing. Past a rig's first
-    draw it makes no table, closure or string; a move, a new aim, lean or
-    head offset and a planted foot's cast make the engine's own CFrames
-    and results, and joining the frame's move while standing still makes
-    none
+    firstPerson.back studs behind where its world rig stands, at full
+    detail, leaning with no aim pitch. Both take the same eased facing or
+    the same idle step. The copy stays behind the base look during a step.
+    A move, a new aim, lean or head offset and a planted foot's cast make
+    the engine's own CFrames and results, and joining the frame's move
+    while standing still makes none
 
     @ distance | studs from the viewer's eye to the rig
     @ pitch | the character's aim pitch, radians, up positive
+    @ sleeping | whether the downed clip must keep looping, even in a fall
 --]]
 
-function Draw.pose(self: Rigs, slot: number, state: State, distance: number, pitch: number)
+function Draw.pose(self: Rigs, slot: number, state: State, distance: number, pitch: number, sleeping: boolean?)
 	local entry: Entry = self:_entry(slot, "pose")
+	entry.sleeping = sleeping
 	if slot ~= self._own then
 		self:_draw(entry, state, distance, pitch, IN_PLACE, state.facing)
 		return
@@ -176,70 +145,10 @@ function Draw._draw(
 
 	local animated: Animated = entry.animated or self:_animate(entry)
 
-	-- The root's target is where the state's feet are, turned to its facing, once the place changes, and the frame's
-	-- end moves it there
-	local position: vector = state.position
-	local moved: boolean = position ~= entry.placed or facing ~= entry.facing
-	if moved then
-		entry.placed = position
-		entry.facing = facing
-
-		-- Back along the facing is (sin, 0, cos), since the facing's look vector is (-sin, 0, -cos)
-		local x: number = position.x + math.sin(facing) * back
-		local z: number = position.z + math.cos(facing) * back
-		local height: number = position.y + self._rootHeight
-		entry.target = CFrame.new(x, height, z) * CFrame.Angles(0, facing, 0)
-		entry.raised = nil
-		entry.lifts = false
-	end
-
-	entry.lying = state.posture == "Downed"
-	if joins(entry) then
-		entry.queued = true
-		table.insert(self._queued, entry)
-	end
-
-	local lod: Lod = self._settings.lod
-	local full: boolean = distance <= lod.full
-	local velocity: vector = state.velocity
-
-	-- Whiteoak TODO: feet plant only while the body stands still; plant each foot through its walk's stance
-	-- too, from the foot's own speed, if playtests show feet sliding or floating on slopes and stairs
-	local planting: boolean = distance <= lod.footIk
-		and state.mode == "Ground"
-		and state.posture ~= "Downed"
-		and velocity.x == 0
-		and velocity.z == 0
-
-	-- The world's casts as they stand at this plant, since the first platform registered wraps them after the start
-	-- Whiteoak TODO: a plant meets a moving platform's boxes on the world's tick, the owner's newest predicted one,
-	-- up to a tick of the platform's move from the copy drawn; cast against the boxes at the copy's drawn place once
-	-- a playtest shows feet off a moving lift
-	local collision: Collision = self._collision
 	local world: World? = self._world
-	if world then
-		collision = world.collision
-	end
-
-	-- The aim, held to the bend the hit shapes stop at with the kicks still easing on top, shows within lod.aim, and
-	-- the head offset within lod.full
-	local aimPitch: number = 0
-	local aimYaw: number = 0
-	if distance <= lod.aim then
-		local kickPitch: number, kickYaw: number = recoil(entry.kicks)
-		aimPitch = math.clamp(pitch, -self._bend, self._bend) + kickPitch
-		aimYaw = kickYaw
-	end
-
-	local turnYaw: number = 0
-	local turnPitch: number = 0
-	if full then
-		turnYaw = entry.headYaw
-		turnPitch = entry.headPitch
-	end
-
+	local full: boolean = distance <= self._settings.lod.full
 	Animate.detail(animated, full)
-	Animate.pose(animated, state, full, self._speed, world and world.settings)
+	Animate.pose(animated, state, full, self._speed, world and world.settings, entry.sleeping)
 
 	-- A switch past the cap waits for the frame's end, which plays it with what this draw was handed
 	if animated.wanted then
@@ -248,8 +157,22 @@ function Draw._draw(
 		Gates.ask(self._switches, entry, distance)
 	end
 
-	Animate.aim(animated, aimPitch, state.lean, aimYaw, turnYaw, turnPitch)
-	Animate.plant(animated, entry.target, position.y, self._rootHeight, collision, planting, moved)
+	-- Idle turns observe this frame's base look or confirmed samples after the pose
+	if self._steps and Steps.idle(self, entry, state) then
+		entry.stepping = state
+		entry.pitch = pitch
+		entry.back = back
+		entry.heading = facing
+	else
+		entry.stepping = nil
+		Placement.pose(self, entry, animated, state, pitch, back, facing)
+	end
+
+	entry.lying = state.posture == "Downed"
+	if joins(entry) then
+		entry.queued = true
+		table.insert(self._queued, entry)
+	end
 end
 
 --[[
@@ -261,8 +184,8 @@ end
     rig's the nudge above its target on alternate frames, and with them
     each frozen rig's root that its poses would have moved, so one frozen
     lying at rest stays unwritten, on the main thread, since BulkMoveTo is
-    Unsafe in parallel. Past the rigs it builds and the draws and ragdolls
-    it starts, it makes no table, closure or string, and a still rig makes
+    Unsafe in parallel. Past new rigs, draws, ragdolls and a turn's
+    completion callback it makes no table, closure or string. A still rig makes
     its raised CFrame once, at its first raise after its target changes
 --]]
 
@@ -294,9 +217,11 @@ function Draw._switch(self: Rigs, entry: Entry)
 	local animated: Animated? = entry.animated
 	local state: State? = entry.state
 	local world: World? = self._world
-	if animated and state then
+	if animated and not animated.wanted and animated.steps then
+		Steps.grant(self, entry)
+	elseif animated and state then
 		animated.granted = true
-		Animate.pose(animated, state, entry.full, self._speed, world and world.settings)
+		Animate.pose(animated, state, entry.full, self._speed, world and world.settings, entry.sleeping)
 	end
 end
 
@@ -325,6 +250,11 @@ function Draw._move(self: Rigs)
 	local moved: { BasePart } = self._moved
 	local targets: { CFrame } = self._targets
 	for index: number, entry: Entry in queued do
+		local state: State? = entry.stepping
+		if state and entry.drawn and not entry.frozen and entry.animated then
+			Placement.pose(self, entry, entry.animated, state, entry.pitch, entry.back, entry.heading)
+		end
+
 		local target: CFrame = entry.target
 		if entry.lifts then
 			local raised: CFrame = entry.raised or target + Vector3.new(0, NUDGE, 0)
@@ -362,7 +292,7 @@ function Draw.kick(self: Rigs, slot: number, pitch: number, yaw: number, duratio
 	end
 
 	-- The kicks eased out go first, so a rig kicked while it is not posed holds only those still easing
-	recoil(entry.kicks)
+	Placement.recoil(entry.kicks)
 	table.insert(entry.kicks, { pitch = pitch, yaw = yaw, started = os.clock(), duration = duration })
 end
 

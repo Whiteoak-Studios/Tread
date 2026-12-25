@@ -86,12 +86,13 @@ end
 
 --[[
     A swimmer's tick: its velocity eased toward the move along its whole
-    look at the game's water ease, with no gravity. Given no input it eases
-    toward the float depth instead, no faster than the swim speed, and
-    rising, by input or by floating, stops at the float depth
+    look at the game's water ease, with no gravity. Holding jump steers up
+    regardless of pitch, and giving no input floats it up at the ordinary
+    swim speed. Either rise stops at the float depth
 
     @ surface | the water's surface where the tick started, nil for none
     @ speed | the tick's swim speed, under the rules' cap
+    @ ascent | the faster swim speed under that cap, for a held jump
 --]]
 
 function Swim.run(
@@ -101,7 +102,8 @@ function Swim.run(
 	surface: number?,
 	forward: number,
 	right: number,
-	speed: number
+	speed: number,
+	ascent: number
 )
 	local settings: Settings = world.settings
 	local delta: number = world.delta
@@ -119,7 +121,21 @@ function Swim.run(
 		float = surface - settings.floatDepth
 	end
 
-	if float and forward == 0 and right == 0 then
+	if float and command.jump and state.posture ~= "Downed" then
+		-- Stop steering up on the same quantum the tick ends on. Above it, settle back to the float depth.
+		if feet.y < Math.quantize(float) then
+			targetY = ascent
+		else
+			targetY = math.clamp((float - feet.y) * settings.waterEase, -speed, 0)
+		end
+
+		-- Share the ascent speed with the level move so a strafe cannot add speed to the rise.
+		local squared: number = targetX * targetX + targetY * targetY + targetZ * targetZ
+		if squared > ascent * ascent then
+			local share: number = ascent / math.sqrt(squared)
+			targetX, targetY, targetZ = targetX * share, targetY * share, targetZ * share
+		end
+	elseif float and forward == 0 and right == 0 then
 		local most: number = settings.swim
 		targetY = math.clamp((float - feet.y) * settings.waterEase, -most, most)
 	end

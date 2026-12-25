@@ -6,6 +6,7 @@
 
 --!strict
 --!native
+local Bounds = require(script.Bounds)
 local Collide = require(script.Collide)
 local Constants = require(script.Parent.Constants)
 local Hulls = require(script.Hulls)
@@ -137,15 +138,14 @@ end
 --[[
     Parked: the body holds still where it is, whatever its command says,
     with no fall to count, and a mantle it was in ends there, as a slide
-    does on the ground with its cooldown started
+    does on the ground
 --]]
 
-local function park(state: State, world: World)
+local function park(state: State)
 	if state.mode == "Mantle" then
 		Mantle.cancel(state)
 	elseif state.mode == "Slide" then
 		state.mode = "Ground"
-		Slide.finish(state, world)
 	end
 
 	state.velocity = vector.zero
@@ -219,7 +219,7 @@ local function quantize(state: State, settings: Settings)
 	state.groundTicks = math.min(state.groundTicks, TIMER_LIMIT)
 	state.airTicks = math.min(state.airTicks, TIMER_LIMIT)
 	state.mantleTicks = math.min(state.mantleTicks, TIMER_LIMIT)
-	state.slideCooldown = math.min(state.slideCooldown, TIMER_LIMIT)
+	state.strideTicks = math.min(state.strideTicks, TIMER_LIMIT)
 end
 
 --[[
@@ -256,15 +256,14 @@ end
 --[[
     Moves a body one tick in place from its command and the world, under
     the gravity the world gives its tick, the same on every realm,
-    allocating nothing: a tick off the slide's cooldown, its look, then its
-    move mode's move, the eye eased, the water level, and the whole state
-    rounded to OwnerState's precisions, then a walking body that moved
-    settled out of any part the rounding carried it into. The command's
-    head offset is clamped to the game's cone in place, and a move mode
-    other than walking ends a mantle, a slide and a ride. An optional fourth
-    argument, exact, of true runs depenetration's exact overlap check on a
-    walking step whatever the command's number, once on a step that runs it
-    anyway; left out or false, the step is the one every other caller takes.
+    allocating nothing. It takes the look, moves the body, eases the eye
+    and reads the water level. It rounds the state to OwnerState's
+    precisions and settles a walking body out of any part the rounding
+    carried it into. The command's head offset is clamped to the game's
+    cone in place. A move mode other than walking ends a mantle, a slide
+    and a ride. The optional fourth argument, exact, asks for the exact
+    overlap check before moving on any walking step. A newly crouched
+    hull starting a qualified hold also gets its own clearance check.
     It is a tail, so pcall and xpcall still take the step with three.
     Gives back the speed the body landed at, 0 for no landing that counted,
     and how far it sank when depenetration found no clear spot, nil when it
@@ -283,6 +282,7 @@ function Step.advance(state: State, command: Command, world: World, ...: boolean
 	state.command = command.number
 	state.tick = world.tick
 	Scratch.landed = 0
+	Scratch.steep = false
 
 	-- A tick before the latest change, as a replay steps, keeps the gravity before it
 	local changedAt: number? = world.gravityAt
@@ -290,11 +290,6 @@ function Step.advance(state: State, command: Command, world: World, ...: boolean
 		Scratch.gravity = world.gravityBefore
 	else
 		Scratch.gravity = world.gravity
-	end
-
-	-- The cooldown runs down in every move mode, so a staff mode's ticks count toward it
-	if state.slideCooldown > 0 then
-		state.slideCooldown -= 1
 	end
 
 	if moveMode == "Walk" then
@@ -305,10 +300,9 @@ function Step.advance(state: State, command: Command, world: World, ...: boolean
 	elseif moveMode == "Noclip" then
 		if state.mode == "Mantle" then
 			Mantle.cancel(state)
-		elseif state.mode == "Slide" then
-			Slide.finish(state, world)
 		end
 
+		state.strideTicks = 0
 		state.platform = 0
 		face(state, command, settings, world.delta)
 		noclip(state, command, world)
@@ -317,12 +311,19 @@ function Step.advance(state: State, command: Command, world: World, ...: boolean
 		state.waterLevel = Swim.level(state, Scratch.surface)
 	elseif moveMode == "Parked" then
 		state.platform = 0
-		park(state, world)
+		state.strideTicks = 0
+		park(state)
 	else
 		error(`The step has no move mode {moveMode}`)
 	end
 
 	quantize(state, settings)
+	Bounds.finish(state)
+
+	-- A second move off a head or the velocity rounding can take the slide below its minimum
+	if state.mode == "Slide" and (Scratch.steep or not Slide.continues(state, world)) then
+		state.mode = "Ground"
+	end
 
 	-- The start and the rounded end are what an owner's replay shares with the server, so every realm settles alike
 	if moveMode == "Walk" and state.position ~= start then

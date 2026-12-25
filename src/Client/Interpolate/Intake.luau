@@ -214,8 +214,8 @@ function Intake.receive(data: buffer)
 
 		if verdict == "Apply" then
 			Stretches.hideAt(hide.slot, tick, hide.culled)
-		elseif verdict == "Hold" then
-			Holds.unhold(hide.slot, hide.generation, tick)
+		elseif verdict == "Hold" and Holds.hold(hide.slot, hide.generation) then
+			Holds.visibility(hide.slot, nil, tick)
 		end
 	end
 
@@ -239,7 +239,7 @@ function Intake.receive(data: buffer)
 				end
 			end
 		elseif verdict == "Hold" and Holds.hold(entry.slot, entry.generation) then
-			Holds.holdReveal(entry.slot, entry.kind, tick)
+			Holds.visibility(entry.slot, entry.kind, tick)
 		end
 	end
 
@@ -312,28 +312,35 @@ local function release(slot: number)
 	end
 
 	if verdict == "Apply" then
+		-- A spectate switch may have crossed this hold. Keep only entries from the current view.
+		local since: number = Store.since or -math.huge
 		local offset: number = slot * Store.PART_BYTES
 		local lookTick: number? = Store.holdLookTicks[slot]
+		local heldTick: number? = Store.holdHeldTicks[slot]
 		local lookLength: number? = Store.holdLookLengths[slot]
 		local heldLength: number? = Store.holdHeldLengths[slot]
 
-		if lookTick ~= nil and lookLength ~= nil then
+		if lookTick ~= nil and lookTick >= since and lookLength ~= nil then
 			Looks.dressLook(slot, lookTick, Store.holdParts, offset + Store.LOOK_REGION, lookLength)
 		end
 
-		if lookTick ~= nil and heldLength ~= nil then
-			Looks.dressHeld(slot, lookTick, Store.holdParts, offset + Store.HELD_REGION, heldLength)
+		if heldTick ~= nil and heldTick >= since and heldLength ~= nil then
+			Looks.dressHeld(slot, heldTick, Store.holdParts, offset + Store.HELD_REGION, heldLength)
 		end
 
 		local kind: Kind? = Store.holdKinds[slot]
-		local revealTick: number? = Store.holdRevealTicks[slot]
-		if kind ~= nil and revealTick ~= nil then
-			Stretches.reveal(slot, kind, revealTick)
-		end
-
-		local recordTick: number? = Store.holdRecordTicks[slot]
-		if recordTick ~= nil then
-			push(slot, recordTick, Store.holdRecords, slot * RECORD_BYTES)
+		local tick: number? = Store.holdVisibilityTicks[slot]
+		if tick ~= nil and tick >= since then
+			if kind ~= nil then
+				Stretches.reveal(slot, kind, tick)
+				local recordTick: number? = Store.holdRecordTicks[slot]
+				if recordTick ~= nil and recordTick >= tick then
+					push(slot, recordTick, Store.holdRecords, slot * RECORD_BYTES)
+				end
+			else
+				-- No rig existed to freeze. Retain this tick against a delayed reveal after Slots.
+				Stretches.hideAt(slot, tick, false)
+			end
 		end
 	end
 
