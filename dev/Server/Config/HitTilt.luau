@@ -16,11 +16,13 @@ return {
 	above = 2, -- Studs past the head's top end each ray down starts
 	close = 0.01, -- Studs a placed point may sit from Roblox's own composition, past the history's quanta
 	gap = 0.25, -- Studs the DevRig's turned head may sit from where Shapes.place puts its rest point
+	moved = 0.1, -- Studs from its rest point past which the head has turned, over float noise and well under the turn
 
 	waits = {
 		settle = 5, -- Seconds the NPC may take to land on the floor
 		steps = 5, -- Ticks after the command before the history is read, so the lean has eased in
 		reads = 1, -- Relay ticks the history is read on
-		beats = 1, -- Heartbeats after each change to the DevRig before it is read
+		beats = 1, -- Heartbeats after the DevRig is placed before it is read at rest
+		turn = 1, -- Seconds the DevRig's head may take to turn with its Waist
 	},
 }

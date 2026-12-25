@@ -154,6 +154,13 @@ return function (): (boolean, string | nil)
 		return false, `A tap block read back {read.recordCount} records, its last out of place`
 	end
 
+	-- Refuse a block one byte past the bound its caller gives
+	local short: number = tapBytes - 1
+	refused, why = Refuses(`passes its {short} B`, Block.write, tap, tapData, short)
+	if not refused then
+		return false, `A block of {tapBytes} B was written within a bound of {short} B: {why}`
+	end
+
 	-- The whole records' u8 count holds 255, even within a tap block's bound
 	tap.recordCount = WHOLE_TOP + 1
 	refused, why = Refuses("at most 255 entries", Block.write, tap, tapData, Constants.TAP_BLOCK_BYTES)

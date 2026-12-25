@@ -6,7 +6,6 @@
 --!strict
 --!native
 local Constants = require(script.Parent.Parent.Parent.Parent.Constants)
-local Delivery = require(script.Parent.Parent.Turn.Delivery)
 local Turn = require(script.Parent.Parent.Turn)
 local Types = require(script.Parent.Parent.Config.Types.Wire)
 
@@ -38,6 +37,7 @@ local UNPARKED: number = 2 ^ 0 -- A body's flag: in the states and not Parked
 -- A worker's own hand-in: its calls in call order, then its viewers in the front's order, each with no target followed
 -- by its two rows of anti-ESP's answers, visible then quiet
 local OWN_BYTES: number = 7 -- calls u32, viewers u16, flags u8
+local FLAGS_AT: number = 6 -- The flags' byte in a worker's own hand-in
 local RESEND: number = 2 ^ 0 -- Its flag: the worker drops its shadows first, so each view it runs goes whole
 local CALL_BYTES: number = 15 -- kind u8, id u32, slot u16, value f64
 local HAND_BYTES: number = 58 -- id u32, flags u8, slot u16, target u32, place 3 f32, look 3 f32, acknowledged u16,
@@ -283,7 +283,7 @@ function HandIn.writeOwn(
 	local data: buffer = buffer.create(size)
 	buffer.writeu32(data, 0, calls.count)
 	buffer.writeu16(data, 4, count)
-	buffer.writeu8(data, Delivery.FLAGS_AT, (resend and RESEND or 0) + (Delivery.on and Delivery.FLAG or 0))
+	buffer.writeu8(data, FLAGS_AT, resend and RESEND or 0)
 	buffer.copy(data, OWN_BYTES, calls.data, 0, callBytes)
 
 	local at: number = OWN_BYTES + callBytes

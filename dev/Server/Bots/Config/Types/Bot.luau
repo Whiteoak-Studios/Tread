@@ -61,8 +61,8 @@ export type Hold = {
 	moved: number,
 }
 
--- One kind of fault's ends: how many, after how many the body moved on a command of the bot's own, never a stand-in,
--- and the most ticks from an end to that move
+-- One kind of fault's ends: how many, after how many the body stepped on a command of the bot's own, never a stand-in,
+-- and the most ticks from an end to that step
 export type Recovery = {
 	ended: number,
 	recovered: number,
@@ -120,9 +120,8 @@ export type Fields = {
 	_live: boolean,
 	_measure: Measure,
 	_stoodIn: boolean, -- Whether the server stepped its body on a stand-in since its last tick, by its standIn report
-	_recovering: Recovery?, -- The fault whose end it waits to see its body move after, nil for none
+	_recovering: Recovery?, -- The fault after whose end it waits for its body to step on its own command, nil for none
 	_since: number, -- The tick that fault ended on
-	_at: vector, -- Where its body stood at its last tick since
 }
 
 export type Own = {

@@ -181,11 +181,6 @@ end
 local function fresh(pair: number, lifetime: number, lying: boolean)
 	unlink(pair)
 
-	local bands: { [number]: boolean? }? = Store.checkBands
-	if bands then
-		bands[pair] = nil
-	end
-
 	if Store.remembering then
 		unkeep(pair)
 	end
@@ -210,11 +205,6 @@ Pairs.fresh = fresh
 function Pairs.rekind(pair: number, lying: boolean)
 	PairLying[pair] = lying
 	PairChecked[pair] = Store.now
-
-	local bands: { [number]: boolean? }? = Store.checkBands
-	if bands then
-		bands[pair] = nil
-	end
 
 	if not lying then
 		unlink(pair)

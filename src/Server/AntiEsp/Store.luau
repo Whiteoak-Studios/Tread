@@ -192,10 +192,6 @@ local Store = {
 	nearChecks = 0,
 	nearSeconds = 0,
 
-	-- A dev window alone keeps each player pair's band at its last test, nil until tested on this schedule
-	checkBands = nil :: { [number]: boolean? }?,
-	holds = 0, -- Blocked player tests that kept the pair visible during the window
-
 	-- Verdict memory, a dev bench's switch: a player pair's last answer kept while nothing its rays are aimed from has
 	-- moved, and the box of the Block part that last blocked it tested ahead of the engine. Each holds only for the
 	-- geometry epoch it was found under, which moves on at every change to the include list it hears

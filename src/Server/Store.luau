@@ -26,7 +26,6 @@ local Store = {
 	standIns = 0,
 	late = 0,
 	bytesOut = 0, -- The bytes of every buffer the server's own sends handed Volt
-	readBlock = nil :: ((keys: { Key }, data: buffer, withheld: boolean) -> ())?, -- A dev window's block counts
 	reportCounts = {} :: { [string]: number }, -- Every report by kind
 	relaySkipped = 0, -- The relay ticks the relay didn't run, each counted at the next run
 	relayDropped = 0, -- The workers' rounds given up past relay.timeout

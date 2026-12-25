@@ -55,7 +55,7 @@ type Drive = {
 local GATE_HEAD: string = `{LABEL} mode: 4 relay workers started, on for this load`
 local SERIAL_HEAD: string = `{LABEL} mode: 4 relay workers started, off for this load`
 local UNBOOTED_HEAD: string = `{LABEL} mode: no relay workers started, so this load, which asked for them, runs serial`
-local CLOCKS: string = "; 60 Hz simulation, 20 Hz relay; diagnostics off"
+local CLOCKS: string = "; 60 Hz simulation, 20 Hz relay"
 local SPLIT_ON: string = "split on, relay clocks off"
 
 local GATE_MODE: string = `{GATE_HEAD}; views 1 in process, 0/0/0/0 on the workers; {SPLIT_ON}`

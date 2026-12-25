@@ -205,7 +205,6 @@ function Seed.runSeed(
 		stopReports = nil,
 		stopDriver = nil,
 		stopRates = nil,
-		stopDiagnostics = nil,
 		beats = nil,
 		steps = nil,
 		probing = nil,
@@ -305,11 +304,6 @@ function Seed.runSeed(
 	end
 
 	-- Everything it made goes, whatever the run did
-	local stopDiagnostics: (() -> ())? = made.stopDiagnostics
-	if stopDiagnostics then
-		stopDiagnostics()
-	end
-
 	local stopRates: (() -> ())? = made.stopRates
 	if stopRates then
 		stopRates()

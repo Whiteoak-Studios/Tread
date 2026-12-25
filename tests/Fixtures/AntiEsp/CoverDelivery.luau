@@ -108,7 +108,6 @@ function Delivery.run(profile: string, strict: boolean): Result
 	local viewer: any = rig.mock.players[1]
 	local bot: any = rig.mock:addBot("Across")
 	local anti: any = rig:require(tread.Server.AntiEsp)
-	local store: any = rig:require(tread.Server.Store)
 	local block: any = rig:require(tread.Codec.Block)
 	local fields: any = rig:require(tread.Codec.Fields)
 	local interpolate: any = rig:require(tread.Client.Interpolate)
@@ -138,11 +137,13 @@ function Delivery.run(profile: string, strict: boolean): Result
 
 	-- Each application block is identified by its full bytes on enqueue,
 	-- in the transport packet after launch and in the client's callback.
-	store.readBlock = function (keys: { any }, data: buffer, withheld: boolean)
+	local ports: any = rig:require(tread.Server.Relay.Turn.Store).ports
+	local send: (keys: { any }, data: buffer) -> () = ports.send
+	ports.send = function (keys: { any }, data: buffer)
+		send(keys, data)
 		if not table.find(keys, viewer) then
 			return
 		end
-		assert(not withheld, "A regular viewer received a moderator block")
 		local read: any = block.new()
 		block.read(data, read)
 		-- Count history taken before acceptance separately from later

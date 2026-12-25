@@ -141,7 +141,6 @@ function Bot.new(
 		_stoodIn = false,
 		_recovering = nil :: Recovery?,
 		_since = 0,
-		_at = vector.zero,
 	}
 	local self: Self = setmetatable(fields, Bot) :: any
 
@@ -278,7 +277,7 @@ function Bot.stoodIn(self: Self)
 	self._stoodIn = true
 end
 
--- Hears that the server stood still for a stall on a tick, from which it waits to see its body move on its own command
+-- Hears that the server stood still for a stall on a tick, from which it waits for its body to step on its own command
 function Bot.stalled(self: Self, tick: number)
 	if not self._live then
 		error("bot:stalled ran on a bot already destroyed", 2)

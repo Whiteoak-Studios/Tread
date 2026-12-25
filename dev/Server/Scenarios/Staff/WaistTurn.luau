@@ -17,12 +17,15 @@ local Shapes = require(Packages.Tread.Step.Shapes)
 
 local Held = require(ServerScriptService.Server.Functions.Held)
 local Types = require(ServerScriptService.Server.Scenarios.Staff.Config.Types.Testbed)
+local WaitFor = require(ServerScriptService.Server.Functions.WaitFor)
 
 local CENTER: Vector3 = require(ServerScriptService.Server.Config.HitTilt).center
 local RIG_AT: Vector3 = require(ServerScriptService.Server.Config.HitTilt).rig
 local PITCH: number = require(ServerScriptService.Server.Config.HitTilt).pitch
 local GAP: number = require(ServerScriptService.Server.Config.HitTilt).gap
+local MOVED: number = require(ServerScriptService.Server.Config.HitTilt).moved
 local BEATS: number = require(ServerScriptService.Server.Config.HitTilt).waits.beats
+local TURN: number = require(ServerScriptService.Server.Config.HitTilt).waits.turn
 local TEMPLATE: string = "DevRig" -- The dev place's R15 model in ReplicatedStorage, which the dev client draws every rig from
 local HEAD_PART: string = "Head"
 local WAIST_JOINT: string = "Waist" -- The DevRig's AnimationConstraint for the waist, named for its joint
@@ -114,8 +117,13 @@ return function (testbed: Types.Testbed, shared: Tread.Shared, lean: number, pro
 	local bottom: number = root.CFrame:PointToObjectSpace(box.Position).Y - size.Y / 2
 	local feet: Vector3 = Vector3.new(0, bottom, 0)
 	local pivot: number = root.CFrame:PointToObjectSpace(attachment.WorldPosition).Y - bottom
-	local rest: Vector3 = root.CFrame:PointToObjectSpace(head.Position) - feet
 
+	-- Where the head stands in own space now
+	local function headAt(): Vector3
+		return root.CFrame:PointToObjectSpace(head.Position) - feet
+	end
+
+	local rest: Vector3 = headAt()
 	local waist: number = shared.hitShapes.Stand.waist
 	local point: Tread.Shape = { from = rest, to = rest, radius = 0 }
 	local from: Shapes.Shapes = Shapes.cross({ body = point, zones = {}, waist = waist }, shared.hitShapes.bend)
@@ -124,11 +132,18 @@ return function (testbed: Types.Testbed, shared: Tread.Shared, lean: number, pro
 	-- The layer holds the pitch to the bend, as Shapes.place does
 	joint.Transform = CFrame.Angles(math.min(PITCH, from.bend), 0, -math.rad(lean))
 
-	if not beats(testbed, problems) then
+	-- The engine may turn the head a Heartbeat later than the next, so it is read once it has left its rest point
+	local moved: boolean = WaitFor(TURN, function (): boolean
+		return (headAt() - rest).Magnitude > MOVED
+	end)
+
+	if not moved then
+		table.insert(problems, `waited {TURN} s for the {TEMPLATE}'s head to turn with its {WAIST_JOINT}`)
+
 		return
 	end
 
-	local turned: Vector3 = root.CFrame:PointToObjectSpace(head.Position) - feet
+	local turned: Vector3 = headAt()
 	Shapes.place(from, into, vector.zero, AHEAD, lean, PITCH)
 
 	local gap: number = (turned - Engine.toVector3(into.body.from)).Magnitude

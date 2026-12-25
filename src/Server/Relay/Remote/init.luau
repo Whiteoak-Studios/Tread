@@ -6,7 +6,6 @@
 
 --!strict
 --!native
-local Delivery = require(script.Parent.Turn.Delivery)
 local Ports = require(script.Ports)
 local Retire = require(script.Parent.Turn.Retire)
 local Slots = require(script.Parent.Parent.Slots)
@@ -177,12 +176,6 @@ function Remote.run(shared: buffer, own: buffer): (buffer, buffer?)
 	end
 
 	Ports.setOwn(own)
-
-	-- The worker's own hand-in carries the window flag beside resend, before this round's explicit reveals
-	local measuring: boolean = bit32.btest(buffer.readu8(own, Delivery.FLAGS_AT), Delivery.FLAG)
-	if measuring or Delivery.on then
-		Delivery.reset(measuring, 0)
-	end
 
 	-- A front that lost a result starts its copies again empty, so each view this worker runs from now goes whole
 	if Wire.resend(own) then

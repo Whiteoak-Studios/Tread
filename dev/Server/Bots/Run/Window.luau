@@ -18,7 +18,6 @@ local Volt = require(Packages.Volt)
 
 local AntiEsp = require(Packages.Tread.Server.AntiEsp)
 local Commands = require(Packages.Tread.Server.Commands)
-local Diagnostics = require(Packages.Tread.Server.Diagnostics)
 local Stages = require(Packages.Tread.Server.Stages)
 local Tick = require(Packages.Tread.Server.Tick)
 
@@ -143,14 +142,8 @@ function Window.window(
 	local walked: Walked? = nil
 
 	local mode: string = Setup.mode(label, asked)
-	local detailed: boolean = ServerScriptService.Server:GetAttribute("Wave1Diagnostics") == true
 	local ratesLine: string = `{shared.rates.simulation} Hz simulation, {shared.rates.relay} Hz relay`
-	print(`{mode}{SEPARATOR}{ratesLine}{SEPARATOR}diagnostics {Common.onOff(detailed)}`)
-
-	if detailed then
-		Diagnostics.start()
-		made.stopDiagnostics = Diagnostics.stop
-	end
+	print(`{mode}{SEPARATOR}{ratesLine}`)
 
 	local started: number = os.clock()
 	local deadline: number = started + timing.window
@@ -224,9 +217,6 @@ function Window.window(
 		local current: Stages.Counts = Stages.counts()
 		Reads.counts(stats, rates, previous, current)
 		previous = current
-		if detailed then
-			Diagnostics.sample()
-		end
 
 		local viewers: { [string]: number } = {}
 		local real: { Player } = Players:GetPlayers()
@@ -300,11 +290,6 @@ function Window.window(
 	end
 
 	local elapsed: number = os.clock() - started
-	local diagnostics: { [string]: number }? = nil
-	if detailed then
-		diagnostics = Diagnostics.finish()
-		made.stopDiagnostics = nil
-	end
 	local skipped: number = Commands.skipped() - skippedBefore
 	beats:Disconnect()
 	made.beats = nil
@@ -337,7 +322,7 @@ function Window.window(
 
 	local figures: Figures = Figures.figures(taken)
 	local controls = Report.settings(shared, settings, timing, #bots, mode)
-	Report.save(label, controls, taken, figures, launched, diagnostics)
+	Report.save(label, controls, taken, figures, launched)
 
 	for _, line: string in Lines.lines(label, taken) do
 		print(line)

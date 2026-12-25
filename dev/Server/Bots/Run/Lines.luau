@@ -197,12 +197,12 @@ end
 
 --[[
     A group line's figure for one kind of fault's ends: how many its bots
-    saw, after how many each body moved on a command of its own, and the
-    most ticks from an end to that move, beside 1 s in ticks at the rate
+    saw, after how many each body stepped on its bot's own command, and the
+    most ticks from an end to that step, beside 1 s in ticks at the rate
 --]]
 
 function Lines.recovery(kind: string, recovery: BotTypes.Recovery, rate: number): string
-	local slowest: string = `the slowest moving on its own command {recovery.worst} ticks after its end`
+	local slowest: string = `the slowest back on its own command {recovery.worst} ticks after its end`
 
 	return `{recovery.ended} {kind} ends, {recovery.recovered} recovered, {slowest}, 1 s being {rate} ticks`
 end

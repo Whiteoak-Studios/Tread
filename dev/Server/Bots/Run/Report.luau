@@ -115,8 +115,7 @@ function Report.save(
 	settings: { [string]: any },
 	taken: Types.Taken,
 	figures: Compare.Figures,
-	viewers: Viewers.Window,
-	diagnostics: Counts?
+	viewers: Viewers.Window
 )
 	local totals: Counts, reads: Types.Samples = Report.series(taken.samples)
 	local json: string = HttpService:JSONEncode({
@@ -128,7 +127,6 @@ function Report.save(
 		totals = totals,
 		reads = reads,
 		launched = { viewers = viewers.reads, series = viewers.series, resets = viewers.resets },
-		diagnostics = diagnostics,
 	})
 
 	local folder: Instance? = ServerStorage:FindFirstChild(FOLDER)

@@ -10,15 +10,17 @@ local RidgeRelay = require("../../Fixtures/AntiEsp/RidgeRelay")
 return function (): (boolean, string?)
 	local s: RidgeRelay.RidgeRelay = RidgeRelay.new()
 	local rig = s.rig
-	local store: any = rig:require(rig.tread.Server.Store)
 	local block: any = rig:require(rig.tread.Codec.Block)
 	local anti: any = rig:require(rig.tread.Server.AntiEsp)
 	local injected: boolean = false
 	s.target:setTeam(7)
 	s.watching:setTeam(7)
 	local before: number = anti.revision()
-	store.readBlock = function (keys: { any }, data: buffer, withheld: boolean)
-		if not withheld and table.find(keys, s.viewer) and not injected then
+	local ports: any = rig:require(rig.tread.Server.Relay.Turn.Store).ports
+	local send: (keys: { any }, data: buffer) -> () = ports.send
+	ports.send = function (keys: { any }, data: buffer)
+		send(keys, data)
+		if table.find(keys, s.viewer) and not injected then
 			local read: any = block.new()
 			block.read(data, read)
 			assert(read.revealCount == 1 and read.recordCount == 1 and #s.blocks == 0)
@@ -28,7 +30,7 @@ return function (): (boolean, string?)
 		end
 	end
 	rig:tick(1)
-	store.readBlock = nil
+	ports.send = send
 	assert(injected and #s.blocks == 0)
 	rig:deliver()
 	assert(#s.blocks == 1)

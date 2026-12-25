@@ -1,7 +1,7 @@
 --[[
     What a bot hears and reads: its body as the server stepped it, the wait
-    from a fault's end for that body to move, its OwnerStates and their
-    acknowledgments, and the relay blocks it acknowledges
+    from a fault's end for a step on the bot's own command, its OwnerStates
+    and their acknowledgments, and the relay blocks it acknowledges
 --]]
 
 --!strict
@@ -37,9 +37,10 @@ end
 --[[
     Reads its body as the server stepped it this tick: a tick it was not
     crouched on a command of the bot's own that held crouch, and the end of
-    a wait for it to move across the ground on a command of the bot's own
-    after a fault. The body's state numbers a stand-in as the command made
-    for its tick, so only the stand-in's report keeps its move from ending it
+    a wait after a fault, at the first step on a command of the bot's own,
+    moved or not, since a bot can push at a wall. The body's state numbers a
+    stand-in as the command made for its tick, so only the stand-in's report
+    keeps it from ending the wait
 --]]
 
 function Hearing._read(self: Bot, body: State.State, tick: number, stoodIn: boolean)
@@ -54,23 +55,14 @@ function Hearing._read(self: Bot, body: State.State, tick: number, stoodIn: bool
 	end
 
 	local recovery: Recovery? = self._recovering
-	if not recovery then
-		return
-	end
-
-	local position: vector = body.position
-	if not stoodIn and across(self._at, position) > 0 then
+	if recovery and not stoodIn then
 		recovery.recovered += 1
 		recovery.worst = math.max(recovery.worst, tick - self._since)
 		self._recovering = nil
-
-		return
 	end
-
-	self._at = position
 end
 
--- Waits from a fault's end on a tick for its body to move on its own command, the wait before it left unrecovered
+-- Waits from a fault's end on a tick for its body to step on its own command, the wait before it left unrecovered
 function Hearing._begin(self: Bot, recovery: Recovery, tick: number)
 	local body: State.State? = self._body
 	if not body then
@@ -80,7 +72,6 @@ function Hearing._begin(self: Bot, recovery: Recovery, tick: number)
 	recovery.ended += 1
 	self._recovering = recovery
 	self._since = tick
-	self._at = body.position
 end
 
 --[[

@@ -11,7 +11,6 @@ local Budget = require(script.Parent.Budget)
 local Calls = require(script.Parent.Calls)
 local Clocks = require(script.Parent.Clocks)
 local Constants = require(script.Parent.Parent.Parent.Constants)
-local Delivery = require(script.Parent.Turn.Delivery)
 local Pool = require(script.Parent.Parent.RelayWorkers.Pool)
 local Replay = require(script.Parent.Replay)
 local Store = require(script.Parent.Store)
@@ -112,9 +111,6 @@ local function land(viewers: { Viewer }): (string?, unknown)
 			Totals.cut += reader.cut
 			Totals.visited += reader.visited
 			Totals.rest += reader.rest
-			if Delivery.on and Store.run >= Delivery.from then
-				Delivery.land(reader.data)
-			end
 		end
 
 		host.round = 0

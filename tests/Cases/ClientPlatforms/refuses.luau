@@ -12,6 +12,11 @@ local Environment = require("../../Environment")
 local CLIENT_PLATFORMS: string = "src/Client/Platforms.luau"
 local RIDERS: string = "tests/Fixtures/Step/RiderParity.luau"
 
+-- Lune's Model has no GetPivot, and another case in the same process may have registered one already
+pcall(roblox.implementMethod, "Model", "GetPivot", function (_: any): any
+	return roblox.CFrame.identity
+end)
+
 --[[
     A still platform of one box with the id and model given
 --]]

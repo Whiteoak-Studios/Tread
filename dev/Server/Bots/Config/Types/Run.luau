@@ -105,7 +105,6 @@ export type Made = {
 	sleepers: { Laid },
 	reports: { [string]: { [string]: number } }, -- Its bots' reports by group and kind
 	stopReports: (() -> ())?,
-	stopDiagnostics: (() -> ())?, -- Unhook the optional observation pass if the window throws
 	stopDriver: (() -> ())?, -- Takes the NPCs' driver off the bots' stage
 	stopRates: (() -> ())?, -- Stops the relay's per-run measurements
 	beats: RBXScriptConnection?, -- The window's Heartbeat samples while it runs
